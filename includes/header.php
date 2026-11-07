@@ -126,6 +126,23 @@ $isSystemActive = in_array($current_page, ['backup.php', 'restore.php', 'ai_logs
         display: block !important;
       }
     }
+
+    /* ======================================================== */
+    /* SOLID WHITE POPUPS, MODALS & DIALOGS GUARANTEE          */
+    /* ======================================================== */
+    .apple-card {
+      background-color: #ffffff !important;
+    }
+
+    /* Solid White Background for All Modals and Dialog Content */
+    div[id^="modal-"] > div:not([class*="bg-slate-900"]):not([class*="bg-black"]):not([class*="bg-slate-950"]):not([class*="fixed"]):not([class*="pointer-events-none"]),
+    div[id$="-modal"] > div:not([class*="bg-slate-900"]):not([class*="bg-black"]):not([class*="bg-slate-950"]):not([class*="fixed"]):not([class*="pointer-events-none"]),
+    div[id^="modal-"] .apple-card,
+    div[id$="-modal"] .apple-card,
+    .modal-dialog > .modal-content,
+    .modal-content:not([class*="bg-slate-900"]):not([class*="bg-black"]):not([class*="bg-slate-950"]) {
+      background-color: #ffffff !important;
+    }
   </style>
 </head>
 <body class="bg-[#f8fafc] text-slate-800 min-h-screen flex flex-col font-sans antialiased selection:bg-slate-900 selection:text-white">
@@ -417,31 +434,65 @@ $isSystemActive = in_array($current_page, ['backup.php', 'restore.php', 'ai_logs
 
         <!-- Workspace Dropdown -->
         <div class="relative header-dropdown-container">
-          <button type="button" onclick="toggleHeaderNavDropdown('nav-drop-staff-work', event)" class="h-9 flex items-center gap-1.5 px-2.5 xl:px-3 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap <?php echo in_array($current_page, ['dashboard.php', 'selfie_attendance.php', 'queue.php']) ? 'bg-slate-100 text-black font-extrabold ring-1 ring-slate-200/90' : 'text-slate-700 hover:text-black hover:bg-slate-100/80'; ?>">
+          <button type="button" onclick="toggleHeaderNavDropdown('nav-drop-staff-work', event)" class="h-9 flex items-center gap-1.5 px-2.5 xl:px-3 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap <?php echo in_array($current_page, ['dashboard.php', 'selfie_attendance.php', 'face_attendance.php', 'queue.php']) ? 'bg-slate-100 text-black font-extrabold ring-1 ring-slate-200/90' : 'text-slate-700 hover:text-black hover:bg-slate-100/80'; ?>">
             <i class="fa-solid fa-gauge-high text-xs text-slate-500"></i>
             <span>My Workspace</span>
             <i id="chev-nav-drop-staff-work" class="fa-solid fa-chevron-down text-[9px] text-slate-400 header-dropdown-chevron transition-transform duration-200"></i>
           </button>
           
           <div id="nav-drop-staff-work" class="header-dropdown-menu hidden absolute top-full left-0 pt-2 z-50">
-            <div class="w-64 bg-white rounded-2xl shadow-2xl border border-slate-200/90 py-2 px-1.5">
-              <a href="dashboard.php" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-black transition">
+            <div class="w-64 bg-white rounded-2xl shadow-2xl border border-slate-200/90 py-2 px-1.5 space-y-0.5">
+              <a href="dashboard.php" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-black transition <?php echo $current_page == 'dashboard.php' ? 'bg-slate-100 font-bold text-black border-l-2 border-black' : ''; ?>">
                 <i class="fa-solid fa-gauge-high w-4 text-center text-slate-500"></i>
-                <span>Staff Dashboard</span>
+                <span>Command Dashboard</span>
               </a>
-              <a href="selfie_attendance.php" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-black transition">
+              <a href="queue.php" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-black transition <?php echo $current_page == 'queue.php' ? 'bg-slate-100 font-bold text-black border-l-2 border-black' : ''; ?>">
+                <div class="flex items-center gap-3">
+                  <i class="fa-solid fa-bars-staggered w-4 text-center text-slate-500"></i>
+                  <span>Live Pipeline</span>
+                </div>
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              </a>
+              <div class="h-px bg-slate-100 my-1 mx-2"></div>
+              <a href="selfie_attendance.php" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-black transition <?php echo $current_page == 'selfie_attendance.php' ? 'bg-slate-100 font-bold text-black border-l-2 border-black' : ''; ?>">
                 <div class="flex items-center gap-3">
                   <i class="fa-solid fa-camera w-4 text-center text-slate-500"></i>
                   <span>Selfie Attendance</span>
                 </div>
                 <span class="text-[9px] font-extrabold uppercase bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded">Daily</span>
               </a>
-              <?php if ($canAssignTokens || $canManageAppts): ?>
-              <a href="queue.php" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-black transition">
-                <i class="fa-solid fa-bars-staggered w-4 text-center text-slate-500"></i>
-                <span>Live Pipeline</span>
+              <a href="face_attendance.php" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-black transition <?php echo $current_page == 'face_attendance.php' ? 'bg-slate-100 font-bold text-black border-l-2 border-black' : ''; ?>">
+                <div class="flex items-center gap-3">
+                  <i class="fa-solid fa-face-viewfinder w-4 text-center text-purple-600"></i>
+                  <span>AI Face Kiosk</span>
+                </div>
+                <span class="text-[9px] font-extrabold uppercase bg-purple-100 text-purple-800 px-1.5 py-0.5 rounded">Terminal</span>
               </a>
-              <?php endif; ?>
+            </div>
+          </div>
+        </div>
+
+        <!-- Wards & Doctors Dropdown -->
+        <div class="relative header-dropdown-container">
+          <button type="button" onclick="toggleHeaderNavDropdown('nav-drop-staff-wards', event)" class="h-9 flex items-center gap-1.5 px-2.5 xl:px-3 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap <?php echo in_array($current_page, ['beds.php', 'doctors.php']) ? 'bg-slate-100 text-black font-extrabold ring-1 ring-slate-200/90' : 'text-slate-700 hover:text-black hover:bg-slate-100/80'; ?>">
+            <i class="fa-solid fa-bed-pulse text-xs text-slate-500"></i>
+            <span>Wards &amp; Doctors</span>
+            <i id="chev-nav-drop-staff-wards" class="fa-solid fa-chevron-down text-[9px] text-slate-400 header-dropdown-chevron transition-transform duration-200"></i>
+          </button>
+          
+          <div id="nav-drop-staff-wards" class="header-dropdown-menu hidden absolute top-full left-0 pt-2 z-50">
+            <div class="w-64 bg-white rounded-2xl shadow-2xl border border-slate-200/90 py-2 px-1.5 space-y-0.5">
+              <a href="beds.php" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-black transition <?php echo $current_page == 'beds.php' ? 'bg-slate-100 font-bold text-black border-l-2 border-black' : ''; ?>">
+                <div class="flex items-center gap-3">
+                  <i class="fa-solid fa-bed-pulse w-4 text-center text-blue-600"></i>
+                  <span>Bed Ward &amp; ICU</span>
+                </div>
+                <span class="text-[9px] font-extrabold uppercase bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded">Inpatient</span>
+              </a>
+              <a href="doctors.php" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-black transition <?php echo $current_page == 'doctors.php' ? 'bg-slate-100 font-bold text-black border-l-2 border-black' : ''; ?>">
+                <i class="fa-solid fa-user-doctor w-4 text-center text-slate-500"></i>
+                <span>Doctors Directory</span>
+              </a>
             </div>
           </div>
         </div>
@@ -449,16 +500,16 @@ $isSystemActive = in_array($current_page, ['backup.php', 'restore.php', 'ai_logs
         <!-- Patient Care Dropdown -->
         <?php if ($canViewPatients || $canUpload || $canViewFiles): ?>
         <div class="relative header-dropdown-container">
-          <button type="button" onclick="toggleHeaderNavDropdown('nav-drop-staff-pat', event)" class="h-9 flex items-center gap-1.5 px-2.5 xl:px-3 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap <?php echo in_array($current_page, ['patients.php', 'history.php']) ? 'bg-slate-100 text-black font-extrabold ring-1 ring-slate-200/90' : 'text-slate-700 hover:text-black hover:bg-slate-100/80'; ?>">
+          <button type="button" onclick="toggleHeaderNavDropdown('nav-drop-staff-pat', event)" class="h-9 flex items-center gap-1.5 px-2.5 xl:px-3 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap <?php echo in_array($current_page, ['patients.php', 'patient_profile.php', 'history.php']) ? 'bg-slate-100 text-black font-extrabold ring-1 ring-slate-200/90' : 'text-slate-700 hover:text-black hover:bg-slate-100/80'; ?>">
             <i class="fa-solid fa-hospital-user text-xs text-slate-500"></i>
             <span>Patient Care</span>
             <i id="chev-nav-drop-staff-pat" class="fa-solid fa-chevron-down text-[9px] text-slate-400 header-dropdown-chevron transition-transform duration-200"></i>
           </button>
           
           <div id="nav-drop-staff-pat" class="header-dropdown-menu hidden absolute top-full left-0 pt-2 z-50">
-            <div class="w-64 bg-white rounded-2xl shadow-2xl border border-slate-200/90 py-2 px-1.5">
+            <div class="w-64 bg-white rounded-2xl shadow-2xl border border-slate-200/90 py-2 px-1.5 space-y-0.5">
               <?php if ($canViewPatients || $canUpload): ?>
-              <a href="patients.php" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-black transition">
+              <a href="patients.php" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-black transition <?php echo $current_page == 'patients.php' ? 'bg-slate-100 font-bold text-black border-l-2 border-black' : ''; ?>">
                 <i class="fa-solid fa-address-book w-4 text-center text-slate-500"></i>
                 <span>Patient Directory</span>
               </a>
@@ -468,7 +519,7 @@ $isSystemActive = in_array($current_page, ['backup.php', 'restore.php', 'ai_logs
               </button>
               <?php endif; ?>
               <?php if ($canViewFiles): ?>
-              <a href="history.php" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-black transition">
+              <a href="history.php" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-black transition <?php echo $current_page == 'history.php' ? 'bg-slate-100 font-bold text-black border-l-2 border-black' : ''; ?>">
                 <i class="fa-solid fa-file-medical w-4 text-center text-slate-500"></i>
                 <span>Medical Records</span>
               </a>
@@ -479,23 +530,27 @@ $isSystemActive = in_array($current_page, ['backup.php', 'restore.php', 'ai_logs
         <?php endif; ?>
 
         <!-- Appointments Dropdown -->
-        <?php if ($canManageAppts): ?>
+        <?php if ($canManageAppts || $isAdmin || (isset($_SESSION['staff_role']) && stripos($_SESSION['staff_role'], 'doctor') !== false)): ?>
         <div class="relative header-dropdown-container">
-          <button type="button" onclick="toggleHeaderNavDropdown('nav-drop-staff-appts', event)" class="h-9 flex items-center gap-1.5 px-2.5 xl:px-3 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap <?php echo in_array($current_page, ['appointments.php', 'book.php']) ? 'bg-slate-100 text-black font-extrabold ring-1 ring-slate-200/90' : 'text-slate-700 hover:text-black hover:bg-slate-100/80'; ?>">
+          <button type="button" onclick="toggleHeaderNavDropdown('nav-drop-staff-appts', event)" class="h-9 flex items-center gap-1.5 px-2.5 xl:px-3 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap <?php echo in_array($current_page, ['appointments.php', 'book.php', 'doctor_slots.php']) ? 'bg-slate-100 text-black font-extrabold ring-1 ring-slate-200/90' : 'text-slate-700 hover:text-black hover:bg-slate-100/80'; ?>">
             <i class="fa-solid fa-calendar-check text-xs text-slate-500"></i>
             <span>Appointments</span>
             <i id="chev-nav-drop-staff-appts" class="fa-solid fa-chevron-down text-[9px] text-slate-400 header-dropdown-chevron transition-transform duration-200"></i>
           </button>
           
           <div id="nav-drop-staff-appts" class="header-dropdown-menu hidden absolute top-full left-0 pt-2 z-50">
-            <div class="w-64 bg-white rounded-2xl shadow-2xl border border-slate-200/90 py-2 px-1.5">
-              <a href="appointments.php" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-black transition">
+            <div class="w-64 bg-white rounded-2xl shadow-2xl border border-slate-200/90 py-2 px-1.5 space-y-0.5">
+              <a href="appointments.php" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-black transition <?php echo $current_page == 'appointments.php' ? 'bg-slate-100 font-bold text-black border-l-2 border-black' : ''; ?>">
                 <i class="fa-solid fa-calendar-check w-4 text-center text-slate-500"></i>
                 <span>Appointments Schedule</span>
               </a>
-              <a href="book.php" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-black transition">
+              <a href="book.php" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-black transition <?php echo $current_page == 'book.php' ? 'bg-slate-100 font-bold text-black border-l-2 border-black' : ''; ?>">
                 <i class="fa-solid fa-calendar-plus w-4 text-center text-slate-500"></i>
                 <span>Book Appointment</span>
+              </a>
+              <a href="doctor_slots.php" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-black transition <?php echo $current_page == 'doctor_slots.php' ? 'bg-slate-100 font-bold text-black border-l-2 border-black' : ''; ?>">
+                <i class="fa-regular fa-clock w-4 text-center text-slate-500"></i>
+                <span>Doctor Slot Timings</span>
               </a>
             </div>
           </div>
@@ -503,12 +558,18 @@ $isSystemActive = in_array($current_page, ['backup.php', 'restore.php', 'ai_logs
         <?php endif; ?>
 
         <!-- Telemedicine -->
-        <?php if ($canConsultOnline): ?>
+        <?php if ($canConsultOnline || (isset($_SESSION['staff_role']) && stripos($_SESSION['staff_role'], 'doctor') !== false)): ?>
         <a href="online_consult.php" class="h-9 flex items-center gap-1.5 px-2.5 xl:px-3 rounded-xl text-xs font-bold text-slate-700 hover:text-black hover:bg-slate-100 transition whitespace-nowrap <?php echo $current_page == 'online_consult.php' ? 'bg-slate-100 text-black font-extrabold ring-1 ring-slate-200/90' : ''; ?>">
           <i class="fa-solid fa-laptop-medical text-xs text-slate-500"></i>
           <span>Consultations</span>
         </a>
         <?php endif; ?>
+
+        <!-- BHOOMA AI Fast Modal Trigger -->
+        <button type="button" onclick="if(window.BhoomaAI) BhoomaAI.toggle(); else if(typeof openChatbotModal === 'function') openChatbotModal();" class="h-9 flex items-center gap-1.5 px-2.5 xl:px-3 rounded-xl text-xs font-bold text-slate-700 hover:text-black hover:bg-slate-100 transition whitespace-nowrap cursor-pointer">
+          <i class="fa-solid fa-robot text-xs text-violet-600"></i>
+          <span>AI Assistant</span>
+        </button>
 
         <!-- Help Link -->
         <a href="guide.php" class="h-9 flex items-center gap-1.5 px-2.5 xl:px-3 rounded-xl text-xs font-bold text-slate-700 hover:text-black hover:bg-slate-100 transition whitespace-nowrap <?php echo $current_page == 'guide.php' ? 'bg-slate-100 text-black font-extrabold ring-1 ring-slate-200/90' : ''; ?>">
@@ -795,19 +856,20 @@ $isSystemActive = in_array($current_page, ['backup.php', 'restore.php', 'ai_logs
       <?php else: ?>
       <!-- Staff Mobile Navigation Links -->
       <div class="space-y-1">
-        <a href="dashboard.php" onclick="toggleMobileNav(false)" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100">
-          <i class="fa-solid fa-gauge-high w-4 text-center"></i> Staff Dashboard
+        <a href="dashboard.php" onclick="toggleMobileNav(false)" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 <?php echo $current_page == 'dashboard.php' ? 'bg-slate-100 text-black font-extrabold' : ''; ?>">
+          <i class="fa-solid fa-gauge-high w-4 text-center"></i> Command Dashboard
         </a>
-        <a href="selfie_attendance.php" onclick="toggleMobileNav(false)" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100">
-          <i class="fa-solid fa-camera w-4 text-center"></i> Selfie Attendance
+        <a href="queue.php" onclick="toggleMobileNav(false)" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 <?php echo $current_page == 'queue.php' ? 'bg-slate-100 text-black font-extrabold' : ''; ?>">
+          <div class="flex items-center gap-3">
+            <i class="fa-solid fa-bars-staggered w-4 text-center"></i> Live Pipeline
+          </div>
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
         </a>
-        <?php if ($canAssignTokens || $canManageAppts): ?>
-        <a href="queue.php" onclick="toggleMobileNav(false)" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100">
-          <i class="fa-solid fa-bars-staggered w-4 text-center"></i> Live Pipeline
+        <a href="beds.php" onclick="toggleMobileNav(false)" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 <?php echo $current_page == 'beds.php' ? 'bg-slate-100 text-black font-extrabold' : ''; ?>">
+          <i class="fa-solid fa-bed-pulse w-4 text-center text-blue-600"></i> Bed Ward &amp; ICU
         </a>
-        <?php endif; ?>
         <?php if ($canViewPatients || $canUpload): ?>
-        <a href="patients.php" onclick="toggleMobileNav(false)" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100">
+        <a href="patients.php" onclick="toggleMobileNav(false)" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 <?php echo $current_page == 'patients.php' ? 'bg-slate-100 text-black font-extrabold' : ''; ?>">
           <i class="fa-solid fa-address-book w-4 text-center"></i> Patient Directory
         </a>
         <button type="button" onclick="toggleMobileNav(false); openQRScannerModal();" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 text-left">
@@ -815,19 +877,44 @@ $isSystemActive = in_array($current_page, ['backup.php', 'restore.php', 'ai_logs
         </button>
         <?php endif; ?>
         <?php if ($canViewFiles): ?>
-        <a href="history.php" onclick="toggleMobileNav(false)" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100">
+        <a href="history.php" onclick="toggleMobileNav(false)" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 <?php echo $current_page == 'history.php' ? 'bg-slate-100 text-black font-extrabold' : ''; ?>">
           <i class="fa-solid fa-file-medical w-4 text-center"></i> Medical Records
         </a>
         <?php endif; ?>
-        <?php if ($canManageAppts): ?>
-        <a href="appointments.php" onclick="toggleMobileNav(false)" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100">
+        <a href="appointments.php" onclick="toggleMobileNav(false)" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 <?php echo $current_page == 'appointments.php' ? 'bg-slate-100 text-black font-extrabold' : ''; ?>">
           <i class="fa-solid fa-calendar-check w-4 text-center"></i> Appointments Schedule
         </a>
-        <a href="book.php" onclick="toggleMobileNav(false)" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100">
+        <a href="book.php" onclick="toggleMobileNav(false)" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 <?php echo $current_page == 'book.php' ? 'bg-slate-100 text-black font-extrabold' : ''; ?>">
           <i class="fa-solid fa-calendar-plus w-4 text-center"></i> Book Appointment
         </a>
+        <a href="doctors.php" onclick="toggleMobileNav(false)" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 <?php echo $current_page == 'doctors.php' ? 'bg-slate-100 text-black font-extrabold' : ''; ?>">
+          <i class="fa-solid fa-user-doctor w-4 text-center"></i> Doctors Directory
+        </a>
+        <a href="doctor_slots.php" onclick="toggleMobileNav(false)" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 <?php echo $current_page == 'doctor_slots.php' ? 'bg-slate-100 text-black font-extrabold' : ''; ?>">
+          <i class="fa-regular fa-clock w-4 text-center"></i> Slot Timings
+        </a>
+        <a href="selfie_attendance.php" onclick="toggleMobileNav(false)" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 <?php echo $current_page == 'selfie_attendance.php' ? 'bg-slate-100 text-black font-extrabold' : ''; ?>">
+          <i class="fa-solid fa-camera w-4 text-center"></i> Selfie Attendance
+        </a>
+        <a href="face_attendance.php" onclick="toggleMobileNav(false)" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 <?php echo $current_page == 'face_attendance.php' ? 'bg-slate-100 text-black font-extrabold' : ''; ?>">
+          <i class="fa-solid fa-face-viewfinder w-4 text-center text-purple-600"></i> AI Face Kiosk
+        </a>
+        <?php if ($canConsultOnline || (isset($_SESSION['staff_role']) && stripos($_SESSION['staff_role'], 'doctor') !== false)): ?>
+        <a href="online_consult.php" onclick="toggleMobileNav(false)" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 <?php echo $current_page == 'online_consult.php' ? 'bg-slate-100 text-black font-extrabold' : ''; ?>">
+          <i class="fa-solid fa-laptop-medical w-4 text-center text-indigo-600"></i> Online Consultations
+        </a>
         <?php endif; ?>
-        <a href="guide.php" onclick="toggleMobileNav(false)" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100">
+        <button type="button" onclick="toggleMobileNav(false); if(window.BhoomaAI) BhoomaAI.toggle(); else if(typeof openChatbotModal==='function') openChatbotModal();" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white text-left">
+          <div class="flex items-center gap-3">
+            <i class="fa-solid fa-robot w-4 text-center"></i>
+            <span>BHOOMA AI Assistant</span>
+          </div>
+          <span class="text-[9px] font-bold bg-slate-800 text-slate-200 px-1.5 py-0.5 rounded">Ctrl+K</span>
+        </button>
+        <a href="about.php" onclick="toggleMobileNav(false)" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 <?php echo $current_page == 'about.php' ? 'bg-slate-100 text-black font-extrabold' : ''; ?>">
+          <i class="fa-solid fa-circle-info w-4 text-center"></i> About Hospital
+        </a>
+        <a href="guide.php" onclick="toggleMobileNav(false)" class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 <?php echo $current_page == 'guide.php' ? 'bg-slate-100 text-black font-extrabold' : ''; ?>">
           <i class="fa-solid fa-book-open w-4 text-center"></i> User Guide
         </a>
       </div>

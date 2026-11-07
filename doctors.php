@@ -22,9 +22,11 @@ include 'includes/header.php';
         <a href="appointments.php" class="flex-1 sm:flex-none justify-center bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold py-2.5 px-3.5 rounded-xl border border-indigo-200 transition flex items-center gap-2 text-xs shrink-0 shadow-2xs">
             <i class="fa-solid fa-calendar-check text-sm"></i> <span>Appointments</span>
         </a>
+        <?php if ($isAdmin): ?>
         <button onclick="openAddDoctor()" class="w-full sm:w-auto justify-center bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-4 rounded-xl shadow-md shadow-blue-600/20 transition flex items-center gap-2 text-xs shrink-0">
             <i class="fa-solid fa-user-plus text-sm"></i> <span>+ Add Doctor</span>
         </button>
+        <?php endif; ?>
     </div>
 </div>
 
@@ -240,6 +242,7 @@ include 'includes/header.php';
 
 <!-- ================= JAVASCRIPT ================= -->
 <script>
+    const isUserAdmin = <?php echo ($isAdmin ? 'true' : 'false'); ?>;
     let allDoctorsList = [];
     let allCategoriesList = [];
     let currentDoctorView = 'grid';
@@ -464,6 +467,7 @@ include 'includes/header.php';
                         </div>
 
                         <!-- Edit & Delete Action Buttons -->
+                        ${isUserAdmin ? `
                         <div class="flex items-center gap-1 shrink-0">
                             <button onclick="openEditDoctor('${d.id}')" class="w-8 h-8 rounded-xl text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition flex items-center justify-center shadow-2xs border border-transparent hover:border-blue-200" title="Edit Doctor Profile">
                                 <i class="fa-solid fa-pen text-xs"></i>
@@ -472,6 +476,11 @@ include 'includes/header.php';
                                 <i class="fa-solid fa-trash text-xs"></i>
                             </button>
                         </div>
+                        ` : `
+                        <a href="doctor_slots.php" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition flex items-center gap-1 shadow-2xs">
+                            <i class="fa-regular fa-clock text-[10px]"></i> Slots
+                        </a>
+                        `}
                     </div>
 
                     <!-- Phone Contact -->
@@ -535,12 +544,18 @@ include 'includes/header.php';
                         <a href="appointments.php?doctor_id=${encodeURIComponent(d.id)}" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-bold text-xs border border-indigo-200 transition" title="Appointments">
                             <i class="fa-solid fa-calendar-check mr-1"></i> Appts
                         </a>
+                        ${isUserAdmin ? `
                         <button onclick="openEditDoctor('${d.id}')" class="p-2 rounded-xl text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition" title="Edit">
                             <i class="fa-solid fa-pen text-xs"></i>
                         </button>
                         <button onclick="promptDeleteDoctor('${d.id}', '${escapeJs(d.name)}')" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Delete">
                             <i class="fa-solid fa-trash text-xs"></i>
                         </button>
+                        ` : `
+                        <a href="doctor_slots.php" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                            View Slots
+                        </a>
+                        `}
                     </div>
                 </td>
             `;

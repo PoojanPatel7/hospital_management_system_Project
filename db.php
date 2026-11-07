@@ -466,6 +466,28 @@ $conn->query("CREATE TABLE IF NOT EXISTS bed_observation_images (
     KEY idx_pat (patient_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
+// 16. CONSULTATION & PRESCRIPTION IMAGES TABLE
+$conn->query("CREATE TABLE IF NOT EXISTS images (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    patient_id VARCHAR(50) NOT NULL,
+    appointment_id INT DEFAULT NULL,
+    image_name VARCHAR(255) NOT NULL,
+    image_path VARCHAR(255) NOT NULL,
+    thumbnail_path VARCHAR(255) DEFAULT NULL,
+    image_type VARCHAR(100) NOT NULL,
+    type VARCHAR(100) DEFAULT 'Prescription',
+    file_size INT DEFAULT 0,
+    source VARCHAR(50) DEFAULT 'device',
+    image_data LONGBLOB DEFAULT NULL,
+    patient_file_id INT DEFAULT NULL,
+    uploaded_by_id INT DEFAULT NULL,
+    uploaded_by_name VARCHAR(150) DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_patient (patient_id),
+    KEY idx_appointment (appointment_id),
+    KEY idx_type (type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
 // 13. Create upload directories
 $uploadBase = __DIR__ . '/uploads/patients';
 if (!is_dir($uploadBase)) {

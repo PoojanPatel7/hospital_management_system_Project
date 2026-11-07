@@ -356,7 +356,7 @@ $chatbot_user_role = $_SESSION['staff_role'] ?? 'Admin';
 </div>
 
 <!-- Main Chat Panel -->
-<div id="bhooma-ai-panel" class="hidden bg-white/95 backdrop-blur-xl flex flex-col overflow-hidden transition-all duration-300" style="display: none; z-index: 999999 !important;">
+<div id="bhooma-ai-panel" class="hidden bg-white shadow-2xl flex flex-col overflow-hidden transition-all duration-300" style="display: none; z-index: 999999 !important;">
     
     <!-- Top Header -->
     <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-3.5 sm:px-4 text-white flex items-center justify-between cursor-move select-none shrink-0 border-b border-white/10 shadow-sm" id="bhooma-ai-header">
@@ -476,7 +476,7 @@ $chatbot_user_role = $_SESSION['staff_role'] ?? 'Admin';
         </div>
 
         <!-- Live As-You-Type Suggestions Floating Popup -->
-        <div id="bhooma-ai-live-suggestions" class="absolute bottom-full left-3 right-3 mb-2 bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl shadow-xl overflow-hidden hidden z-50 divide-y divide-slate-100 max-h-56 overflow-y-auto bhooma-scrollbar">
+        <div id="bhooma-ai-live-suggestions" class="absolute bottom-full left-3 right-3 mb-2 bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden hidden z-50 divide-y divide-slate-100 max-h-56 overflow-y-auto bhooma-scrollbar">
             <!-- populated dynamically by JS as you type -->
         </div>
 

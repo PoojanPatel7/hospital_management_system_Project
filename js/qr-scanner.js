@@ -254,26 +254,26 @@ function handleDecodedQR(rawText) {
             const urlObj = new URL(clean, window.location.origin);
             const token = urlObj.searchParams.get('token');
             if (token) {
-                targetUrl = `patient_profile_qr.php?token=${encodeURIComponent(token)}`;
+                targetUrl = `patient_profile.php?token=${encodeURIComponent(token)}`;
             } else {
                 targetUrl = clean;
             }
         } catch (e) {
             const match = clean.match(/token=([a-zA-Z0-9-]+)/i);
-            targetUrl = match ? `patient_profile_qr.php?token=${encodeURIComponent(match[1])}` : `patient_profile_qr.php?token=${encodeURIComponent(clean)}`;
+            targetUrl = match ? `patient_profile.php?token=${encodeURIComponent(match[1])}` : `patient_profile.php?token=${encodeURIComponent(clean)}`;
         }
     } else if (clean.includes('/p/')) {
         const parts = clean.split('/p/');
         const token = parts[1] ? parts[1].split('?')[0].split('#')[0] : '';
         if (token) {
-            targetUrl = `patient_profile_qr.php?token=${encodeURIComponent(token)}`;
+            targetUrl = `patient_profile.php?token=${encodeURIComponent(token)}`;
         }
     } else if (/^(CP-\d{4}-\d+|PAT-\d+)$/i.test(clean)) {
-        targetUrl = `patient_profile_qr.php?patient_id=${encodeURIComponent(clean.toUpperCase())}`;
+        targetUrl = `patient_profile.php?patient_id=${encodeURIComponent(clean.toUpperCase())}`;
     } else if (clean.length >= 20) {
-        targetUrl = `patient_profile_qr.php?token=${encodeURIComponent(clean)}`;
+        targetUrl = `patient_profile.php?token=${encodeURIComponent(clean)}`;
     } else {
-        targetUrl = `patient_profile_qr.php?patient_id=${encodeURIComponent(clean)}`;
+        targetUrl = `patient_profile.php?patient_id=${encodeURIComponent(clean)}`;
     }
 
     if (subtitle) {

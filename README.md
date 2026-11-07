@@ -1280,7 +1280,15 @@ Hospital Management System/
 - **Database:** MariaDB 10.4+ or MySQL 8.0+
 - **AI (Optional):** Ollama + NVIDIA GPU (RTX 4060 or higher)
 
-### 3-Step Setup
+### 1-Click Client Master Control Panel & Worldwide Tunnel
+For on-premises deployment to any client PC without configuring XAMPP manually:
+1. Double-click `START_CONTROL_PANEL.bat` at the root of the project.
+2. The browser automatically opens the **Master Control Panel** (`http://localhost:8585/`).
+3. Click **"START ALL ENGINES"** to automatically launch MySQL, Apache, and the worldwide secure tunnel.
+4. For detailed guides on the **Live Ngrok Tunnel** and the **Future Cloudflare Enterprise Tunnel** on `portal.bhoomaahospital.com`, see:
+   👉 **[DEPLOYMENT_PIPELINE.md](DEPLOYMENT_PIPELINE.md)**
+
+### 3-Step Setup (Manual Method)
 
 **Step 1 — Clone Repository:**
 ```bash

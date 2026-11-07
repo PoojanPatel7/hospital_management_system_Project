@@ -30,6 +30,7 @@
       <!-- Filter by Doctor -->
       <div class="relative w-40 sm:w-44" id="doc-filter-container">
         <input type="hidden" id="queue-doctor-filter" value="All">
+        <input type="hidden" id="queue-doc-filter" value="All">
         <div onclick="toggleQueueDropdown('doc')" class="flex items-center justify-between w-full px-3 py-2 bg-white border border-slate-200 hover:border-slate-300 rounded-xl cursor-pointer shadow-xs transition">
           <span id="doc-display" class="text-xs font-semibold text-slate-700 truncate">All Doctors</span>
           <i id="doc-icon" class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition-transform duration-200"></i>
@@ -48,31 +49,105 @@
 
       <!-- Kanban / Table View Toggle -->
       <div class="bg-slate-100 p-1 rounded-xl flex items-center border border-slate-200 text-xs font-semibold">
-        <button id="btn-queue-view-kanban" onclick="setQueueDisplayMode('kanban')" class="px-3 py-1.5 rounded-lg bg-white shadow-xs text-slate-900 font-bold transition">Kanban</button>
-        <button id="btn-queue-view-table" onclick="setQueueDisplayMode('table')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 font-semibold transition">Table</button>
+        <button id="btn-queue-view-kanban" onclick="setQueueDisplayMode('kanban')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 font-semibold transition">Kanban</button>
+        <button id="btn-queue-view-table" onclick="setQueueDisplayMode('table')" class="px-3 py-1.5 rounded-lg bg-white shadow-xs text-slate-900 font-bold transition">Table</button>
       </div>
 
-      <!-- Scan QR Code Button -->
+      <!-- Scan QR, Pre-Book, Pause Line Action Buttons (Commented out per user request)
       <button type="button" onclick="openQRScannerModal()" class="bg-slate-900 hover:bg-black text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer" title="Scan Patient Lifetime QR Code to Check In">
         <i class="fa-solid fa-qrcode text-slate-300"></i> <span>Scan QR</span>
       </button>
 
-      <!-- Pre-Book Appointment Button -->
       <button onclick="openDirectBook()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-xs transition flex items-center gap-1.5" title="Pre-Book or Schedule Appointment">
         <i class="fa-solid fa-calendar-plus text-slate-300"></i> <span>Pre-Book</span>
       </button>
 
-      <!-- Line Pause / Start Button -->
       <button id="btn-toggle-line" onclick="toggleDoctorLine()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-xs transition flex items-center gap-2">
         <i class="fa-solid fa-play"></i> <span id="line-btn-text">Start Line</span>
       </button>
+      -->
     </div>
   </div>
 
-  <!-- Advance & Pre-Booked Appointments Section -->
+  <!-- Daily Register Controller & Live Status Bar (Grand Spacious Look) -->
+  <div class="bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950 rounded-3xl p-5 sm:p-7 text-white shadow-xl border border-slate-800 flex flex-col xl:flex-row items-start xl:items-center justify-between gap-5 sm:gap-6">
+    <!-- Left: Date Navigator & Live Status Badge -->
+    <div class="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 w-full xl:w-auto">
+      <div class="flex items-center gap-3.5 sm:gap-4">
+        <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-amber-400 via-amber-300 to-yellow-500 text-slate-950 flex items-center justify-center text-2xl sm:text-3xl font-black shadow-lg shadow-amber-500/25 shrink-0 border border-amber-300">
+          <i class="fa-solid fa-hospital-user"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <span class="text-xs font-black uppercase tracking-widest text-amber-400">Hospital Register</span>
+            <span id="register-live-indicator" class="text-xs px-3 py-1 rounded-full font-black bg-emerald-500/25 text-emerald-300 border border-emerald-400/40 flex items-center gap-2 shadow-xs">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span id="register-live-text">Live Today</span>
+            </span>
+          </div>
+          <div class="text-xl sm:text-2xl lg:text-3xl font-black text-white tracking-tight mt-1" id="register-date-title">
+            <span>Loading date...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Day Navigators (Large & Touch-Friendly) -->
+      <div class="flex items-center gap-2 bg-white/10 p-2 rounded-2xl border border-white/15 shrink-0">
+        <button type="button" onclick="navigateQueueDate(-1)" title="Previous Day" class="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-sm transition font-black cursor-pointer shadow-xs">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+
+        <button type="button" id="btn-reg-today" onclick="selectQueueToday()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs sm:text-sm transition shadow-md flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-circle-dot text-xs"></i>
+          <span>Today</span>
+        </button>
+
+        <div class="relative flex items-center">
+          <input type="date" id="queue-custom-date" onchange="onQueueDateChange(this.value)" class="bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-black px-3.5 py-2 rounded-xl border border-white/25 outline-none focus:ring-2 focus:ring-amber-400 transition cursor-pointer text-center" title="Pick Date">
+        </div>
+
+        <button type="button" onclick="navigateQueueDate(1)" title="Next Day" class="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-sm transition font-black cursor-pointer shadow-xs">
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Right: Day Summary Stat Counters (Big Spacious Cards) -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full xl:w-auto">
+      <div class="bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/15 rounded-2xl px-4 py-3 sm:py-3.5 text-center min-w-[110px] sm:min-w-[120px] transition shadow-xs">
+        <div class="text-[11px] uppercase font-black tracking-wider text-slate-300 flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-users text-indigo-300 text-xs"></i>
+          <span>Total</span>
+        </div>
+        <div id="stat-total-reg" class="text-2xl sm:text-3xl font-black text-white mt-1">0</div>
+      </div>
+      <div class="bg-amber-500/10 hover:bg-amber-500/15 backdrop-blur-md border border-amber-400/20 rounded-2xl px-4 py-3 sm:py-3.5 text-center min-w-[110px] sm:min-w-[120px] transition shadow-xs">
+        <div class="text-[11px] uppercase font-black tracking-wider text-amber-300 flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-bars-staggered text-amber-400 text-xs"></i>
+          <span>In Pipeline</span>
+        </div>
+        <div id="stat-in-queue" class="text-2xl sm:text-3xl font-black text-amber-400 mt-1">0</div>
+      </div>
+      <div class="bg-purple-500/10 hover:bg-purple-500/15 backdrop-blur-md border border-purple-400/20 rounded-2xl px-4 py-3 sm:py-3.5 text-center min-w-[110px] sm:min-w-[120px] transition shadow-xs">
+        <div class="text-[11px] uppercase font-black tracking-wider text-purple-300 flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-user-doctor text-purple-400 text-xs"></i>
+          <span>In Consult</span>
+        </div>
+        <div id="stat-in-consult" class="text-2xl sm:text-3xl font-black text-purple-300 mt-1">0</div>
+      </div>
+      <div class="bg-emerald-500/10 hover:bg-emerald-500/15 backdrop-blur-md border border-emerald-400/20 rounded-2xl px-4 py-3 sm:py-3.5 text-center min-w-[110px] sm:min-w-[120px] transition shadow-xs">
+        <div class="text-[11px] uppercase font-black tracking-wider text-emerald-300 flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-circle-check text-emerald-400 text-xs"></i>
+          <span>Completed</span>
+        </div>
+        <div id="stat-completed" class="text-2xl sm:text-3xl font-black text-emerald-400 mt-1">0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Advance & Pre-Booked Appointments Section (Commented out per user request)
   <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-      <!-- Title & Info -->
       <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center text-sm shrink-0 border border-slate-200">
           <i class="fa-solid fa-calendar-check"></i>
@@ -86,9 +161,7 @@
         </div>
       </div>
 
-      <!-- Filters & Actions -->
       <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-        <!-- Date Filters -->
         <div class="flex items-center bg-slate-50 border border-slate-200 rounded-xl p-1 gap-1">
           <button type="button" id="btn-adv-filter-upcoming" onclick="setAdvanceDateFilter('upcoming')" class="text-xs px-2.5 py-1.5 rounded-lg transition bg-slate-900 text-white font-bold shadow-xs">
             All Upcoming
@@ -104,33 +177,30 @@
           </div>
         </div>
 
-        <!-- Toggle View Accordion -->
         <button onclick="toggleAdvanceScheduleView()" id="btn-toggle-advance-view" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5 border border-slate-200 shrink-0">
           <i class="fa-solid fa-chevron-down text-[10px]" id="advance-chevron"></i>
           <span id="advance-view-label">View (<span id="advance-count-badge">0</span>)</span>
         </button>
 
-        <!-- Schedule New -->
         <button onclick="openDirectBook()" class="text-xs bg-slate-900 hover:bg-black text-white font-bold px-3 py-2 rounded-xl transition shadow-xs flex items-center gap-1.5 shrink-0">
           <i class="fa-solid fa-plus text-[10px]"></i> Schedule New
         </button>
       </div>
     </div>
 
-    <!-- Pre-Booked Appointments List (Collapsible) -->
     <div id="advance-schedule-container" class="hidden mt-4 pt-3 border-t border-slate-100">
       <div class="flex items-center justify-between mb-3 text-xs">
         <span id="advance-filter-summary" class="font-medium text-slate-600">Showing: <strong class="text-slate-900">All Upcoming Pre-Booked Appointments</strong></span>
         <span id="advance-filter-count-label" class="text-[11px] font-semibold text-slate-700 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md">0 appointments</span>
       </div>
       <div id="advance-schedule-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-        <!-- Loaded via JS -->
       </div>
     </div>
   </div>
+  -->
 
   <!-- Kanban View (4 Clear Stages) -->
-  <div id="queue-container-kanban" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+  <div id="queue-container-kanban" class="hidden grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
     
     <!-- Stage 1: Checked-In -->
     <div class="bg-slate-50/70 rounded-2xl p-4 border border-slate-200 flex flex-col min-h-[460px]">
@@ -218,19 +288,34 @@
 
   </div>
 
-  <!-- Table View -->
-  <div id="queue-container-table" class="hidden bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+  <!-- Table View: Daily Hospital Register Table (Big, Spacious, High Impact) -->
+  <div id="queue-container-table" class="bg-white rounded-3xl border border-slate-200/90 overflow-hidden shadow-sm">
+    <div class="p-5 sm:p-6 bg-gradient-to-r from-slate-50 via-indigo-50/20 to-white border-b border-slate-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center text-xl font-black shadow-md shadow-indigo-200 shrink-0">
+          <i class="fa-solid fa-book-medical"></i>
+        </div>
+        <div>
+          <h4 class="font-black text-slate-900 text-base sm:text-lg tracking-tight">Daily Hospital Register</h4>
+          <p class="text-xs text-slate-500 mt-0.5">Live official daily record of all patient consultations, walk-ins, and tokens.</p>
+        </div>
+      </div>
+      <div class="px-4 py-2 rounded-xl bg-white border border-slate-200/90 shadow-2xs text-xs sm:text-sm font-black text-slate-800" id="table-register-summary">
+        Showing all registered patients for selected day
+      </div>
+    </div>
     <div class="overflow-x-auto">
-      <table class="w-full text-left text-xs text-slate-600">
-        <thead class="bg-slate-50 text-slate-700 uppercase font-bold border-b border-slate-200">
+      <table class="w-full text-left text-xs sm:text-sm text-slate-600">
+        <thead class="bg-slate-100/90 text-slate-700 uppercase font-black text-xs tracking-wider border-b-2 border-slate-200">
           <tr>
-            <th class="py-3 px-4">Token #</th>
-            <th class="py-3 px-4">Stage</th>
-            <th class="py-3 px-4">Patient</th>
-            <th class="py-3 px-4">Priority</th>
-            <th class="py-3 px-4">Doctor</th>
-            <th class="py-3 px-4">Reason / Symptoms</th>
-            <th class="py-3 px-4 text-right">Actions</th>
+            <th class="py-3.5 px-5 whitespace-nowrap">Token #</th>
+            <th class="py-3.5 px-4 whitespace-nowrap">App ID</th>
+            <th class="py-3.5 px-5 whitespace-nowrap">Patient Details</th>
+            <th class="py-3.5 px-5 whitespace-nowrap">Consulting Doctor</th>
+            <th class="py-3.5 px-4 whitespace-nowrap">Slot / Time</th>
+            <th class="py-3.5 px-5 whitespace-nowrap">Symptoms / Reason</th>
+            <th class="py-3.5 px-4 whitespace-nowrap">Status &amp; Stage</th>
+            <th class="py-3.5 px-5 text-right whitespace-nowrap">Quick Actions</th>
           </tr>
         </thead>
         <tbody id="queue-table-tbody" class="divide-y divide-slate-100"></tbody>
@@ -451,7 +536,7 @@
 
 <!-- 4. DOCTOR CONSULTATION MODAL -->
 <div id="modal-consultation" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
-  <div class="bg-white rounded-2xl max-w-2xl xl:max-w-3xl w-full shadow-2xl border border-slate-200 relative my-auto sm:my-6 max-h-[92vh] flex flex-col overflow-hidden">
+  <div class="bg-white rounded-2xl max-w-3xl xl:max-w-4xl w-full shadow-2xl border border-slate-200 relative my-auto sm:my-6 max-h-[92vh] flex flex-col overflow-hidden">
     
     <!-- Datalist: Common Diagnoses -->
     <datalist id="common-diagnoses-list">
@@ -469,6 +554,29 @@
       <option value="Mechanical Low Back Pain"></option>
       <option value="Bronchial Asthma"></option>
       <option value="Allergic Dermatitis"></option>
+    </datalist>
+
+    <!-- Datalist: Common Medicines -->
+    <datalist id="common-medicines-list">
+      <option value="Paracetamol 650mg"></option>
+      <option value="Paracetamol 500mg"></option>
+      <option value="Amoxicillin 500mg"></option>
+      <option value="Amoxicillin + Clavulanic Acid 625mg"></option>
+      <option value="Azithromycin 500mg"></option>
+      <option value="Pantoprazole 40mg"></option>
+      <option value="Omeprazole 20mg"></option>
+      <option value="Cetirizine 10mg"></option>
+      <option value="Levocetirizine 5mg"></option>
+      <option value="Ibuprofen 400mg"></option>
+      <option value="Aceclofenac + Paracetamol"></option>
+      <option value="Metformin 500mg"></option>
+      <option value="Telmisartan 40mg"></option>
+      <option value="Amlodipine 5mg"></option>
+      <option value="Ciprofloxacin 500mg"></option>
+      <option value="Metronidazole 400mg"></option>
+      <option value="Dolo 650"></option>
+      <option value="ORS Sachet"></option>
+      <option value="Cough Syrup (Ascoril / Benadryl)"></option>
     </datalist>
 
     <!-- Header Section -->
@@ -504,7 +612,7 @@
     <div class="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-50/50 space-y-4">
       <form onsubmit="handleConsultationSave(event)" id="consult-form" class="space-y-4">
         
-        <!-- Restored Consultation Notice (if returning from lab) -->
+        <!-- COMMENTED OUT: Restored Consultation Notice (if returning from lab)
         <div id="consult-restored-banner" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-3">
           <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
             <i class="fa-solid fa-rotate-left"></i>
@@ -514,8 +622,24 @@
             <span class="text-slate-600 block text-[11px]" id="restored-banner-subtitle">Previous diagnosis loaded. Finalize consultation disposition.</span>
           </div>
         </div>
+        -->
 
-        <!-- 1. DIAGNOSIS -->
+        <!-- Consultation Method Switcher Tabs (Manual vs Upload Images) -->
+        <div class="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-2xs">
+          <div class="flex items-center gap-1">
+            <button type="button" id="tab-btn-manual" onclick="switchConsultTab('manual')" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 bg-slate-900 text-white shadow-xs">
+              <i class="fa-solid fa-file-pen text-slate-300"></i>
+              <span>Manual Prescription</span>
+            </button>
+            <button type="button" id="tab-btn-upload" onclick="switchConsultTab('upload')" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900 bg-transparent">
+              <i class="fa-solid fa-images text-slate-400"></i>
+              <span>Upload Images</span>
+              <span id="tab-img-counter-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-mono font-bold border border-slate-200">0/5</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 1. CLINICAL DIAGNOSIS (Common to both modes) -->
         <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-2xs space-y-3">
           <div class="flex items-center justify-between">
             <label class="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
@@ -550,51 +674,116 @@
           <div id="selected-diagnoses-display" class="flex flex-wrap gap-2 min-h-[38px] p-2.5 rounded-xl bg-slate-50 border border-slate-200 items-center"></div>
         </div>
 
-        <!-- 2. DOCTOR LETTERHEAD / PRESCRIPTION -->
-        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-2xs space-y-3">
-          <div class="flex items-center justify-between">
-            <label class="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-              <span class="w-5 h-5 rounded-md bg-slate-800 text-white flex items-center justify-center text-[11px]">2</span>
-              <span>Prescription / Letterhead Photo *</span>
-            </label>
-            <span class="text-[11px] text-slate-400">Capture or upload photo</span>
-          </div>
-
-          <input type="file" id="consult-letterhead-file" accept="image/*,application/pdf" capture="environment" class="hidden" onchange="previewConsultLetterhead(this)">
-
-          <!-- Dropzone -->
-          <div id="consult-upload-dropzone" onclick="document.getElementById('consult-letterhead-file').click()" class="border-2 border-dashed border-slate-200 hover:border-slate-400 bg-slate-50/50 hover:bg-slate-50 rounded-xl p-5 text-center cursor-pointer transition">
-            <div class="w-10 h-10 rounded-xl bg-slate-200/80 text-slate-700 flex items-center justify-center mx-auto mb-2 text-base">
-              <i class="fa-solid fa-camera"></i>
+        <!-- 2A. MANUAL PRESCRIPTION MODE CONTAINER -->
+        <div id="consult-manual-section" class="space-y-4">
+          <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-2xs space-y-3">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <label class="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                <span class="w-5 h-5 rounded-md bg-slate-800 text-white flex items-center justify-center text-[11px]">2</span>
+                <span>Prescribed Medications</span>
+              </label>
+              <button type="button" onclick="addMedicineRow()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-black text-white text-xs font-bold transition flex items-center gap-1.5 shadow-2xs">
+                <i class="fa-solid fa-plus text-[10px]"></i> Add Medicine
+              </button>
             </div>
-            <p class="text-xs sm:text-sm font-bold text-slate-800">Tap to Capture Prescription / Letterhead Photo</p>
-            <p class="text-[11px] text-slate-500 mt-0.5">Use camera or choose file from device</p>
-          </div>
 
-          <!-- Image Preview -->
-          <div id="consult-letterhead-preview" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-              <img id="consult-preview-img" src="" alt="Letterhead Preview" class="w-14 h-14 object-cover rounded-lg border border-slate-200 shrink-0" />
-              <div class="min-w-0">
-                <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-800">File Attached</span>
-                <p id="consult-preview-filename" class="text-xs font-bold text-slate-900 truncate mt-1">prescription.jpg</p>
-                <p id="consult-preview-filesize" class="text-[10px] text-slate-400 font-mono">-- KB</p>
+            <!-- Quick Add Medications -->
+            <div class="flex items-center gap-1.5 flex-wrap pt-0.5">
+              <span class="text-[11px] text-slate-400 mr-1">Quick:</span>
+              <button type="button" onclick="addQuickMedicine('Paracetamol', '650mg', '1-0-1', '5 Days', 'After meals')" class="text-xs font-medium px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">+ Paracetamol 650</button>
+              <button type="button" onclick="addQuickMedicine('Amoxicillin', '500mg', '1-0-1', '5 Days', 'After food')" class="text-xs font-medium px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">+ Amoxicillin 500</button>
+              <button type="button" onclick="addQuickMedicine('Pantoprazole', '40mg', '1-0-0', '7 Days', 'Empty stomach (Morning)')" class="text-xs font-medium px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">+ Pantoprazole 40</button>
+              <button type="button" onclick="addQuickMedicine('Cetirizine', '10mg', '0-0-1', '3 Days', 'At bedtime')" class="text-xs font-medium px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">+ Cetirizine 10</button>
+              <button type="button" onclick="addQuickMedicine('Azithromycin', '500mg', '1-0-0', '3 Days', 'After meals')" class="text-xs font-medium px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">+ Azithromycin 500</button>
+            </div>
+
+            <!-- Medicine Rows List Container -->
+            <div id="consult-medicines-list" class="space-y-2.5 pt-1">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 2B. UPLOAD IMAGES MODE CONTAINER (Camera & Device - Max 5) -->
+        <div id="consult-upload-section" class="hidden space-y-4">
+          <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-2xs space-y-3">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <label class="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                <span class="w-5 h-5 rounded-md bg-slate-800 text-white flex items-center justify-center text-[11px]">2</span>
+                <span>Prescription & Letterhead Photos</span>
+              </label>
+              <div class="flex items-center gap-2">
+                <span id="consult-img-count-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800 border border-slate-200 font-mono">0 / 5 Images</span>
               </div>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="document.getElementById('consult-letterhead-file').click()" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition flex items-center gap-1">
-                <i class="fa-solid fa-camera-rotate"></i> Retake
+
+            <!-- Hidden File Inputs -->
+            <input type="file" id="consult-camera-input" accept="image/*" capture="environment" class="hidden" onchange="handleConsultFilesSelected(this, 'camera')">
+            <input type="file" id="consult-device-input" accept="image/*" multiple class="hidden" onchange="handleConsultFilesSelected(this, 'device')">
+
+            <!-- 2 Distinct Action Buttons: Camera & Device -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <!-- Camera Option -->
+              <button type="button" id="btn-capture-camera" onclick="triggerCameraCapture()" class="p-3.5 rounded-xl border-2 border-dashed border-slate-300 hover:border-slate-800 bg-slate-50/50 hover:bg-slate-50 transition flex items-center gap-3 shadow-2xs group cursor-pointer text-left">
+                <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 group-hover:bg-blue-600 group-hover:text-white flex items-center justify-center text-base shrink-0 transition border border-blue-100">
+                  <i class="fa-solid fa-camera"></i>
+                </div>
+                <div>
+                  <h5 class="text-xs font-bold text-slate-900 group-hover:text-black">Take Photo (Camera)</h5>
+                  <p class="text-[11px] text-slate-500">Capture prescription with device camera</p>
+                </div>
               </button>
-              <button type="button" onclick="clearConsultLetterhead()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition">
-                <i class="fa-solid fa-trash-can text-xs"></i>
+
+              <!-- Device Option -->
+              <button type="button" id="btn-upload-device" onclick="triggerDeviceUpload()" class="p-3.5 rounded-xl border-2 border-dashed border-slate-300 hover:border-slate-800 bg-slate-50/50 hover:bg-slate-50 transition flex items-center gap-3 shadow-2xs group cursor-pointer text-left">
+                <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-700 group-hover:bg-purple-600 group-hover:text-white flex items-center justify-center text-base shrink-0 transition border border-purple-100">
+                  <i class="fa-solid fa-folder-open"></i>
+                </div>
+                <div>
+                  <h5 class="text-xs font-bold text-slate-900 group-hover:text-black">Upload from Device</h5>
+                  <p class="text-[11px] text-slate-500">Browse files / gallery from computer or phone</p>
+                </div>
               </button>
             </div>
-          </div>
 
-          <!-- Previous files -->
-          <div id="consult-existing-files" class="hidden space-y-2 pt-2 border-t border-slate-100">
-            <span class="text-[11px] font-bold text-slate-500 block">Existing Files for this Visit:</span>
-            <div id="consult-existing-files-list" class="space-y-1.5"></div>
+            <!-- Drag & Drop Zone -->
+            <div id="consult-drag-dropzone" 
+                 ondragover="handleConsultDragOver(event)" 
+                 ondragleave="handleConsultDragLeave(event)" 
+                 ondrop="handleConsultDrop(event)"
+                 onclick="triggerDeviceUpload()"
+                 class="border-2 border-dashed border-slate-200 hover:border-slate-400 bg-slate-50/40 hover:bg-slate-50 rounded-xl p-4 text-center cursor-pointer transition">
+              <i class="fa-solid fa-cloud-arrow-up text-slate-400 text-lg mb-1 block"></i>
+              <p class="text-xs font-semibold text-slate-700">Drag & drop prescription images here or click to browse</p>
+              <p class="text-[10px] text-slate-400 mt-0.5">JPEG, PNG, WEBP, GIF • Up to 5 images max</p>
+            </div>
+
+            <!-- Attached Images Preview Gallery (Previews, Names, Types, Sizes, Sources & Remove) -->
+            <div id="consult-images-preview-section" class="hidden space-y-2 pt-2 border-t border-slate-100">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                  <i class="fa-solid fa-images text-slate-500"></i> Selected Images Preview:
+                </span>
+                <span class="text-[11px] text-slate-400">Click image to view full size</span>
+              </div>
+              <div id="consult-images-preview-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                <!-- Rendered dynamically -->
+              </div>
+            </div>
+
+            <!-- Previously Saved Images (Loaded from Database `images` table) -->
+            <div id="consult-saved-images-section" class="hidden space-y-2 pt-3 border-t border-slate-100">
+              <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <i class="fa-solid fa-box-archive text-slate-500"></i> Previously Saved Prescription Images:
+              </span>
+              <div id="consult-saved-images-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+            </div>
+
+            <!-- Fallback existing patient files -->
+            <div id="consult-existing-files" class="hidden space-y-2 pt-2 border-t border-slate-100">
+              <span class="text-[11px] font-bold text-slate-500 block">Existing Files for this Visit:</span>
+              <div id="consult-existing-files-list" class="space-y-1.5"></div>
+            </div>
           </div>
         </div>
 
@@ -607,36 +796,38 @@
             </label>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <!-- 1. Discharge -->
-            <label id="label-disp-discharge" class="border-2 rounded-xl p-3 cursor-pointer transition flex items-center gap-3 border-slate-900 bg-slate-50">
+          <!-- Completion Disposition: 2 Clean Options (Go Home or To Bed) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- 1. Go Home (Discharge) -->
+            <label id="label-disp-discharge" class="border-2 rounded-xl p-3.5 cursor-pointer transition flex items-center gap-3 border-slate-900 bg-slate-50">
               <input type="radio" name="dispositionOutcome" value="Normal Medicine" checked onchange="handleSimpleDispositionChange('Normal Medicine')" class="accent-slate-900 w-4 h-4">
               <div>
-                <span class="text-xs font-bold text-slate-900 block">Discharge</span>
-                <span class="text-[10px] text-slate-500 block">Home care & medicines</span>
+                <span class="text-xs font-bold text-slate-900 block flex items-center gap-1.5"><i class="fa-solid fa-house-chimney text-emerald-600"></i> Go Home</span>
+                <span class="text-[10px] text-slate-500 block">Complete visit & discharge patient with medicines</span>
               </div>
             </label>
 
-            <!-- 2. Waiting for Reports -->
-            <label id="label-disp-reports" class="border-2 rounded-xl p-3 cursor-pointer transition flex items-center gap-3 border-slate-200 hover:border-slate-300 bg-white">
+            <!-- 2. To Bed (Hospital Admission) -->
+            <label id="label-disp-admit" class="border-2 rounded-xl p-3.5 cursor-pointer transition flex items-center gap-3 border-slate-200 hover:border-slate-300 bg-white">
+              <input type="radio" name="dispositionOutcome" value="OPD" onchange="handleSimpleDispositionChange('OPD')" class="accent-slate-900 w-4 h-4">
+              <div>
+                <span class="text-xs font-bold text-slate-900 block flex items-center gap-1.5"><i class="fa-solid fa-bed-pulse text-indigo-600"></i> To Bed</span>
+                <span class="text-[10px] text-slate-500 block">Admit patient to hospital inpatient bed ward / ICU</span>
+              </div>
+            </label>
+          </div>
+
+          <!-- COMMENTED OUT: Waiting for Reports (Lab / Diagnostic Tests post-consultation hold)
+          <div class="hidden">
+            <label id="label-disp-reports">
               <input type="radio" name="dispositionOutcome" value="Waiting for Reports" onchange="handleSimpleDispositionChange('Waiting for Reports')" class="accent-slate-900 w-4 h-4">
               <div>
                 <span class="text-xs font-bold text-slate-900 block">Lab / Diagnostic Tests</span>
                 <span class="text-[10px] text-slate-500 block">Await lab or radiology</span>
               </div>
             </label>
-
-            <!-- 3. Inpatient Admission -->
-            <label id="label-disp-admit" class="border-2 rounded-xl p-3 cursor-pointer transition flex items-center gap-3 border-slate-200 hover:border-slate-300 bg-white">
-              <input type="radio" name="dispositionOutcome" value="OPD" onchange="handleSimpleDispositionChange('OPD')" class="accent-slate-900 w-4 h-4">
-              <div>
-                <span class="text-xs font-bold text-slate-900 block">Hospital Admission</span>
-                <span class="text-[10px] text-slate-500 block">Admit to hospital bed</span>
-              </div>
-            </label>
           </div>
 
-          <!-- Tests Checklist (when Waiting for Reports) -->
           <div id="simple-tests-section" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
             <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
               <i class="fa-solid fa-flask text-slate-500"></i> Select Ordered Diagnostic Tests:
@@ -677,6 +868,7 @@
             </div>
             <input type="text" id="simple-custom-tests" placeholder="Other tests (e.g. Dengue, CT Brain)..." class="w-full h-9 px-3 text-xs border border-slate-300 rounded-xl bg-white focus:outline-none focus:border-slate-500">
           </div>
+          -->
 
           <!-- Bed Select (when Hospital Admission) -->
           <div id="simple-bed-section" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
@@ -711,6 +903,101 @@
   </div>
 </div>
 
+<!-- 4A. CONSULTATION METHOD CHOICE POPUP (Manual vs Upload Images) -->
+<div id="modal-consult-choice" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
+  <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl relative border border-slate-200 my-8">
+    <button type="button" onclick="closeConsultChoiceModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 bg-slate-100 hover:bg-slate-200 w-8 h-8 rounded-full flex items-center justify-center transition">
+      <i class="fa-solid fa-xmark text-sm"></i>
+    </button>
+
+    <div class="flex items-center gap-3 mb-4 pb-3 border-b border-slate-100">
+      <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center text-base shrink-0 border border-slate-200">
+        <i class="fa-solid fa-stethoscope"></i>
+      </div>
+      <div>
+        <h3 class="text-base font-bold text-slate-900">Doctor Consultation</h3>
+        <p class="text-xs text-slate-500">Select how to record this patient's consultation & prescription</p>
+      </div>
+    </div>
+
+    <!-- Patient Summary -->
+    <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 mb-5 flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h4 id="choice-patient-name" class="font-bold text-slate-900 text-sm truncate">Patient Name</h4>
+          <span id="choice-patient-token" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-900 text-white font-mono">Token #1</span>
+        </div>
+        <div class="text-xs text-slate-500 mt-0.5 flex items-center gap-2 flex-wrap">
+          <span id="choice-patient-mrn" class="font-mono">MRN: -</span>
+          <span>•</span>
+          <span id="choice-patient-doctor" class="truncate font-medium text-slate-700">Doctor: -</span>
+        </div>
+      </div>
+      <span class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 shrink-0">Stage 4: In Room</span>
+    </div>
+
+    <!-- The 2 Options (Cards) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-5">
+      <!-- Option 1: Manual -->
+      <button type="button" onclick="selectConsultationMode('manual')" class="group p-4 rounded-2xl border-2 border-slate-200 hover:border-slate-900 bg-white hover:bg-slate-50/70 text-left transition flex flex-col justify-between shadow-xs hover:shadow-md cursor-pointer">
+        <div>
+          <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-900 flex items-center justify-center text-lg mb-3 group-hover:bg-slate-900 group-hover:text-white transition">
+            <i class="fa-solid fa-file-pen"></i>
+          </div>
+          <h4 class="font-bold text-sm text-slate-900 group-hover:text-black">1. Manually</h4>
+          <p class="text-xs text-slate-500 mt-1 leading-relaxed">Type clinical diagnoses, prescribe medications (dosage, frequency, duration, instructions), and add advice.</p>
+        </div>
+        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-slate-800">
+          <span>Write Prescription</span>
+          <i class="fa-solid fa-arrow-right text-[11px] text-slate-400 group-hover:text-slate-900 group-hover:translate-x-0.5 transition"></i>
+        </div>
+      </button>
+
+      <!-- Option 2: Upload Images -->
+      <button type="button" onclick="selectConsultationMode('upload')" class="group p-4 rounded-2xl border-2 border-slate-200 hover:border-slate-900 bg-white hover:bg-slate-50/70 text-left transition flex flex-col justify-between shadow-xs hover:shadow-md cursor-pointer">
+        <div>
+          <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-900 flex items-center justify-center text-lg mb-3 group-hover:bg-slate-900 group-hover:text-white transition">
+            <i class="fa-solid fa-camera-retro"></i>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <h4 class="font-bold text-sm text-slate-900 group-hover:text-black">2. Upload Images</h4>
+            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">Max 5</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-1 leading-relaxed">Capture prescription photo with Camera or upload up to 5 images from Device with live previews & details.</p>
+        </div>
+        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-slate-800">
+          <span>Camera & Device</span>
+          <i class="fa-solid fa-arrow-right text-[11px] text-slate-400 group-hover:text-slate-900 group-hover:translate-x-0.5 transition"></i>
+        </div>
+      </button>
+    </div>
+
+    <div class="flex justify-end">
+      <button type="button" onclick="closeConsultChoiceModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-50 transition">
+        Cancel
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 4B. IMAGE LIGHTBOX PREVIEW MODAL -->
+<div id="modal-image-lightbox" class="hidden fixed inset-0 z-60 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-sm">
+  <div class="relative max-w-4xl max-h-[90vh] bg-slate-900 rounded-2xl overflow-hidden shadow-2xl flex flex-col border border-slate-700">
+    <div class="flex items-center justify-between p-3.5 bg-slate-900 border-b border-slate-800 text-white">
+      <div class="flex items-center gap-2 min-w-0">
+        <i class="fa-regular fa-image text-slate-400"></i>
+        <h4 id="lightbox-title" class="text-xs font-bold truncate">Image Preview</h4>
+      </div>
+      <button type="button" onclick="closeImageLightbox()" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs transition">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="flex-1 overflow-auto p-2 flex items-center justify-center bg-black/40">
+      <img id="lightbox-img" src="" alt="Full Preview" class="max-w-full max-h-[75vh] object-contain rounded-lg" />
+    </div>
+  </div>
+</div>
+
 <script>
   function escapeJsQueue(str) { 
     return (str || '')
@@ -728,6 +1015,11 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#039;');
+  }
+
+  function formatDoctorName(name) {
+    if (!name) return 'Unassigned';
+    return String(name).replace(/^(Dr\.?\s*)+/i, 'Dr. ');
   }
 
   function toggleQueueDropdown(id) {
@@ -760,8 +1052,12 @@
   }
 
   function selectQueueFilter(id, value, displayHtml) {
-    document.getElementById('queue-' + id + '-filter').value = value;
-    document.getElementById(id + '-display').innerHTML = displayHtml;
+    const el1 = document.getElementById('queue-' + id + '-filter');
+    const el2 = document.getElementById('queue-' + (id === 'doc' ? 'doctor' : id) + '-filter');
+    if (el1) el1.value = value;
+    if (el2) el2.value = value;
+    const disp = document.getElementById(id + '-display');
+    if (disp) disp.innerHTML = displayHtml;
     closeQueueDropdown(id);
     renderQueuePipeline(currentQueue);
   }
@@ -774,7 +1070,7 @@
 
   let lineRunning = true;
   let currentQueue = [];
-  let displayMode = 'kanban';
+  let displayMode = 'table';
   let allDirectoryPatients = [];
   let allHospitalDoctors = [];
   let advanceAppointments = [];
@@ -793,6 +1089,11 @@
   let selectedDiagnoses = new Set();
   let activeConsultPatientId = null;
   let activeConsultAppId = null;
+  let activeConsultQueuePatient = null;
+  let currentConsultTab = 'manual'; // 'manual' | 'upload'
+  let consultMedicinesList = []; // [{ name, dose, freq, duration, note }]
+  let consultUploadedImages = []; // [{ file, name, type, size, sizeStr, source, previewUrl }] (MAX 5)
+  let consultSavedImages = []; // images loaded from DB
   let allBeds = [];
 
   window.addEventListener('DOMContentLoaded', () => {
@@ -835,17 +1136,26 @@
         const sel = document.getElementById('adv-doctor-id');
         if (sel) sel.innerHTML = '<option value="">Choose doctor...</option>';
         const filterDropdown = document.getElementById('doc-dropdown');
-        if (filterDropdown) filterDropdown.innerHTML = '<div onclick="selectQueueFilter(\'doc\', \'All\', \'All Doctors\')" class="px-3 py-2 hover:bg-slate-50 hover:text-slate-900 cursor-pointer text-xs font-semibold text-slate-700 transition">All Doctors</div>';
-        
-        allHospitalDoctors.forEach(d => {
-          const spec = d.categories && d.categories.length ? ' (' + d.categories.join(', ') + ')' : '';
-          const safeName = escapeJsQueue(d.name);
-          const optHTML = '<option value="' + d.id + '">' + d.name + spec + '</option>';
-          if (sel) sel.innerHTML += optHTML;
-          if (filterDropdown) {
-            filterDropdown.innerHTML += `<div onclick="selectQueueFilter('doc', '${d.id}', '${safeName}')" class="px-3 py-2 hover:bg-slate-50 hover:text-slate-900 cursor-pointer text-xs font-semibold text-slate-700 transition">${d.name}${spec}</div>`;
-          }
-        });
+        if (filterDropdown) {
+          filterDropdown.innerHTML = '';
+          const allDiv = document.createElement('div');
+          allDiv.className = "px-3 py-2 hover:bg-slate-50 hover:text-slate-900 cursor-pointer text-xs font-semibold text-slate-700 transition";
+          allDiv.textContent = "All Doctors";
+          allDiv.onclick = () => selectQueueFilter('doc', 'All', 'All Doctors');
+          filterDropdown.appendChild(allDiv);
+
+          allHospitalDoctors.forEach(d => {
+            const spec = d.categories && d.categories.length ? ' (' + d.categories.join(', ') + ')' : '';
+            const optHTML = '<option value="' + d.id + '">' + d.name + spec + '</option>';
+            if (sel) sel.innerHTML += optHTML;
+
+            const docDiv = document.createElement('div');
+            docDiv.className = "px-3 py-2 hover:bg-slate-50 hover:text-slate-900 cursor-pointer text-xs font-semibold text-slate-700 transition";
+            docDiv.textContent = d.name + spec;
+            docDiv.onclick = () => selectQueueFilter('doc', d.id, d.name);
+            filterDropdown.appendChild(docDiv);
+          });
+        }
       }
     } catch (e) {}
   }
@@ -1264,13 +1574,79 @@
     } catch (e) {}
   }
 
+  let selectedQueueDate = new Date().toISOString().split('T')[0];
+
+  function updateRegisterBar(data) {
+    const titleEl = document.getElementById('register-date-title');
+    const badgeEl = document.getElementById('register-live-indicator');
+    const dateInput = document.getElementById('queue-custom-date');
+    const btnToday = document.getElementById('btn-reg-today');
+
+    if (dateInput) dateInput.value = data.selected_date;
+    if (titleEl) titleEl.innerHTML = `<span>${data.date_display || data.selected_date}</span>`;
+
+    if (data.is_today) {
+      if (badgeEl) {
+        badgeEl.className = "text-xs px-2.5 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5";
+        badgeEl.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span><span>Live Today</span>';
+      }
+      if (btnToday) {
+        btnToday.className = "px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition shadow-xs flex items-center gap-1 cursor-pointer";
+      }
+    } else {
+      if (badgeEl) {
+        badgeEl.className = "text-xs px-2.5 py-0.5 rounded-full font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1.5";
+        badgeEl.innerHTML = '<i class="fa-solid fa-calendar text-[11px] text-amber-400"></i><span>Daily Register</span>';
+      }
+      if (btnToday) {
+        btnToday.className = "px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition border border-white/20 flex items-center gap-1 cursor-pointer";
+      }
+    }
+
+    if (data.stats) {
+      const elTotal = document.getElementById('stat-total-reg');
+      const elQueue = document.getElementById('stat-in-queue');
+      const elConsult = document.getElementById('stat-in-consult');
+      const elComp = document.getElementById('stat-completed');
+      if (elTotal) elTotal.textContent = data.stats.total || 0;
+      if (elQueue) elQueue.textContent = (data.stats.waiting || 0) + (data.stats.consultation || 0);
+      if (elConsult) elConsult.textContent = data.stats.consultation || 0;
+      if (elComp) elComp.textContent = data.stats.completed || 0;
+
+      const tableSummaryEl = document.getElementById('table-register-summary');
+      if (tableSummaryEl) {
+        tableSummaryEl.innerHTML = `Showing <strong>${data.stats.total || 0}</strong> registered applications for <strong>${data.date_display || data.selected_date}</strong>`;
+      }
+    }
+  }
+
+  function selectQueueToday() {
+    selectedQueueDate = new Date().toISOString().split('T')[0];
+    fetchQueuePipeline();
+  }
+
+  function onQueueDateChange(val) {
+    if (!val) return;
+    selectedQueueDate = val;
+    fetchQueuePipeline();
+  }
+
+  function navigateQueueDate(days) {
+    const d = new Date(selectedQueueDate);
+    d.setDate(d.getDate() + days);
+    selectedQueueDate = d.toISOString().split('T')[0];
+    fetchQueuePipeline();
+  }
+
   async function fetchQueuePipeline() {
     try {
-      const res = await fetch('api/queue.php?action=get_queue');
+      const url = `api/queue.php?action=get_queue&date=${encodeURIComponent(selectedQueueDate)}`;
+      const res = await fetch(url);
       const data = await res.json();
       if (data.status === 'success') {
         lineRunning = data.lineRunning;
         currentQueue = data.queue;
+        updateRegisterBar(data);
         renderQueuePipeline(currentQueue);
       }
     } catch (e) { console.error(e); }
@@ -1292,8 +1668,9 @@
   }
 
   function getStageList(stageNum) {
-    const filterDept = document.getElementById('queue-dept-filter').value;
-    const filterDoc = document.getElementById('queue-doctor-filter').value;
+    const filterDept = document.getElementById('queue-dept-filter') ? document.getElementById('queue-dept-filter').value : 'All';
+    const filterDocEl = document.getElementById('queue-doc-filter') || document.getElementById('queue-doctor-filter');
+    const filterDoc = filterDocEl ? filterDocEl.value : 'All';
     const filtered = currentQueue.filter(p => (filterDept === 'All' || String(p.dept) === String(filterDept)) && (filterDoc === 'All' || String(p.doctor_id) === String(filterDoc)));
     filtered.sort((a, b) => {
       const tA = (a.token_no && parseInt(a.token_no) > 0) ? parseInt(a.token_no) : 999999;
@@ -1305,24 +1682,48 @@
   }
 
   function renderQueuePipeline(queue) {
-    const filterDept = document.getElementById('queue-dept-filter').value;
-    const filterDoc = document.getElementById('queue-doctor-filter').value;
+    const filterDept = document.getElementById('queue-dept-filter') ? document.getElementById('queue-dept-filter').value : 'All';
+    const filterDocEl = document.getElementById('queue-doc-filter') || document.getElementById('queue-doctor-filter');
+    const filterDoc = filterDocEl ? filterDocEl.value : 'All';
     const btnToggle = document.getElementById('btn-toggle-line');
     const statusPill = document.getElementById('line-status-pill');
 
-    if (lineRunning) {
-      statusPill.className = "text-xs px-2.5 py-1 rounded-full font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1.5";
-      statusPill.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Live Line Active';
-      btnToggle.className = "bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-xs transition flex items-center gap-2";
-      btnToggle.innerHTML = '<i class="fa-solid fa-pause"></i> Pause Line';
-    } else {
-      statusPill.className = "text-xs px-2.5 py-1 rounded-full font-bold bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1.5";
-      statusPill.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span> Line Idle';
-      btnToggle.className = "bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-xs transition flex items-center gap-2";
-      btnToggle.innerHTML = '<i class="fa-solid fa-play"></i> Start Line';
+    if (statusPill) {
+      if (lineRunning) {
+        statusPill.className = "text-xs px-2.5 py-1 rounded-full font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1.5";
+        statusPill.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Live Line Active';
+      } else {
+        statusPill.className = "text-xs px-2.5 py-1 rounded-full font-bold bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1.5";
+        statusPill.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span> Line Idle';
+      }
+    }
+    if (btnToggle) {
+      if (lineRunning) {
+        btnToggle.className = "bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-xs transition flex items-center gap-2";
+        btnToggle.innerHTML = '<i class="fa-solid fa-pause"></i> Pause Line';
+      } else {
+        btnToggle.className = "bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-xs transition flex items-center gap-2";
+        btnToggle.innerHTML = '<i class="fa-solid fa-play"></i> Start Line';
+      }
     }
 
     const filtered = queue.filter(p => (filterDept === 'All' || String(p.dept) === String(filterDept)) && (filterDoc === 'All' || String(p.doctor_id) === String(filterDoc)));
+
+    // Update day summary stat cards to reflect current doctor/department filter
+    const elTotal = document.getElementById('stat-total-reg');
+    const elQueue = document.getElementById('stat-in-queue');
+    const elConsult = document.getElementById('stat-in-consult');
+    const elComp = document.getElementById('stat-completed');
+    if (elTotal) elTotal.textContent = filtered.length;
+    if (elQueue) elQueue.textContent = filtered.filter(p => p.stage >= 1 && p.stage <= 4 && !String(p.status).includes('Discharged')).length;
+    if (elConsult) elConsult.textContent = filtered.filter(p => p.stage === 4).length;
+    if (elComp) elComp.textContent = filtered.filter(p => p.stage === 5 || String(p.status).includes('Discharged') || p.status === 'Completed').length;
+
+    const tableSummaryEl = document.getElementById('table-register-summary');
+    if (tableSummaryEl) {
+      const docDisp = (document.getElementById('doc-display') ? document.getElementById('doc-display').textContent.trim() : 'All Doctors');
+      tableSummaryEl.innerHTML = `Showing <strong>${filtered.length}</strong> registered applications for <strong>${escapeHtml(docDisp)}</strong> (${selectedQueueDate})`;
+    }
 
     // Sort strictly by token number ascending
     filtered.sort((a, b) => {
@@ -1351,45 +1752,65 @@
       const tbody = document.getElementById('queue-table-tbody');
       tbody.innerHTML = '';
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="text-center text-slate-400 py-8 text-sm">Line is empty.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center text-slate-400 py-12 text-sm font-medium"><i class="fa-solid fa-inbox text-slate-300 text-2xl block mb-2"></i>No patient applications found for this date.</td></tr>`;
         return;
       }
       filtered.forEach(p => {
         const isEmergency = p.type === 'Emergency Case';
-        const apptCode = p.appointment_code || ('APP-' + String(p.id).padStart(4, '0'));
+        const apptCode = p.appointment_code || ('APP-' + String(p.appointment_id || p.id).padStart(4, '0'));
         const pStr = encodeURIComponent(JSON.stringify(p));
+        const isCompleted = (p.stage === 5 || String(p.status).includes('Discharged') || p.status === 'Completed');
+        const isPreBooked = (p.stage === 0 || p.status === 'Pre-Booked' || p.status === 'Online-Booked');
+
         tbody.innerHTML += `
-          <tr class="hover:bg-slate-50/70 transition border-b border-slate-100 ${isEmergency ? 'bg-rose-50/40' : ''}">
-            <td class="py-3 px-4">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="${p.token_no ? 'bg-slate-900 text-white' : 'bg-slate-200 text-slate-700'} text-xs font-bold px-2 py-0.5 rounded-lg shadow-2xs">${p.token_no ? ('#' + p.token_no) : 'No Token'}</span>
-                <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">${apptCode}</span>
+          <tr class="hover:bg-indigo-50/30 transition-colors border-b border-slate-100 ${isEmergency ? 'bg-rose-50/50' : (isCompleted ? 'bg-slate-50/40 opacity-80 hover:opacity-100' : '')}">
+            <td class="py-4 px-5 whitespace-nowrap">
+              ${p.token_no 
+                ? `<span class="inline-flex items-center justify-center bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950 text-amber-300 text-sm font-black px-3.5 py-1.5 rounded-xl shadow-xs border border-amber-400/30">#${p.token_no}</span>` 
+                : `<span class="bg-slate-100 text-slate-500 text-xs font-bold px-3 py-1.5 rounded-xl border border-slate-200">No Token</span>`}
+            </td>
+            <td class="py-4 px-4 whitespace-nowrap">
+              <span class="font-mono text-xs sm:text-sm font-black px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-900 border border-indigo-200 shadow-2xs">${apptCode}</span>
+            </td>
+            <td class="py-4 px-5">
+              <button type="button" onclick="openPatientDossier('${p.id}')" class="font-black text-slate-900 hover:text-indigo-600 text-left transition flex items-center gap-1.5 text-sm sm:text-base group">
+                <span>${escapeHtml(p.name)} ${escapeHtml(p.surname)}</span>
+                <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-slate-400 group-hover:text-indigo-600"></i>
+              </button>
+              <div class="text-xs text-slate-500 font-medium flex items-center gap-1.5 flex-wrap mt-1">
+                <span class="font-mono font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200/80">${p.id}</span>
+                <span>&bull;</span>
+                <span class="text-rose-600 font-bold">🩸 ${escapeHtml(p.blood_group || '--')}</span>
+                <span>&bull;</span>
+                <span>${escapeHtml(p.gender || '--')}</span>
+                <span>&bull;</span>
+                <span class="font-bold">${p.age ? p.age + 'y' : '--'}</span>
               </div>
             </td>
-            <td class="py-3 px-4 font-semibold text-slate-700">
-              ${p.status === 'Waiting for Reports' 
-                ? `<span class="px-2 py-0.5 rounded-md text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1 w-fit"><i class="fa-solid fa-flask text-amber-600"></i> Reports Pending</span>`
-                : `Stage ${p.stage}: ${p.status}`}
+            <td class="py-4 px-5 whitespace-nowrap">
+              <div class="font-extrabold text-sm text-slate-900">${escapeHtml(formatDoctorName(p.doctor))}</div>
+              <div class="text-xs text-indigo-600 font-bold mt-0.5">${escapeHtml(p.dept || 'General OPD')}</div>
             </td>
-            <td class="py-3 px-4">
-              <button type="button" onclick="openPatientDossier('${p.id}')" class="font-bold text-slate-900 hover:text-blue-600 text-left transition flex items-center gap-1 group">
-                <span>${p.name} ${p.surname}</span>
-                <i class="fa-solid fa-arrow-up-right-from-square text-[9px] text-slate-400 group-hover:text-blue-600"></i>
-              </button>
-              <div class="text-[10px] text-slate-500 font-mono">${p.id} • 🩸 ${p.blood_group || 'Unknown'}</div>
+            <td class="py-4 px-4 whitespace-nowrap">
+              <div class="font-mono font-black text-slate-900 text-sm">${escapeHtml(p.slot || 'Walk-in')}</div>
+              <div class="text-xs text-slate-400 font-mono mt-0.5">${p.date}</div>
             </td>
-            <td class="py-3 px-4">
-              ${isEmergency 
-                ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200 flex items-center gap-1 w-fit"><i class="fa-solid fa-triangle-exclamation"></i> Emergency</span>` 
-                : `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Regular</span>`}
+            <td class="py-4 px-5 truncate max-w-[200px] text-xs font-medium text-slate-700" title="${escapeHtml(p.symptoms || '')}">
+              ${escapeHtml(p.symptoms || 'General Consultation')}
             </td>
-            <td class="py-3 px-4 text-slate-800 font-medium">${p.doctor}</td>
-            <td class="py-3 px-4 truncate max-w-[160px] text-slate-600">${p.symptoms}</td>
-            <td class="py-3 px-4 text-right flex items-center justify-end gap-1.5 flex-wrap">
-              <button type="button" onclick="openPatientDossier('${p.id}')" class="text-[10px] bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-bold px-2 py-1 rounded-lg transition" title="View Patient Dossier"><i class="fa-solid fa-folder-medical text-slate-500"></i> Dossier</button>
-              <button type="button" onclick="openEditAppointmentModal('${pStr}')" class="text-[10px] bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-bold px-2 py-1 rounded-lg transition" title="Edit Appointment"><i class="fa-solid fa-pen"></i></button>
-              <button type="button" onclick="confirmDeleteAppointment(${p.appointment_id}, '${escapeJsQueue(p.name)} ${escapeJsQueue(p.surname)}', '${apptCode}')" class="text-[10px] bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 font-bold px-2 py-1 rounded-lg transition" title="Delete Appointment"><i class="fa-solid fa-trash-can"></i></button>
-              ${getActionButtonsForCard(p, p.stage)}
+            <td class="py-4 px-4 whitespace-nowrap">
+              ${isCompleted 
+                ? `<span class="text-xs font-black px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1.5 w-fit shadow-2xs"><i class="fa-solid fa-circle-check text-emerald-600"></i> Completed</span>` 
+                : (isPreBooked 
+                    ? `<span class="text-xs font-bold px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200 flex items-center gap-1.5 w-fit shadow-2xs"><i class="fa-solid fa-calendar-check text-indigo-600"></i> Scheduled</span>`
+                    : `<span class="text-xs font-black px-3 py-1.5 rounded-xl ${p.stage === 4 ? 'bg-purple-100 text-purple-900 border-purple-300' : 'bg-blue-50 text-blue-900 border-blue-200'} border flex items-center gap-1.5 w-fit shadow-2xs">Stage ${p.stage}: ${escapeHtml(p.status)}</span>`)}
+            </td>
+            <td class="py-4 px-5 text-right flex items-center justify-end gap-2 flex-wrap">
+              <button type="button" onclick="openPatientDossier('${p.id}')" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold px-3 py-1.5 rounded-xl transition shadow-2xs flex items-center gap-1.5 cursor-pointer" title="View Patient Dossier"><i class="fa-solid fa-folder-medical text-indigo-600"></i> Dossier</button>
+              ${isPreBooked ? `<button type="button" onclick="checkInAdvancePatient(${p.appointment_id})" class="text-xs bg-slate-900 hover:bg-black text-white font-black px-3 py-1.5 rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer"><i class="fa-solid fa-check text-emerald-400"></i> Check-In</button>` : ''}
+              ${(!isCompleted && !isPreBooked) ? getActionButtonsForCard(p, p.stage) : ''}
+              <button type="button" onclick="openEditAppointmentModal('${pStr}')" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-bold px-2.5 py-1.5 rounded-xl transition cursor-pointer" title="Edit Appointment"><i class="fa-solid fa-pen"></i></button>
+              <button type="button" onclick="confirmDeleteAppointment(${p.appointment_id}, '${escapeJsQueue(p.name)} ${escapeJsQueue(p.surname)}', '${apptCode}')" class="text-xs bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 font-bold px-2.5 py-1.5 rounded-xl transition cursor-pointer" title="Delete Appointment"><i class="fa-solid fa-trash-can"></i></button>
             </td>
           </tr>
         `;
@@ -1539,15 +1960,19 @@
       html += `<button onclick="attemptMoveToWaiting('${pStr}')" class="flex-1 min-w-[120px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-2xs"><i class="fa-solid fa-couch"></i> Send to Waiting</button>`;
     } else if (stage === 3) {
       html += `<button onclick="promptQueueStatusMove('${pStr}', 'Available at Hospital', 2, 'Reverted to available.')" class="w-8 h-8 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold flex items-center justify-center transition shadow-2xs shrink-0" title="Back to Available"><i class="fa-solid fa-rotate-left"></i></button>`;
+      /*
+      // COMMENTED OUT: Waiting for Reports actions in Stage 3 (Live line view - patients move directly to Consultation)
       if (p.status === 'Waiting for Reports') {
         html += `<button onclick="promptQueueStatusMove('${pStr}', 'In Consulting Room', 4, 'Lab reports ready. Called into Consulting Room.')" class="flex-1 min-w-[100px] px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold flex items-center justify-center gap-1 transition shadow-2xs"><i class="fa-solid fa-flask"></i> Reports Ready</button>`;
-        html += `<button onclick="openConsultationModal(${p.appointment_id})" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-1 transition shadow-2xs"><i class="fa-solid fa-stethoscope"></i> Prescribe</button>`;
+        html += `<button onclick="openConsultChoiceModal(${p.appointment_id})" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-1 transition shadow-2xs"><i class="fa-solid fa-stethoscope"></i> Prescribe</button>`;
       } else {
         html += `<button onclick="promptQueueStatusMove('${pStr}', 'In Consulting Room', 4, 'Called into consulting room.')" class="flex-1 min-w-[110px] px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-2xs"><i class="fa-solid fa-door-open"></i> Call to Room</button>`;
       }
+      */
+      html += `<button onclick="promptQueueStatusMove('${pStr}', 'In Consulting Room', 4, 'Called into consulting room.')" class="flex-1 min-w-[110px] px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-2xs"><i class="fa-solid fa-door-open"></i> Call to Room</button>`;
     } else if (stage === 4) {
       html += `<button onclick="promptQueueStatusMove('${pStr}', 'In Waiting Area', 3, 'Reverted to waiting room.')" class="w-8 h-8 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold flex items-center justify-center transition shadow-2xs shrink-0" title="Back to Waiting Lounge"><i class="fa-solid fa-rotate-left"></i></button>`;
-      html += `<button onclick="openConsultationModal(${p.appointment_id})" class="flex-1 min-w-[130px] px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-2xs"><i class="fa-solid fa-stethoscope"></i> Consult & Prescribe</button>`;
+      html += `<button onclick="openConsultChoiceModal(${p.appointment_id})" class="flex-1 min-w-[130px] px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-2xs"><i class="fa-solid fa-stethoscope"></i> Consult & Prescribe</button>`;
     }
     return html;
   }
@@ -1636,55 +2061,685 @@
     } catch (e) {}
   }
 
-  function previewConsultLetterhead(input) {
-    if (!input.files || !input.files[0]) return;
-    selectedConsultFile = input.files[0];
+  // --- 1. Choice Modal Logic (Manual vs Upload Images) ---
+  function openConsultChoiceModal(app_id) {
+    activeConsultAppId = app_id;
+    let qPatient = (currentQueue || []).find(x => x.appointment_id == app_id || x.id == app_id);
+    if (!qPatient) {
+      qPatient = (advanceAppointments || []).find(x => x.id == app_id || x.appointment_id == app_id) || {};
+    }
+    const fullName = `${qPatient.name || ''} ${qPatient.surname || ''}`.trim() || 'Patient';
+    const nameEl = document.getElementById('choice-patient-name');
+    if (nameEl) nameEl.textContent = fullName;
+    const tokenEl = document.getElementById('choice-patient-token');
+    if (tokenEl) tokenEl.textContent = qPatient.token_no ? `Token #${qPatient.token_no}` : 'No Token';
+    const mrnEl = document.getElementById('choice-patient-mrn');
+    if (mrnEl) mrnEl.textContent = `MRN: ${qPatient.patient_id || qPatient.id || '-'}`;
+    const docEl = document.getElementById('choice-patient-doctor');
+    if (docEl) docEl.textContent = `Doctor: ${qPatient.doctor || '-'}`;
 
-    const previewContainer = document.getElementById('consult-letterhead-preview');
-    const dropzone = document.getElementById('consult-upload-dropzone');
-    const previewImg = document.getElementById('consult-preview-img');
-    const filenameEl = document.getElementById('consult-preview-filename');
-    const filesizeEl = document.getElementById('consult-preview-filesize');
-
-    filenameEl.textContent = selectedConsultFile.name;
-    filesizeEl.textContent = `${(selectedConsultFile.size / 1024).toFixed(1)} KB`;
-
-    if (selectedConsultFile.type.startsWith('image/')) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        previewImg.src = e.target.result;
-        previewContainer.classList.remove('hidden');
-        dropzone.classList.add('hidden');
-      };
-      reader.readAsDataURL(selectedConsultFile);
+    const choiceModal = document.getElementById('modal-consult-choice');
+    if (choiceModal) {
+      choiceModal.classList.remove('hidden');
     } else {
-      previewImg.src = '';
-      previewContainer.classList.remove('hidden');
-      dropzone.classList.add('hidden');
+      openConsultationModal(app_id);
     }
   }
 
-  function clearConsultLetterhead() {
-    selectedConsultFile = null;
-    const input = document.getElementById('consult-letterhead-file');
-    if (input) input.value = '';
-    const previewContainer = document.getElementById('consult-letterhead-preview');
-    const dropzone = document.getElementById('consult-upload-dropzone');
-    if (previewContainer) previewContainer.classList.add('hidden');
-    if (dropzone) dropzone.classList.remove('hidden');
+  function closeConsultChoiceModal() {
+    const choiceModal = document.getElementById('modal-consult-choice');
+    if (choiceModal) choiceModal.classList.add('hidden');
+  }
+
+  function selectConsultationMode(mode) {
+    closeConsultChoiceModal();
+    openConsultationModal(activeConsultAppId, null, null, null, null, null, null, mode);
+  }
+
+  // --- 2. Consultation Tabs Switcher ---
+  function switchConsultTab(mode) {
+    currentConsultTab = mode;
+    const manualSec = document.getElementById('consult-manual-section');
+    const uploadSec = document.getElementById('consult-upload-section');
+    const tabBtnManual = document.getElementById('tab-btn-manual');
+    const tabBtnUpload = document.getElementById('tab-btn-upload');
+
+    if (mode === 'manual') {
+      if (manualSec) manualSec.classList.remove('hidden');
+      if (uploadSec) uploadSec.classList.add('hidden');
+      if (tabBtnManual) {
+        tabBtnManual.className = "flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 bg-slate-900 text-white shadow-xs";
+        const icon = tabBtnManual.querySelector('i');
+        if (icon) icon.className = "fa-solid fa-file-pen text-slate-300";
+      }
+      if (tabBtnUpload) {
+        tabBtnUpload.className = "flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900 bg-transparent";
+        const icon = tabBtnUpload.querySelector('i');
+        if (icon) icon.className = "fa-solid fa-images text-slate-400";
+      }
+    } else {
+      if (manualSec) manualSec.classList.add('hidden');
+      if (uploadSec) uploadSec.classList.remove('hidden');
+      if (tabBtnUpload) {
+        tabBtnUpload.className = "flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 bg-slate-900 text-white shadow-xs";
+        const icon = tabBtnUpload.querySelector('i');
+        if (icon) icon.className = "fa-solid fa-images text-slate-300";
+      }
+      if (tabBtnManual) {
+        tabBtnManual.className = "flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900 bg-transparent";
+        const icon = tabBtnManual.querySelector('i');
+        if (icon) icon.className = "fa-solid fa-file-pen text-slate-400";
+      }
+    }
+  }
+
+  // --- 3. Medicine Rows Logic (Manual Prescription) ---
+  function syncMedicineRowsFromDOM() {
+    const listEl = document.getElementById('consult-medicines-list');
+    if (!listEl) return;
+    const rows = listEl.querySelectorAll('.medicine-item-row');
+    const updated = [];
+    rows.forEach(r => {
+      const name = r.querySelector('.med-name')?.value.trim() || '';
+      const dose = r.querySelector('.med-dose')?.value.trim() || '';
+      const freq = r.querySelector('.med-freq')?.value || '1-0-1';
+      const duration = r.querySelector('.med-duration')?.value.trim() || '5 Days';
+      const note = r.querySelector('.med-note')?.value.trim() || 'After meals';
+      if (name !== '') {
+        updated.push({ name, dose, freq, duration, note });
+      }
+    });
+    consultMedicinesList = updated;
+  }
+
+  function renderMedicineRows() {
+    const container = document.getElementById('consult-medicines-list');
+    if (!container) return;
+
+    if (consultMedicinesList.length === 0) {
+      container.innerHTML = `
+        <div class="p-6 rounded-xl border-2 border-dashed border-slate-200 text-center bg-slate-50/50">
+          <i class="fa-solid fa-pills text-slate-300 text-xl mb-1.5 block"></i>
+          <p class="text-xs font-bold text-slate-700">No Medications Added</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Click "+ Add Medicine" or click quick suggestions above to prescribe drugs.</p>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = consultMedicinesList.map((m, idx) => `
+      <div class="medicine-item-row bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+            <span class="w-4 h-4 rounded-full bg-slate-800 text-white text-[9px] flex items-center justify-center font-mono">${idx + 1}</span>
+            <span>Drug #${idx + 1}</span>
+          </span>
+          <button type="button" onclick="removeMedicineRow(${idx})" class="w-6 h-6 rounded-md hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center transition" title="Delete medicine">
+            <i class="fa-solid fa-trash-can text-xs"></i>
+          </button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+          <div class="sm:col-span-4">
+            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Medicine Name *</label>
+            <input type="text" list="common-medicines-list" class="med-name w-full h-8 px-2.5 text-xs font-semibold border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-slate-500" placeholder="e.g. Paracetamol 650" value="${escapeHtml(m.name)}">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Dosage</label>
+            <input type="text" class="med-dose w-full h-8 px-2.5 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-slate-500" placeholder="e.g. 1 tab / 500mg" value="${escapeHtml(m.dose)}">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Frequency</label>
+            <select class="med-freq w-full h-8 px-2 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-slate-500">
+              <option value="1-0-1" ${m.freq === '1-0-1' ? 'selected' : ''}>1-0-1 (Twice)</option>
+              <option value="1-0-0" ${m.freq === '1-0-0' ? 'selected' : ''}>1-0-0 (Morning)</option>
+              <option value="0-0-1" ${m.freq === '0-0-1' ? 'selected' : ''}>0-0-1 (Night)</option>
+              <option value="1-1-1" ${m.freq === '1-1-1' ? 'selected' : ''}>1-1-1 (Thrice)</option>
+              <option value="1-1-1-1" ${m.freq === '1-1-1-1' ? 'selected' : ''}>1-1-1-1 (4 times)</option>
+              <option value="SOS" ${m.freq === 'SOS' ? 'selected' : ''}>SOS (As needed)</option>
+              <option value="Once Daily" ${m.freq === 'Once Daily' ? 'selected' : ''}>Once Daily</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Duration</label>
+            <input type="text" class="med-duration w-full h-8 px-2.5 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-slate-500" placeholder="e.g. 5 Days" value="${escapeHtml(m.duration)}">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Instructions</label>
+            <input type="text" class="med-note w-full h-8 px-2.5 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-slate-500" placeholder="e.g. After food" value="${escapeHtml(m.note)}">
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function addMedicineRow(name = '', dose = '', freq = '1-0-1', duration = '5 Days', note = 'After meals') {
+    syncMedicineRowsFromDOM();
+    consultMedicinesList.push({ name, dose, freq, duration, note });
+    renderMedicineRows();
+    const listEl = document.getElementById('consult-medicines-list');
+    if (listEl) {
+      const inputs = listEl.querySelectorAll('.med-name');
+      if (inputs.length) inputs[inputs.length - 1].focus();
+    }
+  }
+
+  function removeMedicineRow(idx) {
+    syncMedicineRowsFromDOM();
+    consultMedicinesList.splice(idx, 1);
+    renderMedicineRows();
+  }
+
+  function addQuickMedicine(name, dose, freq, duration, note) {
+    syncMedicineRowsFromDOM();
+    consultMedicinesList.push({ name, dose, freq, duration, note });
+    renderMedicineRows();
+    showToast('Medicine Added', `${name} added to prescription.`);
+  }
+
+  // --- 4. Upload Images Logic (Camera & Device - Max 5 Images) ---
+  function triggerCameraCapture() {
+    if (consultUploadedImages.length >= 5) {
+      showToast('Maximum Reached', 'Maximum 5 images allowed. Please remove an image before adding more.', 'warning');
+      return;
+    }
+    const camInput = document.getElementById('consult-camera-input');
+    if (camInput) camInput.click();
+  }
+
+  function triggerDeviceUpload() {
+    if (consultUploadedImages.length >= 5) {
+      showToast('Maximum Reached', 'Maximum 5 images allowed. Please remove an image before adding more.', 'warning');
+      return;
+    }
+    const devInput = document.getElementById('consult-device-input');
+    if (devInput) devInput.click();
+  }
+
+  function handleConsultFilesSelected(input, source = 'device') {
+    if (!input || !input.files || input.files.length === 0) return;
+    
+    const files = Array.from(input.files).filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name));
+    if (files.length === 0) {
+      showToast('Invalid File', 'Please select valid image files (JPG, PNG, WEBP, GIF).', 'error');
+      input.value = '';
+      return;
+    }
+
+    const availableSlots = 5 - consultUploadedImages.length;
+    if (availableSlots <= 0) {
+      showToast('Maximum Reached', 'Maximum 5 images allowed. Please remove an image first.', 'warning');
+      input.value = '';
+      return;
+    }
+
+    if (files.length > availableSlots) {
+      showToast('Image Limit', `Only ${availableSlots} more image(s) allowed (max 5). Extra files were ignored.`, 'warning');
+    }
+
+    const filesToAdd = files.slice(0, availableSlots);
+    filesToAdd.forEach(file => {
+      const previewUrl = URL.createObjectURL(file);
+      const sizeStr = file.size > 1024 * 1024 
+        ? `${(file.size / (1024 * 1024)).toFixed(2)} MB` 
+        : `${(file.size / 1024).toFixed(1)} KB`;
+
+      consultUploadedImages.push({
+        file: file,
+        name: file.name,
+        type: file.type || 'image/jpeg',
+        size: file.size,
+        sizeStr: sizeStr,
+        source: source,
+        previewUrl: previewUrl
+      });
+    });
+
+    input.value = '';
+    renderConsultImagesPreview();
+  }
+
+  function handleConsultDragOver(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    const zone = document.getElementById('consult-drag-dropzone');
+    if (zone) zone.classList.add('border-slate-800', 'bg-slate-100');
+  }
+
+  function handleConsultDragLeave(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    const zone = document.getElementById('consult-drag-dropzone');
+    if (zone) zone.classList.remove('border-slate-800', 'bg-slate-100');
+  }
+
+  function handleConsultDrop(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    handleConsultDragLeave(e);
+    if (!e.dataTransfer || !e.dataTransfer.files) return;
+
+    const dummyInput = { files: e.dataTransfer.files, value: '' };
+    handleConsultFilesSelected(dummyInput, 'device');
+  }
+
+  function renderConsultImagesPreview() {
+    const previewSection = document.getElementById('consult-images-preview-section');
+    const previewGrid = document.getElementById('consult-images-preview-grid');
+    const countBadge = document.getElementById('consult-img-count-badge');
+    const tabCountBadge = document.getElementById('tab-img-counter-badge');
+    const dropzone = document.getElementById('consult-drag-dropzone');
+
+    const total = consultUploadedImages.length;
+    if (countBadge) countBadge.textContent = `${total} / 5 Images`;
+    if (tabCountBadge) tabCountBadge.textContent = `${total}/5`;
+
+    if (countBadge) {
+      countBadge.className = total >= 5 
+        ? 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 font-mono'
+        : 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800 border border-slate-200 font-mono';
+    }
+
+    if (total === 0) {
+      if (previewSection) previewSection.classList.add('hidden');
+      if (previewGrid) previewGrid.innerHTML = '';
+      if (dropzone) dropzone.classList.remove('hidden');
+      return;
+    }
+
+    if (previewSection) previewSection.classList.remove('hidden');
+    if (previewGrid) {
+      previewGrid.innerHTML = consultUploadedImages.map((img, idx) => `
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex items-start gap-2.5 transition hover:shadow-xs group">
+          <div class="relative w-16 h-16 rounded-lg overflow-hidden border border-slate-200 shrink-0 bg-slate-200 cursor-pointer" onclick="openImageLightbox('${escapeJsQueue(img.previewUrl)}', '${escapeJsQueue(img.name)}')">
+            <img src="${img.previewUrl}" alt="${escapeHtml(img.name)}" class="w-full h-full object-cover">
+            <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-xs transition">
+              <i class="fa-solid fa-magnifying-glass-plus"></i>
+            </div>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-xs font-bold text-slate-900 truncate" title="${escapeHtml(img.name)}">${escapeHtml(img.name)}</p>
+            <div class="flex items-center gap-1.5 flex-wrap mt-1">
+              <span class="text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 uppercase">${escapeHtml((img.type || 'IMAGE').replace('image/', ''))}</span>
+              <span class="text-[9px] font-mono text-slate-500">${img.sizeStr}</span>
+              <span class="text-[9px] font-semibold px-1.5 py-0.5 rounded ${img.source === 'camera' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-purple-50 text-purple-700 border border-purple-200'}">${img.source === 'camera' ? '📷 Camera' : '📁 Device'}</span>
+            </div>
+          </div>
+          <button type="button" onclick="removeConsultImage(${idx})" class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition shrink-0" title="Delete image">
+            <i class="fa-solid fa-trash-can text-xs"></i>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    if (dropzone) {
+      dropzone.classList.toggle('hidden', total >= 5);
+    }
+  }
+
+  function removeConsultImage(idx) {
+    if (idx >= 0 && idx < consultUploadedImages.length) {
+      if (consultUploadedImages[idx].previewUrl) {
+        URL.revokeObjectURL(consultUploadedImages[idx].previewUrl);
+      }
+      consultUploadedImages.splice(idx, 1);
+      renderConsultImagesPreview();
+    }
+  }
+
+  async function deleteSavedImage(imageId) {
+    if (!confirm('Are you sure you want to permanently delete this prescription image?')) return;
+    try {
+      const res = await fetch(`api/consultation.php?action=delete_image&image_id=${imageId}`, { method: 'POST' });
+      const data = await res.json();
+      if (data.status === 'success') {
+        showToast('Image Deleted', 'Prescription image removed.');
+        consultSavedImages = consultSavedImages.filter(img => img.id != imageId);
+        renderSavedImagesGallery();
+      } else {
+        showToast('Error', data.message || 'Failed to delete image.', 'error');
+      }
+    } catch (e) {
+      showToast('Error', 'Network error occurred.', 'error');
+    }
+  }
+
+  function renderSavedImagesGallery() {
+    const container = document.getElementById('consult-saved-images-section');
+    const grid = document.getElementById('consult-saved-images-grid');
+    if (!container || !grid) return;
+
+    if (consultSavedImages.length === 0) {
+      container.classList.add('hidden');
+      grid.innerHTML = '';
+      return;
+    }
+
+    container.classList.remove('hidden');
+    grid.innerHTML = consultSavedImages.map(img => {
+      const viewUrl = img.view_url || img.image_path || ('api/file.php?id=' + img.patient_file_id);
+      const sizeStr = img.file_size ? `${(img.file_size / 1024).toFixed(1)} KB` : '';
+      return `
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex items-start gap-2.5 transition hover:shadow-xs group">
+          <div class="relative w-16 h-16 rounded-lg overflow-hidden border border-slate-200 shrink-0 bg-slate-200 cursor-pointer" onclick="openImageLightbox('${escapeJsQueue(viewUrl)}', '${escapeJsQueue(img.image_name)}')">
+            <img src="${viewUrl}" alt="${escapeHtml(img.image_name)}" class="w-full h-full object-cover">
+            <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-xs transition">
+              <i class="fa-solid fa-magnifying-glass-plus"></i>
+            </div>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-xs font-bold text-slate-900 truncate" title="${escapeHtml(img.image_name)}">${escapeHtml(img.image_name)}</p>
+            <div class="flex items-center gap-1.5 flex-wrap mt-1">
+              <span class="text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase">${escapeHtml((img.image_type || img.type || 'IMAGE').replace('image/', ''))}</span>
+              ${sizeStr ? `<span class="text-[9px] font-mono text-slate-500">${sizeStr}</span>` : ''}
+              <span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">${img.source === 'camera' ? '📷 Camera' : '📁 Device'}</span>
+            </div>
+            <div class="mt-1">
+              <a href="${viewUrl}" target="_blank" class="text-[10px] text-slate-700 font-bold hover:underline inline-flex items-center gap-1">
+                <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i> View Full
+              </a>
+            </div>
+          </div>
+          <button type="button" onclick="deleteSavedImage(${img.id})" class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition shrink-0" title="Delete from server">
+            <i class="fa-solid fa-trash-can text-xs"></i>
+          </button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // --- 5. Image Lightbox ---
+  function openImageLightbox(src, title = 'Prescription Image Preview') {
+    const modal = document.getElementById('modal-image-lightbox');
+    const img = document.getElementById('lightbox-img');
+    const titleEl = document.getElementById('lightbox-title');
+    if (img) img.src = src;
+    if (titleEl) titleEl.textContent = title;
+    if (modal) modal.classList.remove('hidden');
+  }
+
+  function closeImageLightbox() {
+    const modal = document.getElementById('modal-image-lightbox');
+    if (modal) modal.classList.add('hidden');
+    const img = document.getElementById('lightbox-img');
+    if (img) img.src = '';
+  }
+
+  // --- 6. Main Open Consultation Modal (Opens directly without interrupting popups) ---
+  async function openConsultationModal(app_id, patient_id, name, surname, father, type, symptoms, mode = 'manual') {
+    if (!mode) {
+      mode = 'manual';
+    }
+
+    await fetchBedsForModal();
+    if (typeof app_id === 'string' && app_id.startsWith('%7B')) {
+      try {
+        const parsed = JSON.parse(decodeURIComponent(app_id));
+        app_id = parsed.appointment_id || parsed.id;
+        patient_id = parsed.patient_id || parsed.id;
+        name = parsed.name;
+        surname = parsed.surname;
+        father = parsed.father || parsed.father_name;
+        symptoms = parsed.symptoms;
+      } catch (e) {}
+    }
+
+    let qPatient = (currentQueue || []).find(x => x.appointment_id == app_id || x.id == app_id);
+    if (!qPatient) {
+      qPatient = (advanceAppointments || []).find(x => x.id == app_id || x.appointment_id == app_id) || {};
+    }
+    
+    patient_id = patient_id || qPatient.patient_id || qPatient.id || '';
+    name = name || qPatient.name || '';
+    surname = surname || qPatient.surname || '';
+    father = father || qPatient.father || qPatient.father_name || '';
+    symptoms = symptoms || qPatient.symptoms || '';
+
+    activeConsultPatientId = patient_id;
+    activeConsultAppId = app_id || qPatient.appointment_id || qPatient.id;
+    activeConsultQueuePatient = qPatient;
+
+    const dirPatient = (allDirectoryPatients || []).find(x => x.id === patient_id) || {};
+    const fullName = `${name || ''} ${surname || ''}`.trim() || 'Patient';
+
+    document.getElementById('consult-patient-name').textContent = fullName;
+    document.getElementById('consult-patient-id').textContent = `MRN: ${patient_id || 'N/A'}`;
+    document.getElementById('consult-reported-symptoms').textContent = symptoms || 'Routine consultation';
+
+    const ageVal = qPatient.age || dirPatient.age ? `${qPatient.age || dirPatient.age} Yrs` : '';
+    const genderVal = qPatient.gender || dirPatient.gender || '';
+    document.getElementById('consult-patient-vitals').textContent = [ageVal, genderVal].filter(Boolean).join(' • ') || 'Age/Gender not recorded';
+    
+    const bloodVal = qPatient.blood_group || dirPatient.blood_group || '';
+    document.getElementById('consult-patient-blood').textContent = bloodVal ? `Blood: ${bloodVal}` : 'Blood: Unknown';
+
+    // Reset Form Fields
+    selectedDiagnoses.clear();
+    renderSelectedDiagnoses();
+    const customInput = document.getElementById('custom-diagnosis-input');
+    if (customInput) customInput.value = '';
+
+    // Reset Medicines
+    consultMedicinesList = [];
+    renderMedicineRows();
+
+    // Reset Uploaded Images
+    consultUploadedImages = [];
+    consultSavedImages = [];
+    renderConsultImagesPreview();
+    renderSavedImagesGallery();
+
+    handleSimpleDispositionChange('Normal Medicine');
+
+    const notesEl = document.getElementById('consult-doctor-notes');
+    if (notesEl) notesEl.value = '';
+
+    document.querySelectorAll('.test-checkbox').forEach(cb => cb.checked = false);
+    const customTests = document.getElementById('simple-custom-tests');
+    if (customTests) customTests.value = '';
+
+    const restoredBanner = document.getElementById('consult-restored-banner');
+    if (restoredBanner) restoredBanner.classList.add('hidden');
+
+    const prevFilesSection = document.getElementById('consult-existing-files');
+    if (prevFilesSection) prevFilesSection.classList.add('hidden');
+
+    // Switch to requested mode tab
+    switchConsultTab(mode || 'manual');
+
+    // Show modal immediately
+    const modal = document.getElementById('modal-consultation');
+    if (modal) modal.classList.remove('hidden');
+
+    // Load existing consultation data if any
+    if (activeConsultAppId) {
+      try {
+        const res = await fetch(`api/consultation.php?action=get_consultation&appointment_id=${activeConsultAppId}`);
+        const json = await res.json();
+        if (json.status === 'success' && json.data) {
+          populateExistingConsultation(json.data, qPatient);
+        }
+      } catch (err) {
+        console.warn('Could not load consultation record:', err);
+      }
+    }
+  }
+
+  function populateExistingConsultation(data, qPatient) {
+    if (data.diagnoses && data.diagnoses.length > 0) {
+      selectedDiagnoses.clear();
+      data.diagnoses.forEach(d => selectedDiagnoses.add(d));
+      renderSelectedDiagnoses();
+    }
+
+    if (data.medicines && data.medicines.length > 0) {
+      consultMedicinesList = data.medicines.map(m => ({
+        name: m.name || '',
+        dose: m.dose || '',
+        freq: m.freq || '1-0-1',
+        duration: m.duration || '5 Days',
+        note: m.note || 'After meals'
+      }));
+      renderMedicineRows();
+    }
+
+    if (data.images && data.images.length > 0) {
+      consultSavedImages = data.images;
+      renderSavedImagesGallery();
+      // If images exist and no medicines, default tab to upload
+      if ((!data.medicines || data.medicines.length === 0) && currentConsultTab !== 'manual') {
+        switchConsultTab('upload');
+      }
+    }
+
+    if (data.doctor_notes) {
+      const notesEl = document.getElementById('consult-doctor-notes');
+      if (notesEl) notesEl.value = data.doctor_notes;
+    }
+
+    /*
+    // COMMENTED OUT: Waiting for reports banner restoration
+    const wasWaiting = (data.status === 'Waiting for Reports' || (qPatient && qPatient.status === 'Waiting for Reports'));
+    if (wasWaiting) {
+      const banner = document.getElementById('consult-restored-banner');
+      if (banner) banner.classList.remove('hidden');
+      handleSimpleDispositionChange('Normal Medicine');
+    }
+    */
+
+    if (data.files && data.files.length > 0) {
+      const section = document.getElementById('consult-existing-files');
+      const list = document.getElementById('consult-existing-files-list');
+      if (section && list) {
+        section.classList.remove('hidden');
+        list.innerHTML = data.files.map(f => `
+          <div class="flex items-center justify-between p-2 rounded-lg bg-slate-100 border border-slate-200 text-xs">
+            <span class="font-medium text-slate-800 truncate">${escapeHtml(f.title || 'Attachment')} (${f.file_date})</span>
+            <a href="${f.file_path}" target="_blank" class="text-slate-900 font-bold hover:underline flex items-center gap-1">
+              <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> View
+            </a>
+          </div>
+        `).join('');
+      }
+    }
+  }
+
+  function closeConsultModal() {
+    const modal = document.getElementById('modal-consultation');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  // --- 7. Save Consultation (Manual or Images with Max 5) ---
+  async function handleConsultationSave(e) {
+    e.preventDefault();
+
+    const customInput = document.getElementById('custom-diagnosis-input');
+    if (customInput && customInput.value.trim()) {
+      addCustomDiagnosis();
+    }
+
+    const diagnoses = Array.from(selectedDiagnoses);
+    if (diagnoses.length === 0) {
+      showToast('Diagnosis Required', 'Please add at least one clinical diagnosis.', 'warning');
+      if (customInput) customInput.focus();
+      return;
+    }
+
+    // Sync medicines from DOM if in manual mode
+    syncMedicineRowsFromDOM();
+
+    // Check if either medicines or images are provided
+    const hasMedicines = consultMedicinesList.length > 0;
+    const hasImages = consultUploadedImages.length > 0 || consultSavedImages.length > 0;
+
+    if (!hasMedicines && !hasImages && currentConsultTab === 'manual') {
+      // Prompt user or allow proceeding with diagnosis only
+      if (!confirm('No medicines have been added. Do you want to proceed with diagnosis and advice only?')) {
+        return;
+      }
+    }
+
+    const disposition = document.querySelector('input[name="dispositionOutcome"]:checked')?.value || 'Normal Medicine';
+    const doctor_notes = document.getElementById('consult-doctor-notes')?.value.trim() || '';
+    let bed_number = (disposition === 'OPD' || disposition === 'ICU') ? document.getElementById('simple-bed-select')?.value : null;
+
+    if ((disposition === 'OPD' || disposition === 'ICU') && !bed_number) {
+      showToast('Bed Required', 'Please select an available hospital bed for admission.', 'error');
+      return;
+    }
+
+    const submitBtn = document.getElementById('btn-finalize-consult');
+    const ogHtml = submitBtn.innerHTML;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Saving Consultation...';
+
+    const formData = new FormData();
+    formData.append('appointment_id', activeConsultAppId);
+    formData.append('patient_id', activeConsultPatientId);
+    formData.append('consultation_mode', currentConsultTab);
+    formData.append('diagnoses', JSON.stringify(diagnoses));
+    formData.append('medicines', JSON.stringify(consultMedicinesList));
+    formData.append('disposition', disposition);
+    formData.append('doctor_notes', doctor_notes);
+    if (bed_number) formData.append('bed_number', bed_number);
+
+    /*
+    // COMMENTED OUT: Waiting for Reports (Patient leaves live line on completion - Go Home or To Bed)
+    if (disposition === 'Waiting for Reports') {
+      const selected = [];
+      document.querySelectorAll('.test-checkbox:checked').forEach(cb => selected.push(cb.value));
+      const custom = (document.getElementById('simple-custom-tests')?.value || '').trim();
+      if (custom) selected.push(custom);
+      formData.append('tests_ordered', selected.join(', '));
+    }
+    */
+
+    // Append up to 5 uploaded images with their metadata
+    consultUploadedImages.slice(0, 5).forEach(imgObj => {
+      formData.append('consult_images[]', imgObj.file);
+      formData.append('image_names[]', imgObj.name);
+      formData.append('image_types[]', imgObj.type);
+      formData.append('image_sources[]', imgObj.source); // 'camera' or 'device'
+      formData.append('file_titles[]', imgObj.source === 'camera' ? 'Camera Prescription Photo' : 'Prescription Image');
+      formData.append('file_categories[]', 'Doctor Letterhead');
+    });
+
+    try {
+      const res = await fetch('api/consultation.php?action=save_with_files', {
+        method: 'POST',
+        body: formData
+      });
+      const data = await res.json();
+
+      if (data.status === 'success') {
+        closeConsultModal();
+        fetchQueuePipeline();
+        const msg = disposition === 'Normal Medicine'
+          ? 'Patient consultation completed — Discharged to Go Home.'
+          : `Patient consultation completed — Admitted to Bed [${bed_number}].`;
+        showToast('Consultation Complete', msg);
+      } else {
+        showToast('Error', data.message || 'Unable to save consultation.', 'error');
+      }
+    } catch (err) {
+      console.error(err);
+      showToast('Network Error', 'Failed to communicate with server.', 'error');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = ogHtml;
+    }
   }
 
   function handleSimpleDispositionChange(disposition) {
     const cards = [
       { id: 'label-disp-discharge', radioVal: 'Normal Medicine', activeClass: 'border-slate-900 bg-slate-50' },
-      { id: 'label-disp-reports', radioVal: 'Waiting for Reports', activeClass: 'border-slate-900 bg-slate-50' },
+      /* { id: 'label-disp-reports', radioVal: 'Waiting for Reports', activeClass: 'border-slate-900 bg-slate-50' }, */
       { id: 'label-disp-admit', radioVal: 'OPD', activeClass: 'border-slate-900 bg-slate-50' }
     ];
 
     cards.forEach(c => {
       const el = document.getElementById(c.id);
       if (el) {
-        el.className = "border-2 rounded-xl p-3 cursor-pointer transition flex items-center gap-3 bg-white border-slate-200 hover:border-slate-300";
+        el.className = "border-2 rounded-xl p-3.5 cursor-pointer transition flex items-center gap-3 bg-white border-slate-200 hover:border-slate-300";
         const radio = el.querySelector('input[type="radio"]');
         if (radio) radio.checked = (c.radioVal === disposition);
       }
@@ -1694,19 +2749,23 @@
     if (activeObj) {
       const activeEl = document.getElementById(activeObj.id);
       if (activeEl) {
-        activeEl.className = `border-2 rounded-xl p-3 cursor-pointer transition flex items-center gap-3 ${activeObj.activeClass}`;
+        activeEl.className = `border-2 rounded-xl p-3.5 cursor-pointer transition flex items-center gap-3 ${activeObj.activeClass}`;
       }
     }
 
-    const testSection = document.getElementById('simple-tests-section');
     const bedSection = document.getElementById('simple-bed-section');
     const bedSelect = document.getElementById('simple-bed-select');
 
+    /*
+    // COMMENTED OUT: Waiting for Reports / Tests Section
+    const testSection = document.getElementById('simple-tests-section');
     if (disposition === 'Waiting for Reports') {
       if (testSection) testSection.classList.remove('hidden');
       if (bedSection) bedSection.classList.add('hidden');
-    } else if (disposition === 'OPD' || disposition === 'ICU') {
-      if (testSection) testSection.classList.add('hidden');
+    } else ...
+    */
+
+    if (disposition === 'OPD' || disposition === 'ICU') {
       if (bedSection) bedSection.classList.remove('hidden');
 
       const avail = allBeds.filter(b => b.status === 'Available');
@@ -1717,7 +2776,6 @@
         });
       }
     } else {
-      if (testSection) testSection.classList.add('hidden');
       if (bedSection) bedSection.classList.add('hidden');
     }
   }
@@ -1762,205 +2820,6 @@
         </button>
       </span>
     `).join('');
-  }
-
-  async function openConsultationModal(app_id, patient_id, name, surname, father, type, symptoms) {
-    await fetchBedsForModal();
-    if (typeof app_id === 'string' && app_id.startsWith('%7B')) {
-      try {
-        const parsed = JSON.parse(decodeURIComponent(app_id));
-        app_id = parsed.appointment_id || parsed.id;
-        patient_id = parsed.patient_id || parsed.id;
-        name = parsed.name;
-        surname = parsed.surname;
-        father = parsed.father || parsed.father_name;
-        symptoms = parsed.symptoms;
-      } catch (e) {}
-    }
-
-    let qPatient = (currentQueue || []).find(x => x.appointment_id == app_id || x.id == app_id);
-    if (!qPatient) {
-      qPatient = (advanceAppointments || []).find(x => x.id == app_id || x.appointment_id == app_id) || {};
-    }
-    
-    patient_id = patient_id || qPatient.patient_id || qPatient.id || '';
-    name = name || qPatient.name || '';
-    surname = surname || qPatient.surname || '';
-    father = father || qPatient.father || qPatient.father_name || '';
-    symptoms = symptoms || qPatient.symptoms || '';
-
-    activeConsultPatientId = patient_id;
-    activeConsultAppId = app_id || qPatient.appointment_id || qPatient.id;
-
-    const dirPatient = (allDirectoryPatients || []).find(x => x.id === patient_id) || {};
-    const fullName = `${name || ''} ${surname || ''}`.trim() || 'Patient';
-
-    document.getElementById('consult-patient-name').textContent = fullName;
-    document.getElementById('consult-patient-id').textContent = `MRN: ${patient_id || 'N/A'}`;
-    document.getElementById('consult-reported-symptoms').textContent = symptoms || 'Routine consultation';
-
-    const ageVal = qPatient.age || dirPatient.age ? `${qPatient.age || dirPatient.age} Yrs` : '';
-    const genderVal = qPatient.gender || dirPatient.gender || '';
-    document.getElementById('consult-patient-vitals').textContent = [ageVal, genderVal].filter(Boolean).join(' • ') || 'Age/Gender not recorded';
-    
-    const bloodVal = qPatient.blood_group || dirPatient.blood_group || '';
-    document.getElementById('consult-patient-blood').textContent = bloodVal ? `Blood: ${bloodVal}` : 'Blood: Unknown';
-
-    // Reset Form Fields
-    selectedDiagnoses.clear();
-    renderSelectedDiagnoses();
-    const customInput = document.getElementById('custom-diagnosis-input');
-    if (customInput) customInput.value = '';
-
-    clearConsultLetterhead();
-    handleSimpleDispositionChange('Normal Medicine');
-
-    const notesEl = document.getElementById('consult-doctor-notes');
-    if (notesEl) notesEl.value = '';
-
-    document.querySelectorAll('.test-checkbox').forEach(cb => cb.checked = false);
-    const customTests = document.getElementById('simple-custom-tests');
-    if (customTests) customTests.value = '';
-
-    const restoredBanner = document.getElementById('consult-restored-banner');
-    if (restoredBanner) restoredBanner.classList.add('hidden');
-
-    const prevFilesSection = document.getElementById('consult-existing-files');
-    if (prevFilesSection) prevFilesSection.classList.add('hidden');
-
-    // Show modal immediately
-    const modal = document.getElementById('modal-consultation');
-    if (modal) modal.classList.remove('hidden');
-
-    // Load existing consultation data if any
-    if (activeConsultAppId) {
-      try {
-        const res = await fetch(`api/consultation.php?action=get_consultation&appointment_id=${activeConsultAppId}`);
-        const json = await res.json();
-        if (json.status === 'success' && json.data) {
-          populateExistingConsultation(json.data, qPatient);
-        }
-      } catch (err) {
-        console.warn('Could not load consultation record:', err);
-      }
-    }
-  }
-
-  function populateExistingConsultation(data, qPatient) {
-    if (data.diagnoses && data.diagnoses.length > 0) {
-      selectedDiagnoses.clear();
-      data.diagnoses.forEach(d => selectedDiagnoses.add(d));
-      renderSelectedDiagnoses();
-    }
-
-    if (data.doctor_notes) {
-      const notesEl = document.getElementById('consult-doctor-notes');
-      if (notesEl) notesEl.value = data.doctor_notes;
-    }
-
-    const wasWaiting = (data.status === 'Waiting for Reports' || (qPatient && qPatient.status === 'Waiting for Reports'));
-    if (wasWaiting) {
-      const banner = document.getElementById('consult-restored-banner');
-      if (banner) banner.classList.remove('hidden');
-      handleSimpleDispositionChange('Normal Medicine');
-    }
-
-    if (data.files && data.files.length > 0) {
-      const section = document.getElementById('consult-existing-files');
-      const list = document.getElementById('consult-existing-files-list');
-      if (section && list) {
-        section.classList.remove('hidden');
-        list.innerHTML = data.files.map(f => `
-          <div class="flex items-center justify-between p-2 rounded-lg bg-slate-100 border border-slate-200 text-xs">
-            <span class="font-medium text-slate-800 truncate">${escapeHtml(f.title || 'Attachment')} (${f.file_date})</span>
-            <a href="${f.file_path}" target="_blank" class="text-slate-900 font-bold hover:underline flex items-center gap-1">
-              <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> View
-            </a>
-          </div>
-        `).join('');
-      }
-    }
-  }
-
-  function closeConsultModal() {
-    const modal = document.getElementById('modal-consultation');
-    if (modal) modal.classList.add('hidden');
-  }
-
-  async function handleConsultationSave(e) {
-    e.preventDefault();
-
-    const customInput = document.getElementById('custom-diagnosis-input');
-    if (customInput && customInput.value.trim()) {
-      addCustomDiagnosis();
-    }
-
-    const diagnoses = Array.from(selectedDiagnoses);
-    if (diagnoses.length === 0) {
-      showToast('Diagnosis Required', 'Please add at least one clinical diagnosis.', 'warning');
-      if (customInput) customInput.focus();
-      return;
-    }
-
-    const disposition = document.querySelector('input[name="dispositionOutcome"]:checked')?.value || 'Normal Medicine';
-    const doctor_notes = document.getElementById('consult-doctor-notes')?.value.trim() || '';
-    let bed_number = (disposition === 'OPD' || disposition === 'ICU') ? document.getElementById('simple-bed-select')?.value : null;
-
-    if ((disposition === 'OPD' || disposition === 'ICU') && !bed_number) {
-      showToast('Bed Required', 'Please select an available hospital bed for admission.', 'error');
-      return;
-    }
-
-    const submitBtn = document.getElementById('btn-finalize-consult');
-    const ogHtml = submitBtn.innerHTML;
-    submitBtn.disabled = true;
-    submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Saving...';
-
-    const formData = new FormData();
-    formData.append('appointment_id', activeConsultAppId);
-    formData.append('patient_id', activeConsultPatientId);
-    formData.append('diagnoses', JSON.stringify(diagnoses));
-    formData.append('medicines', JSON.stringify([]));
-    formData.append('disposition', disposition);
-    formData.append('doctor_notes', doctor_notes);
-    if (bed_number) formData.append('bed_number', bed_number);
-
-    if (disposition === 'Waiting for Reports') {
-      const selected = [];
-      document.querySelectorAll('.test-checkbox:checked').forEach(cb => selected.push(cb.value));
-      const custom = (document.getElementById('simple-custom-tests')?.value || '').trim();
-      if (custom) selected.push(custom);
-      formData.append('tests_ordered', selected.join(', '));
-    }
-
-    if (selectedConsultFile) {
-      formData.append('files[]', selectedConsultFile);
-      formData.append('file_titles[]', 'Doctor Letterhead Pad');
-      formData.append('file_categories[]', 'Doctor Letterhead');
-      formData.append('file_dates[]', new Date().toISOString());
-    }
-
-    try {
-      const res = await fetch('api/consultation.php?action=save_with_files', {
-        method: 'POST',
-        body: formData
-      });
-      const data = await res.json();
-
-      if (data.status === 'success') {
-        closeConsultModal();
-        fetchQueuePipeline();
-        showToast('Consultation Saved', disposition === 'Waiting for Reports' ? 'Patient moved to Waiting Lounge for lab reports.' : 'Consultation finalized.');
-      } else {
-        showToast('Error', data.message || 'Unable to save consultation.', 'error');
-      }
-    } catch (err) {
-      console.error(err);
-      showToast('Network Error', 'Failed to communicate with server.', 'error');
-    } finally {
-      submitBtn.disabled = false;
-      submitBtn.innerHTML = ogHtml;
-    }
   }
 
   // --- Edit Appointment Modal Logic ---

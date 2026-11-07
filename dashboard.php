@@ -4,11 +4,33 @@ require_once 'db.php';
 include 'includes/header.php'; 
 
 $hospital_name = $_SESSION['hospital_name'] ?? 'BHOOMA Medicare Hospital & I.C.U';
-$user_name = $_SESSION['username'] ?? 'Gopalbhai';
+$isStaffUser = isStaff();
+$isAdminUser = isAdmin();
 
-if (isset($isStaff) && $isStaff) {
-    include __DIR__ . '/includes/staff_dashboard_view.php';
-    return;
+$user_name = $isAdminUser ? ($_SESSION['username'] ?? 'Gopalbhai') : ($_SESSION['staff_name'] ?? 'Staff Member');
+$user_role = $isAdminUser ? 'Super Administrator' : ($_SESSION['staff_role'] ?? 'Hospital Staff');
+$user_dept = $_SESSION['staff_department'] ?? '';
+
+// Specific role flags
+$roleLower = strtolower($user_role);
+$isDoctor = (strpos($roleLower, 'doctor') !== false || strpos($roleLower, 'physician') !== false || strpos($roleLower, 'surgeon') !== false || strpos($roleLower, 'rmo') !== false || strpos($roleLower, 'medical officer') !== false);
+$isNurse = (strpos($roleLower, 'nurse') !== false);
+$isReceptionist = (strpos($roleLower, 'reception') !== false);
+$isPharmacist = (strpos($roleLower, 'pharm') !== false);
+$isLabTech = (strpos($roleLower, 'lab') !== false || strpos($roleLower, 'patholog') !== false);
+
+$todayDate = date('Y-m-d');
+
+// Check today's personal attendance for staff
+$loggedStaffId = (int)($_SESSION['staff_id'] ?? 0);
+$myTodayAttendance = null;
+if ($isStaffUser && $loggedStaffId > 0) {
+    $myAttStmt = $conn->prepare("SELECT * FROM staff_attendance WHERE staff_id = ? AND date = ? ORDER BY id DESC LIMIT 1");
+    if ($myAttStmt) {
+        $myAttStmt->bind_param("is", $loggedStaffId, $todayDate);
+        $myAttStmt->execute();
+        $myTodayAttendance = $myAttStmt->get_result()->fetch_assoc();
+    }
 }
 
 $current_hour = (int)date('H');
@@ -129,6 +151,52 @@ while ($st = $staffResult->fetch_assoc()) {
     <!-- ================= 1. HEADER (MINIMALIST & CLEAN) ================= -->
     <div class="dash-card dash-glass p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-5">
         <div>
+            <div class="flex flex-wrap items-center gap-2 mb-2">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-slate-900 text-white shadow-xs">
+                    <?php if ($isAdminUser): ?>
+                        <i class="fa-solid fa-crown text-amber-400"></i>
+                        <span>SUPER ADMINISTRATOR</span>
+                    <?php elseif ($isDoctor): ?>
+                        <i class="fa-solid fa-stethoscope text-emerald-400"></i>
+                        <span>DOCTOR &bull; <?php echo strtoupper(htmlspecialchars($user_dept ?: 'CLINICAL')); ?></span>
+                    <?php elseif ($isNurse): ?>
+                        <i class="fa-solid fa-user-nurse text-blue-400"></i>
+                        <span>NURSING &bull; <?php echo strtoupper(htmlspecialchars($user_dept ?: 'INPATIENT')); ?></span>
+                    <?php elseif ($isReceptionist): ?>
+                        <i class="fa-solid fa-hospital-user text-purple-400"></i>
+                        <span>FRONT DESK &bull; RECEPTION</span>
+                    <?php elseif ($isPharmacist): ?>
+                        <i class="fa-solid fa-prescription-bottle-medical text-teal-400"></i>
+                        <span>HOSPITAL PHARMACY</span>
+                    <?php elseif ($isLabTech): ?>
+                        <i class="fa-solid fa-vials text-indigo-400"></i>
+                        <span>LAB DIAGNOSTICS</span>
+                    <?php else: ?>
+                        <i class="fa-solid fa-id-badge text-amber-400"></i>
+                        <span>STAFF &bull; <?php echo strtoupper(htmlspecialchars($user_role)); ?></span>
+                    <?php endif; ?>
+                </span>
+
+                <?php if ($isStaffUser): ?>
+                    <?php if ($myTodayAttendance && ($myTodayAttendance['status'] ?? '') === 'Present'): ?>
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                            <span>Present (Checked In <?php echo date('h:i A', strtotime($myTodayAttendance['check_in_time'])); ?>)</span>
+                        </span>
+                    <?php else: ?>
+                        <a href="selfie_attendance.php" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 transition shadow-2xs group">
+                            <i class="fa-solid fa-camera text-amber-600 animate-pulse"></i>
+                            <span>Check-In Pending &bull; Mark Attendance &rarr;</span>
+                        </a>
+                    <?php endif; ?>
+                <?php else: ?>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span>Hospital Command Center</span>
+                    </span>
+                <?php endif; ?>
+            </div>
+
             <h1 class="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight leading-tight">
                 <?php echo htmlspecialchars($hospital_name); ?>
             </h1>
@@ -147,6 +215,7 @@ while ($st = $staffResult->fetch_assoc()) {
             </div>
 
             <!-- Online Booking Toggle Button -->
+            <?php if ($isAdminUser || $canManageAppts): ?>
             <button 
                 id="btn-dash-booking-toggle" 
                 type="button" 
@@ -156,6 +225,12 @@ while ($st = $staffResult->fetch_assoc()) {
                 <i id="dash-booking-toggle-icon" class="fa-solid <?php echo $online_booking_active ? 'fa-toggle-on text-emerald-600' : 'fa-toggle-off text-rose-600'; ?> text-sm"></i>
                 <span id="dash-booking-toggle-text">Online Booking: <?php echo $online_booking_active ? 'Active' : 'Paused'; ?></span>
             </button>
+            <?php else: ?>
+            <div class="px-4 py-2 rounded-full text-xs font-bold flex items-center gap-2 border shadow-2xs <?php echo $online_booking_active ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-slate-100 border-slate-200 text-slate-600'; ?>">
+                <span class="w-2 h-2 rounded-full <?php echo $online_booking_active ? 'bg-emerald-500' : 'bg-slate-400'; ?>"></span>
+                <span>Online Booking: <?php echo $online_booking_active ? 'Active' : 'Paused'; ?></span>
+            </div>
+            <?php endif; ?>
         </div>
     </div>
 
@@ -183,22 +258,55 @@ while ($st = $staffResult->fetch_assoc()) {
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
             <div class="flex items-center gap-3">
                 <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center text-sm font-black shadow-xs">
-                    <i class="fa-solid fa-hospital-user"></i>
+                    <?php if ($isDoctor): ?>
+                        <i class="fa-solid fa-stethoscope"></i>
+                    <?php elseif ($isNurse): ?>
+                        <i class="fa-solid fa-bed-pulse"></i>
+                    <?php elseif ($isPharmacist): ?>
+                        <i class="fa-solid fa-prescription-bottle-medical"></i>
+                    <?php else: ?>
+                        <i class="fa-solid fa-hospital-user"></i>
+                    <?php endif; ?>
                 </div>
                 <div>
-                    <h2 class="text-lg sm:text-xl font-black text-slate-900 tracking-tight">Reception Desk</h2>
+                    <h2 class="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
+                        <?php if ($isDoctor): ?>
+                            Doctor Consultation &amp; OPD Desk
+                        <?php elseif ($isNurse): ?>
+                            Inpatient Station &amp; Bed Triage
+                        <?php elseif ($isPharmacist): ?>
+                            Dispensary &amp; Prescription Station
+                        <?php else: ?>
+                            Reception Desk &amp; Patient Check-In
+                        <?php endif; ?>
+                    </h2>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2 self-start sm:self-auto">
+            <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
                 <a href="queue.php" class="px-4 py-2 rounded-full bg-slate-900 hover:bg-black text-white text-xs font-bold transition flex items-center gap-2 shadow-2xs">
                     <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                     <span>Live Pipeline</span>
                 </a>
-                <a href="index.php" class="px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center gap-1.5 border border-slate-200/80">
+                
+                <a href="beds.php" class="px-4 py-2 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition flex items-center gap-1.5 border border-blue-200/80">
+                    <i class="fa-solid fa-bed-pulse text-[10px]"></i>
+                    <span>Bed Ward &amp; ICU</span>
+                </a>
+
+                <?php if ($isAdminUser || $canViewPatients || $canUpload): ?>
+                <a href="<?php echo ($canViewPatients ? 'index.php' : 'patients.php'); ?>" class="px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center gap-1.5 border border-slate-200/80">
                     <i class="fa-solid fa-plus text-[10px]"></i>
                     <span>New Patient</span>
                 </a>
+                <?php endif; ?>
+
+                <?php if ($isDoctor || $canConsultOnline): ?>
+                <a href="online_consult.php" class="px-4 py-2 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition flex items-center gap-1.5 border border-indigo-200/80">
+                    <i class="fa-solid fa-laptop-medical text-[10px]"></i>
+                    <span>Online Consult</span>
+                </a>
+                <?php endif; ?>
             </div>
         </div>
 
@@ -464,7 +572,8 @@ while ($st = $staffResult->fetch_assoc()) {
                 </div>
             </div>
 
-            <!-- Quick Data Services Card -->
+            <!-- Quick Data Services Card (Admin) OR Clinical Workstation Shortcuts (Staff) -->
+            <?php if ($isAdminUser): ?>
             <div class="dash-card p-6 sm:p-7 space-y-4">
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                     <h3 class="text-base font-black text-slate-900 tracking-tight">System &amp; Data</h3>
@@ -490,6 +599,44 @@ while ($st = $staffResult->fetch_assoc()) {
                     </a>
                 </div>
             </div>
+            <?php else: ?>
+            <div class="dash-card p-6 sm:p-7 space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-laptop-medical text-blue-600"></i>
+                        <h3 class="text-base font-black text-slate-900 tracking-tight">Workstation Hub</h3>
+                    </div>
+                    <span class="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">Terminal Ready</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <a href="beds.php" class="py-3 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-bold transition flex items-center justify-center gap-2 border border-blue-200/80 shadow-2xs">
+                        <i class="fa-solid fa-bed-pulse text-xs text-blue-600"></i>
+                        <span>Bed Ward &amp; ICU</span>
+                    </a>
+                    <a href="selfie_attendance.php" class="py-3 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition flex items-center justify-center gap-2 border border-emerald-200/80 shadow-2xs">
+                        <i class="fa-solid fa-camera text-xs text-emerald-600"></i>
+                        <span>My Attendance</span>
+                    </a>
+                    <a href="queue.php" class="py-3 px-3 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold transition flex items-center justify-center gap-2 shadow-2xs">
+                        <i class="fa-solid fa-bars-staggered text-xs text-emerald-400"></i>
+                        <span>Live Pipeline</span>
+                    </a>
+                    <a href="face_attendance.php" class="py-3 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 text-xs font-bold transition flex items-center justify-center gap-2 border border-purple-200/80 shadow-2xs">
+                        <i class="fa-solid fa-face-viewfinder text-xs text-purple-600"></i>
+                        <span>AI Face Kiosk</span>
+                    </a>
+                </div>
+
+                <div class="p-3 bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-between text-xs font-semibold text-slate-600">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-shield-halved text-indigo-500"></i>
+                        <span>Signed in as <strong class="text-slate-900"><?php echo htmlspecialchars($user_role); ?></strong></span>
+                    </div>
+                    <a href="guide.php" class="text-blue-600 hover:underline font-bold text-[11px]">User Guide &rarr;</a>
+                </div>
+            </div>
+            <?php endif; ?>
         </div>
 
     </div>
@@ -701,9 +848,14 @@ while ($st = $staffResult->fetch_assoc()) {
                                 <div class="w-8 h-8 rounded-xl <?php echo $avatarColor; ?> flex items-center justify-center text-[11px] font-black shrink-0 shadow-2xs">
                                     <?php echo htmlspecialchars($initials); ?>
                                 </div>
-                                <h4 class="text-xs sm:text-sm font-bold text-slate-900 truncate">
-                                    <?php echo htmlspecialchars($name); ?>
-                                </h4>
+                                <div class="min-w-0 flex items-center gap-1.5">
+                                    <h4 class="text-xs sm:text-sm font-bold text-slate-900 truncate">
+                                        <?php echo htmlspecialchars($name); ?>
+                                    </h4>
+                                    <?php if ($isStaffUser && $st['id'] == $loggedStaffId): ?>
+                                    <span class="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-blue-100 text-blue-700">You</span>
+                                    <?php endif; ?>
+                                </div>
                             </div>
 
                             <!-- Status Pill (Simple & Clear) -->
@@ -774,15 +926,26 @@ while ($st = $staffResult->fetch_assoc()) {
                 </div>
             </div>
 
-            <!-- Open Face Attendance button -->
-            <a 
-                href="face_attendance.php" 
-                class="w-full sm:w-auto px-5 py-3 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-purple-500/20 hover:shadow-purple-500/30 transition flex items-center justify-center gap-2.5 active:scale-95 text-center group"
-            >
-                <i class="fa-solid fa-camera text-sm"></i>
-                <span>Open Face Attendance</span>
-                <i class="fa-solid fa-arrow-right text-xs group-hover:translate-x-0.5 transition-transform"></i>
-            </a>
+            <!-- Attendance buttons: Selfie for mobile + Face Attendance for Kiosk -->
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+                <a 
+                    href="selfie_attendance.php" 
+                    class="flex-1 sm:flex-none px-4 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-2 active:scale-95 text-center"
+                    title="Mark attendance using your phone/device camera"
+                >
+                    <i class="fa-solid fa-camera text-sm"></i>
+                    <span>Selfie Punch</span>
+                </a>
+                <a 
+                    href="face_attendance.php" 
+                    class="flex-1 sm:flex-none px-5 py-3 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-purple-500/20 hover:shadow-purple-500/30 transition flex items-center justify-center gap-2 active:scale-95 text-center group"
+                    title="Open Wall/Tablet kiosk attendance mode"
+                >
+                    <i class="fa-solid fa-face-viewfinder text-sm"></i>
+                    <span>AI Kiosk</span>
+                    <i class="fa-solid fa-arrow-right text-xs group-hover:translate-x-0.5 transition-transform"></i>
+                </a>
+            </div>
         </div>
     </div>
 
@@ -793,9 +956,23 @@ while ($st = $staffResult->fetch_assoc()) {
         <div class="grid grid-cols-3 sm:grid-cols-9 gap-3 sm:gap-4 pt-2">
             <a href="index.php" class="flex flex-col items-center gap-2 group p-2 rounded-2xl hover:bg-slate-50 transition">
                 <div class="w-12 h-12 rounded-2xl bg-slate-100 group-hover:bg-slate-900 group-hover:text-white text-slate-700 flex items-center justify-center text-lg transition shadow-2xs">
-                    <i class="fa-solid fa-address-card"></i>
+                    <i class="fa-solid fa-hospital-user"></i>
                 </div>
                 <span class="text-xs font-bold text-slate-700">Desk</span>
+            </a>
+
+            <a href="queue.php" class="flex flex-col items-center gap-2 group p-2 rounded-2xl hover:bg-slate-50 transition">
+                <div class="w-12 h-12 rounded-2xl bg-slate-100 group-hover:bg-slate-900 group-hover:text-white text-slate-700 flex items-center justify-center text-lg transition shadow-2xs">
+                    <i class="fa-solid fa-bars-staggered"></i>
+                </div>
+                <span class="text-xs font-bold text-slate-700">Pipeline</span>
+            </a>
+
+            <a href="beds.php" class="flex flex-col items-center gap-2 group p-2 rounded-2xl hover:bg-slate-50 transition">
+                <div class="w-12 h-12 rounded-2xl bg-slate-100 group-hover:bg-slate-900 group-hover:text-white text-slate-700 flex items-center justify-center text-lg transition shadow-2xs">
+                    <i class="fa-solid fa-bed-pulse"></i>
+                </div>
+                <span class="text-xs font-bold text-slate-700">Wards &amp; ICU</span>
             </a>
 
             <a href="appointments.php" class="flex flex-col items-center gap-2 group p-2 rounded-2xl hover:bg-slate-50 transition">
@@ -805,53 +982,39 @@ while ($st = $staffResult->fetch_assoc()) {
                 <span class="text-xs font-bold text-slate-700">Bookings</span>
             </a>
 
-            <a href="queue.php" class="flex flex-col items-center gap-2 group p-2 rounded-2xl hover:bg-slate-50 transition">
-                <div class="w-12 h-12 rounded-2xl bg-slate-100 group-hover:bg-slate-900 group-hover:text-white text-slate-700 flex items-center justify-center text-lg transition shadow-2xs">
-                    <i class="fa-solid fa-bars-staggered"></i>
-                </div>
-                <span class="text-xs font-bold text-slate-700">Queue</span>
-            </a>
-
             <a href="patients.php" class="flex flex-col items-center gap-2 group p-2 rounded-2xl hover:bg-slate-50 transition">
                 <div class="w-12 h-12 rounded-2xl bg-slate-100 group-hover:bg-slate-900 group-hover:text-white text-slate-700 flex items-center justify-center text-lg transition shadow-2xs">
-                    <i class="fa-solid fa-users"></i>
+                    <i class="fa-solid fa-address-book"></i>
                 </div>
                 <span class="text-xs font-bold text-slate-700">Patients</span>
             </a>
 
             <a href="doctors.php" class="flex flex-col items-center gap-2 group p-2 rounded-2xl hover:bg-slate-50 transition">
                 <div class="w-12 h-12 rounded-2xl bg-slate-100 group-hover:bg-slate-900 group-hover:text-white text-slate-700 flex items-center justify-center text-lg transition shadow-2xs">
-                    <i class="fa-solid fa-stethoscope"></i>
+                    <i class="fa-solid fa-user-doctor"></i>
                 </div>
                 <span class="text-xs font-bold text-slate-700">Doctors</span>
             </a>
 
-            <a href="doctor_slots.php" class="flex flex-col items-center gap-2 group p-2 rounded-2xl hover:bg-slate-50 transition">
+            <a href="online_consult.php" class="flex flex-col items-center gap-2 group p-2 rounded-2xl hover:bg-slate-50 transition">
                 <div class="w-12 h-12 rounded-2xl bg-slate-100 group-hover:bg-slate-900 group-hover:text-white text-slate-700 flex items-center justify-center text-lg transition shadow-2xs">
-                    <i class="fa-regular fa-clock"></i>
+                    <i class="fa-solid fa-laptop-medical"></i>
                 </div>
-                <span class="text-xs font-bold text-slate-700">Slots</span>
+                <span class="text-xs font-bold text-slate-700">Consult</span>
             </a>
 
-            <a href="beds.php" class="flex flex-col items-center gap-2 group p-2 rounded-2xl hover:bg-slate-50 transition">
+            <a href="selfie_attendance.php" class="flex flex-col items-center gap-2 group p-2 rounded-2xl hover:bg-slate-50 transition">
                 <div class="w-12 h-12 rounded-2xl bg-slate-100 group-hover:bg-slate-900 group-hover:text-white text-slate-700 flex items-center justify-center text-lg transition shadow-2xs">
-                    <i class="fa-solid fa-bed"></i>
+                    <i class="fa-solid fa-camera"></i>
                 </div>
-                <span class="text-xs font-bold text-slate-700">Wards</span>
-            </a>
-
-            <a href="staff.php" class="flex flex-col items-center gap-2 group p-2 rounded-2xl hover:bg-slate-50 transition">
-                <div class="w-12 h-12 rounded-2xl bg-slate-100 group-hover:bg-slate-900 group-hover:text-white text-slate-700 flex items-center justify-center text-lg transition shadow-2xs">
-                    <i class="fa-regular fa-id-badge"></i>
-                </div>
-                <span class="text-xs font-bold text-slate-700">Staff</span>
+                <span class="text-xs font-bold text-slate-700">Selfie</span>
             </a>
 
             <a href="face_attendance.php" class="flex flex-col items-center gap-2 group p-2 rounded-2xl hover:bg-purple-50/70 transition">
                 <div class="w-12 h-12 rounded-2xl bg-purple-50 group-hover:bg-purple-600 group-hover:text-white text-purple-700 flex items-center justify-center text-lg transition shadow-2xs border border-purple-200/60">
                     <i class="fa-solid fa-face-viewfinder"></i>
                 </div>
-                <span class="text-xs font-bold text-purple-900">Attendance</span>
+                <span class="text-xs font-bold text-purple-900">AI Kiosk</span>
             </a>
         </div>
     </div>
@@ -1084,7 +1247,7 @@ async function fetchPipelineQueue() {
                             Dr. ${escapeHtml(docName)}
                         </td>
                         <td class="py-3 px-3 text-right">
-                            <a href="patient_profile_qr.php?patient_id=${encodeURIComponent(mrn)}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-900 text-slate-700 hover:text-white text-[11px] font-bold transition">
+                            <a href="patient_profile.php?id=${encodeURIComponent(mrn)}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-900 text-slate-700 hover:text-white text-[11px] font-bold transition">
                                 Open
                             </a>
                         </td>
@@ -1122,7 +1285,7 @@ function handleReceptionSearch(val) {
                 let html = '<div class="divide-y divide-slate-100">';
                 data.patients.forEach(p => {
                     const fullName = p.full_name || `${p.name || ''} ${p.surname || ''}`.trim() || 'Patient';
-                    const targetUrl = `patient_profile_qr.php?patient_id=${encodeURIComponent(p.id)}`;
+                    const targetUrl = `patient_profile.php?id=${encodeURIComponent(p.id)}`;
                     html += `
                         <a href="${targetUrl}" class="flex items-center justify-between p-3 hover:bg-slate-50 transition group">
                             <div class="flex items-center gap-2.5 min-w-0">
@@ -1169,7 +1332,7 @@ function executeReceptionSearch() {
     const q = input.value.trim();
     if (!q) return;
     if (/^(CP-\d{4}-\d+|PAT-\d+)$/i.test(q)) {
-        window.location.href = `patient_profile_qr.php?patient_id=${encodeURIComponent(q.toUpperCase())}`;
+        window.location.href = `patient_profile.php?id=${encodeURIComponent(q.toUpperCase())}`;
         return;
     }
     handleReceptionSearch(q);

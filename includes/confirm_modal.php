@@ -1,6 +1,6 @@
 <!-- Global Confirmation Modal -->
 <div id="modal-confirm-global" class="hidden fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm transition-opacity overflow-y-auto">
-    <div class="apple-card max-w-xl w-full p-5 sm:p-8 relative my-8 max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
+    <div class="apple-card bg-white rounded-2xl max-w-xl w-full p-5 sm:p-8 relative my-8 max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
         <button onclick="closeConfirmModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 bg-slate-100 hover:bg-slate-200 w-8 h-8 rounded-full flex items-center justify-center transition">
             <i class="fa-solid fa-xmark text-sm"></i>
         </button>

@@ -150,7 +150,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             $patient['doctor'] = $latest_appt['doctor_name'];
             $patient['date'] = $latest_appt['date'];
             $patient['slot'] = $latest_appt['slot'];
-            $patient['status'] = $latest_appt['status'];
+            $raw_st = $latest_appt['status'] ?? '';
+            $clean_st = trim(str_ireplace(['(Normal Medicine)', 'Normal Medicine'], ['', 'Discharged'], $raw_st));
+            $patient['status'] = $clean_st ?: 'Active Patient';
             $patient['bed_number'] = $latest_appt['bed_number'];
             $patient['symptoms'] = $latest_appt['symptoms'] ?? '';
             $patient['doctor_notes'] = $latest_appt['doctor_notes'] ?? '';

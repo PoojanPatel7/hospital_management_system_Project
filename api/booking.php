@@ -443,6 +443,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
             $tokStmt->execute();
             $tokRow = $tokStmt->get_result()->fetch_assoc();
             $row['suggested_token'] = (int)($tokRow['cnt'] ?? 0) + 1;
+            $row['appointment_code'] = sprintf("APP-%04d", (int)$row['id']);
             $bookings[] = $row;
         }
 
@@ -465,6 +466,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
         $onlineRes = $onlineStmt->get_result();
         $all_online_bookings = [];
         while ($oRow = $onlineRes->fetch_assoc()) {
+            $oRow['appointment_code'] = sprintf("APP-%04d", (int)$oRow['id']);
             $all_online_bookings[] = $oRow;
         }
 
@@ -858,6 +860,7 @@ else if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             'message' => "Token #{$token_str} assigned successfully!",
             'data' => [
                 'appointment_id' => $appointment_id,
+                'appointment_code' => sprintf("APP-%04d", (int)$appointment_id),
                 'token_number' => $token_number,
                 'token_str' => $token_str,
                 'token_display' => $token_display,
@@ -944,6 +947,7 @@ else if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             'message' => "Walk-in appointment created. Token #{$token_str} assigned!",
             'data' => [
                 'appointment_id' => $app_id,
+                'appointment_code' => sprintf("APP-%04d", (int)$app_id),
                 'token_number' => $token_number,
                 'token_str' => $token_str,
                 'booking_ref' => $booking_ref,

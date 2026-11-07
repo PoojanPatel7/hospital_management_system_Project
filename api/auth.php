@@ -132,6 +132,9 @@ if ($action === 'login') {
                         $_SESSION['staff_id'] = (int)$stfRow['id'];
                         $_SESSION['staff_name'] = $stfRow['first_name'] . ' ' . $stfRow['last_name'];
                         $_SESSION['staff_role'] = $stfRow['role'];
+                        $_SESSION['staff_department'] = $stfRow['department'] ?? 'General';
+                        $_SESSION['user_full_name'] = $_SESSION['staff_name'];
+                        $_SESSION['role_title'] = $stfRow['role'];
                         $_SESSION['user_type'] = 'staff';
                         $_SESSION['is_admin'] = false;
                         $redir = !empty($input['redirect']) ? $input['redirect'] : (!empty($_GET['redirect']) ? $_GET['redirect'] : ($_SESSION['redirect_after_login'] ?? 'dashboard.php'));

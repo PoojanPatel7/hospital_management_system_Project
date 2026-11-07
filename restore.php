@@ -110,7 +110,7 @@ include 'includes/header.php';
   <!-- ================= KPI STATS CARDS ================= -->
   <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
     <!-- Active Database -->
-    <div class="apple-card p-4 relative overflow-hidden group">
+    <div class="apple-card bg-white border border-slate-200/80 rounded-2xl shadow-xs p-4 relative overflow-hidden group">
       <div class="flex items-center justify-between">
         <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Target Database</span>
         <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xs">
@@ -443,7 +443,7 @@ include 'includes/header.php';
 
 <!-- ================= CELEBRATION MODAL: RESTORE SUCCESS ================= -->
 <div id="modal-restore-success" class="hidden fixed inset-0 z-[150] flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-md overflow-y-auto">
-  <div class="apple-card max-w-md w-full p-6 sm:p-8 relative my-6 shadow-2xl border border-slate-200 text-center z-[160] overflow-hidden">
+  <div class="apple-card bg-white rounded-2xl max-w-md w-full p-6 sm:p-8 relative my-6 shadow-2xl border border-slate-200 text-center z-[160] overflow-hidden">
 
     <button onclick="closeSuccessModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 transition w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center">
       <i class="fa-solid fa-xmark text-sm"></i>
@@ -522,7 +522,7 @@ include 'includes/header.php';
 
 <!-- ================= MODAL: PC BACKUP FOLDER INFO & PATH ================= -->
 <div id="modal-folder-path" class="hidden fixed inset-0 z-[125] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-  <div class="apple-card max-w-lg w-full p-6 sm:p-7 relative my-6 shadow-2xl border border-slate-200">
+  <div class="apple-card bg-white rounded-2xl max-w-lg w-full p-6 sm:p-7 relative my-6 shadow-2xl border border-slate-200">
     <button onclick="closeFolderModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 transition w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center">
       <i class="fa-solid fa-xmark text-sm"></i>
     </button>

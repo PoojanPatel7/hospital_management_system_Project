@@ -113,7 +113,7 @@ if ($action === 'generate') {
     }
     
     $patientData = normalizePatientDetails($row);
-    $profileUrl = getBaseUrl() . "/patient_profile_qr.php?token=" . urlencode($token);
+    $profileUrl = getBaseUrl() . "/patient_profile.php?token=" . urlencode($token);
     // Use high error correction (H) for medical tags/wristbands
     $qr_image_url = "https://api.qrserver.com/v1/create-qr-code/?size=350x350&ecc=H&margin=10&data=" . urlencode($profileUrl);
     
@@ -188,7 +188,7 @@ elseif ($action === 'lookup') {
         'message' => 'Patient record found',
         'patient' => $normalized,
         'today_appointment' => $todayAppt,
-        'profile_url' => "patient_profile_qr.php?token=" . urlencode($patient['qr_token'])
+        'profile_url' => "patient_profile.php?token=" . urlencode($patient['qr_token'])
     ]);
 }
 elseif ($action === 'bulk_generate') {
@@ -232,7 +232,7 @@ elseif ($action === 'image') {
         die("QR code not found");
     }
 
-    $profileUrl = getBaseUrl() . "/patient_profile_qr.php?token=" . urlencode($qrToken);
+    $profileUrl = getBaseUrl() . "/patient_profile.php?token=" . urlencode($qrToken);
     $qrApiUrl = "https://api.qrserver.com/v1/create-qr-code/?size=500x500&ecc=H&margin=10&data=" . urlencode($profileUrl);
 
     // Stream image content directly with cache control

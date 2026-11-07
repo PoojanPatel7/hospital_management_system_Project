@@ -12,7 +12,16 @@ if ($method === 'GET') {
         $line_running = $res->fetch_assoc()['line_running'] ?? 1;
         
         $hospital_id = !empty($_SESSION['hospital_id']) ? (int)$_SESSION['hospital_id'] : 1;
-        // Get active appointments (stages 1 to 4)
+        
+        // Date parameter support for Daily Hospital Register
+        $selected_date = !empty($_GET['date']) ? trim($_GET['date']) : date('Y-m-d');
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $selected_date)) {
+            $selected_date = date('Y-m-d');
+        }
+        $is_today = ($selected_date === date('Y-m-d'));
+
+        // Daily Hospital Register strictly for the selected date (Today or chosen date)
+        // Ensures clean day register with no leaked records from old dates and fresh tokens per day
         $query = "
             SELECT a.*, 
                    p.name, p.surname, p.father_name, p.blood_group, p.phone, p.gender, p.age, p.demographics, p.emergency_contact_name, p.emergency_contact_phone,
@@ -21,23 +30,44 @@ if ($method === 'GET') {
             FROM appointments a
             JOIN patients p ON a.patient_id = p.id
             LEFT JOIN doctors d ON a.doctor_id = d.id
-            WHERE a.stage BETWEEN 1 AND 4 
-              AND a.status != 'Pre-Booked'
-              AND a.status NOT IN ('Cancelled', 'Discharged (Normal Medicine)', 'Discharged from Bed')
-              AND (a.date <= CURDATE() OR a.stage >= 1)
-              AND (a.hospital_id = ? OR a.hospital_id IS NULL)
+            WHERE (a.hospital_id = ? OR a.hospital_id IS NULL)
+              AND a.date = ?
+              AND a.status != 'Cancelled'
             ORDER BY 
               CASE WHEN a.token_number IS NOT NULL AND a.token_number > 0 THEN a.token_number ELSE 999999 END ASC,
               a.id ASC
         ";
         $stmt = $conn->prepare($query);
-        $stmt->bind_param("i", $hospital_id);
+        $stmt->bind_param("is", $hospital_id, $selected_date);
+
         $stmt->execute();
         $res = $stmt->get_result();
         
         $patients = [];
+        $active_cnt = 0;
+        $waiting_cnt = 0;
+        $consult_cnt = 0;
+        $completed_cnt = 0;
+        $prebooked_cnt = 0;
+
         while ($row = $res->fetch_assoc()) {
             $assignedToken = (!empty($row['token_number']) && (int)$row['token_number'] > 0) ? (int)$row['token_number'] : null;
+            $st = (int)($row['stage'] ?? 0);
+            $statusStr = $row['status'] ?? '';
+
+            if ($st >= 1 && $st <= 4 && !str_contains($statusStr, 'Discharged')) {
+                $active_cnt++;
+                if ($st === 4) {
+                    $consult_cnt++;
+                } else {
+                    $waiting_cnt++;
+                }
+            } else if ($st === 5 || str_contains($statusStr, 'Discharged') || $statusStr === 'Completed') {
+                $completed_cnt++;
+            } else if ($st === 0 || $statusStr === 'Pre-Booked' || $statusStr === 'Online-Booked') {
+                $prebooked_cnt++;
+            }
+
             $patients[] = [
                 'token_no' => $assignedToken,
                 'token_display' => $assignedToken ? ('TOKEN #' . str_pad($assignedToken, 2, '0', STR_PAD_LEFT)) : 'No Token',
@@ -62,13 +92,26 @@ if ($method === 'GET') {
                 'slot' => $row['slot'],
                 'symptoms' => $row['symptoms'],
                 'status' => $row['status'],
-                'stage' => (int)$row['stage']
+                'stage' => (int)$row['stage'],
+                'booking_type' => $row['booking_type'] ?? 'walk-in',
+                'booking_ref' => $row['booking_ref'] ?? ''
             ];
         }
         
         jsonResponse([
             'status' => 'success', 
             'lineRunning' => (bool)$line_running, 
+            'selected_date' => $selected_date,
+            'is_today' => $is_today,
+            'date_display' => date('D, d M Y', strtotime($selected_date)),
+            'stats' => [
+                'total' => count($patients),
+                'active' => $active_cnt,
+                'waiting' => $waiting_cnt,
+                'consultation' => $consult_cnt,
+                'completed' => $completed_cnt,
+                'prebooked' => $prebooked_cnt
+            ],
             'queue' => $patients
         ]);
     }

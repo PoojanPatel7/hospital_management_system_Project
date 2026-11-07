@@ -103,7 +103,7 @@ include 'includes/header.php';
   <!-- ================= KPI STATS CARDS ================= -->
   <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
     <!-- Active Database -->
-    <div class="apple-card p-4 relative overflow-hidden group">
+    <div class="apple-card bg-white border border-slate-200/80 rounded-2xl shadow-xs p-4 relative overflow-hidden group">
       <div class="flex items-center justify-between">
         <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Database</span>
         <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xs">
@@ -236,7 +236,7 @@ include 'includes/header.php';
   </div>
 
   <!-- ================= BACKUP ARCHIVES TABLE ================= -->
-  <div class="apple-card overflow-hidden shadow-xs">
+  <div class="apple-card bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
     <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/60">
       <div>
         <h3 class="font-extrabold text-slate-900 text-base flex items-center gap-2">
@@ -287,7 +287,7 @@ include 'includes/header.php';
 
 <!-- ================= STEP 1 MODAL: CONFIRM BACKUP GENERATION ================= -->
 <div id="modal-confirm-backup" class="hidden fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
-  <div class="apple-card max-w-lg w-full p-6 sm:p-7 relative my-6 shadow-2xl border border-slate-200">
+  <div class="apple-card bg-white rounded-2xl max-w-lg w-full p-6 sm:p-7 relative my-6 shadow-2xl border border-slate-200">
     <button onclick="closeConfirmBackupModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 transition w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center">
       <i class="fa-solid fa-xmark text-sm"></i>
     </button>
@@ -349,7 +349,7 @@ include 'includes/header.php';
   <!-- Canvas for Confetti Particle Explosion -->
   <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-[140] w-full h-full"></canvas>
 
-  <div class="apple-card max-w-md w-full p-6 sm:p-8 relative my-6 shadow-2xl border border-slate-200 text-center z-[150] overflow-hidden">
+  <div class="apple-card bg-white rounded-2xl max-w-md w-full p-6 sm:p-8 relative my-6 shadow-2xl border border-slate-200 text-center z-[150] overflow-hidden">
 
     <!-- Close button (shown in success state) -->
     <button id="btn-close-success-modal" onclick="closeProgressSuccessModal()" class="hidden absolute top-4 right-4 text-slate-400 hover:text-slate-600 transition w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center">
@@ -451,7 +451,7 @@ include 'includes/header.php';
 
 <!-- ================= MODAL: PC BACKUP FOLDER INFO & PATH ================= -->
 <div id="modal-folder-path" class="hidden fixed inset-0 z-[125] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-  <div class="apple-card max-w-lg w-full p-6 sm:p-7 relative my-6 shadow-2xl border border-slate-200">
+  <div class="apple-card bg-white rounded-2xl max-w-lg w-full p-6 sm:p-7 relative my-6 shadow-2xl border border-slate-200">
     <button onclick="closeFolderModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 transition w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center">
       <i class="fa-solid fa-xmark text-sm"></i>
     </button>

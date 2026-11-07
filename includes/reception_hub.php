@@ -188,7 +188,7 @@ function handleReceptionSearch(query) {
                 let html = '<div class="divide-y divide-slate-100">';
                 data.patients.forEach(p => {
                     const fullName = p.full_name || `${p.name || ''} ${p.surname || ''}`.trim() || 'Patient';
-                    const targetUrl = `patient_profile_qr.php?patient_id=${encodeURIComponent(p.id)}`;
+                    const targetUrl = `patient_profile.php?id=${encodeURIComponent(p.id)}`;
                     html += `
                         <a href="${targetUrl}" class="flex items-center justify-between p-3.5 hover:bg-indigo-50/70 transition group">
                             <div class="flex items-center gap-3 min-w-0">
@@ -241,7 +241,7 @@ function executeReceptionSearch() {
 
     // If query matches exact MRN format, jump straight there
     if (/^(CP-\d{4}-\d+|PAT-\d+)$/i.test(q)) {
-        window.location.href = `patient_profile_qr.php?patient_id=${encodeURIComponent(q.toUpperCase())}`;
+        window.location.href = `patient_profile.php?id=${encodeURIComponent(q.toUpperCase())}`;
         return;
     }
     handleReceptionSearch(q);
@@ -309,7 +309,7 @@ async function loadReceptionQueueList() {
                 const docName = p.doctor_name || 'Consultant Doctor';
                 const statusName = p.status || 'Checked-In';
                 const mrn = p.patient_id || '';
-                const targetUrl = `patient_profile_qr.php?patient_id=${encodeURIComponent(mrn)}`;
+                const targetUrl = `patient_profile.php?id=${encodeURIComponent(mrn)}`;
 
                 let stageBadge = '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-200">Waiting</span>';
                 if (p.stage == 2) stageBadge = '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-blue-100 text-blue-800 border border-blue-200">In Consultation</span>';

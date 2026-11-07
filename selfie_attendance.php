@@ -5,14 +5,27 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once 'db.php';
 require_once 'auth.php';
 
-// Ensure the logged-in user is a staff member
-if (empty($_SESSION['staff_id'])) {
-    header("Location: dashboard.php");
-    exit;
-}
+$hospital_id = (int)($_SESSION['hospital_id'] ?? 1);
 
-$hospital_id = $_SESSION['hospital_id'];
-$staff_id = $_SESSION['staff_id'];
+// Ensure the logged-in user is a staff member, or allow Admin preview mode
+if (empty($_SESSION['staff_id'])) {
+    if (isAdmin()) {
+        $adminStaffQuery = $conn->query("SELECT id FROM staff WHERE (hospital_id = $hospital_id OR hospital_id IS NULL) AND status = 'Active' ORDER BY id ASC LIMIT 1");
+        if ($adminStaffQuery && $asRow = $adminStaffQuery->fetch_assoc()) {
+            $staff_id = (int)$asRow['id'];
+        } else {
+            include 'includes/header.php';
+            echo '<div class="max-w-md mx-auto p-8 text-center text-slate-600 font-bold">No active staff members found. Please register staff in Staff Directory.</div>';
+            include 'includes/footer.php';
+            exit;
+        }
+    } else {
+        header("Location: dashboard.php");
+        exit;
+    }
+} else {
+    $staff_id = (int)$_SESSION['staff_id'];
+}
 
 // Get Staff Info
 $stmt = $conn->prepare("SELECT first_name, last_name, staff_code, role, shift, avatar FROM staff WHERE id = ? AND hospital_id = ?");

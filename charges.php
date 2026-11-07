@@ -15,7 +15,7 @@ include 'includes/header.php';
         </button>
     </div>
 
-    <div class="apple-card overflow-hidden">
+    <div class="apple-card bg-white border border-slate-200/90 rounded-2xl shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-sm text-left">
                 <thead class="text-xs text-slate-500 uppercase bg-slate-50/50 border-b border-slate-200">

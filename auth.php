@@ -18,6 +18,7 @@ $allowedPages = [
     'patient_book.php', 
     'patient_booking.php', 
     'patient_profile_qr.php',
+    'patient_profile.php',
     'patient_file_view.php'
 ];
 
@@ -47,6 +48,18 @@ if ($isAdminUser) {
     }
     $_SESSION['user_full_name'] = $_SESSION['username'] ?? 'Gopalbhai';
     $_SESSION['role_title'] = 'Hospital Owner & Super Administrator';
+} elseif ($isStaffUser && isset($_SESSION['staff_id'])) {
+    if (empty($_SESSION['staff_name']) || empty($_SESSION['staff_role'])) {
+        $sId = (int)$_SESSION['staff_id'];
+        $sRes = $conn->query("SELECT first_name, last_name, role, department FROM staff WHERE id = $sId");
+        if ($sRes && $sRow = $sRes->fetch_assoc()) {
+            $_SESSION['staff_name'] = trim(($sRow['first_name'] ?? '') . ' ' . ($sRow['last_name'] ?? ''));
+            $_SESSION['staff_role'] = $sRow['role'] ?? 'Staff Member';
+            $_SESSION['staff_department'] = $sRow['department'] ?? 'General';
+        }
+    }
+    $_SESSION['user_full_name'] = $_SESSION['staff_name'] ?? 'Staff Member';
+    $_SESSION['role_title'] = $_SESSION['staff_role'] ?? 'Staff Member';
 }
 
 if (!function_exists('isAdmin')) {
@@ -117,9 +130,7 @@ if ($isStaffUser && !in_array($currentPage, $allowedPages)) {
         'restore.php',
         'ai_training_dashboard.php',
         'ai_logs.php',
-        'charges.php',
-        'doctor_slots.php',
-        'doctors.php'
+        'charges.php'
     ];
 
     if (in_array($currentPage, $ownerOnlyPages)) {
@@ -144,8 +155,17 @@ if ($isStaffUser && !in_array($currentPage, $allowedPages)) {
     }
 
     // C. Live Queue / Pipeline
-    if ($currentPage === 'queue.php' && !hasPermission($conn, 'can_assign_tokens') && !hasPermission($conn, 'can_manage_appointments')) {
+    $staffRoleLower = strtolower($_SESSION['staff_role'] ?? '');
+    $isClinicalStaff = (strpos($staffRoleLower, 'doctor') !== false || strpos($staffRoleLower, 'nurse') !== false || strpos($staffRoleLower, 'physician') !== false || strpos($staffRoleLower, 'consultant') !== false || strpos($staffRoleLower, 'pharm') !== false);
+    if ($currentPage === 'queue.php' && !hasPermission($conn, 'can_assign_tokens') && !hasPermission($conn, 'can_manage_appointments') && !hasPermission($conn, 'can_view_patients') && !hasPermission($conn, 'can_consult_online') && !$isClinicalStaff) {
         $_SESSION['flash_error'] = "Access Restricted: Live pipeline triage is restricted on your account.";
+        header("Location: dashboard.php");
+        exit;
+    }
+
+    // Doctor Slots Timings
+    if ($currentPage === 'doctor_slots.php' && !$isClinicalStaff && !hasPermission($conn, 'can_manage_appointments')) {
+        $_SESSION['flash_error'] = "Access Restricted: You do not have permission to view doctor schedules.";
         header("Location: dashboard.php");
         exit;
     }
