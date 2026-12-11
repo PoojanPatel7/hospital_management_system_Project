@@ -1347,7 +1347,7 @@ curl http://localhost:11434/api/tags
 
 <p align="center">
   <img src="hms_workflow_poster_vertical.jpg" alt="HMS 24-Hour Operational Workflow" width="80%"/>
-</p>
+</p> 
 
 <p align="center">
   <strong>🏥 Hospital Management System v3.0 Enterprise — Designed to Save Lives, Not Just Data.</strong>
