@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Connection Offline | Bhooma Medicare Hospital &amp; I.C.U.</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="images/icons/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="images/icons/favicon-16x16.png">
+  <link rel="shortcut icon" href="favicon.ico">
+  <style>
+    :root {
+      --cp-bg: #F6F2EB;
+      --cp-surface: #FFFFFF;
+      --cp-surface-subtle: #FAF7F2;
+      --cp-border: #E2D9CC;
+      --cp-border-strong: #CBBFA9;
+      --cp-ink: #182026;
+      --cp-ink-muted: #4B5563;
+      --cp-ink-subtle: #5C6470;
+      --cp-primary: #A8432A;
+      --cp-primary-hover: #8F3721;
+      --cp-primary-soft: #FCEEE9;
+      --cp-primary-border: #F2C9BE;
+      --cp-pine: #0F6B58;
+      --cp-pine-soft: #E7F5F1;
+      --cp-pine-border: #A7DFD2;
+      --cp-amber: #B45309;
+      --cp-amber-ink: #78350F;
+      --cp-amber-soft: #FEF3C7;
+      --cp-amber-border: #FCD34D;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--cp-bg);
+      background-image:
+        linear-gradient(to right, rgba(203, 191, 169, 0.24) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(203, 191, 169, 0.24) 1px, transparent 1px);
+      background-size: 36px 36px;
+      color: var(--cp-ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--cp-primary);
+      outline-offset: 2px;
+    }
+
+    .cp-offline-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--cp-surface);
+      border: 1px solid var(--cp-border);
+      border-radius: 20px;
+      box-shadow: 0 14px 32px -10px rgba(24, 32, 38, 0.12), 0 4px 12px -4px rgba(24, 32, 38, 0.05);
+      overflow: hidden;
+    }
+
+    .cp-offline-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 20px;
+      background: var(--cp-amber-soft);
+      border-bottom: 1px solid var(--cp-amber-border);
+      color: var(--cp-amber-ink);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .cp-offline-strip-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cp-status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      background: var(--cp-amber);
+      flex-shrink: 0;
+    }
+
+    .cp-offline-body {
+      padding: 28px 24px 24px;
+      text-align: center;
+    }
+
+    .cp-logo-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .cp-logo-wrap img {
+      height: 44px;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .cp-logo-fallback {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 15px;
+      color: var(--cp-ink);
+    }
+
+    .cp-icon-badge {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 18px;
+      border-radius: 16px;
+      background: var(--cp-primary-soft);
+      border: 1px solid var(--cp-primary-border);
+      color: var(--cp-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--cp-ink);
+    }
+
+    .cp-desc {
+      margin: 10px 0 0;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--cp-ink-muted);
+      font-weight: 500;
+    }
+
+    .cp-actions {
+      margin-top: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cp-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+    }
+
+    .cp-btn:active {
+      transform: scale(0.985);
+    }
+
+    .cp-btn-primary {
+      background: var(--cp-primary);
+      color: #FFFFFF;
+    }
+
+    .cp-btn-primary:hover {
+      background: var(--cp-primary-hover);
+    }
+
+    .cp-btn-helpline {
+      background: var(--cp-pine-soft);
+      border-color: var(--cp-pine-border);
+      color: var(--cp-pine);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.35;
+      text-align: center;
+    }
+
+    .cp-btn-helpline:hover {
+      background: #D6EFE8;
+    }
+
+    .whitespace-nowrap {
+      white-space: nowrap;
+    }
+
+    .cp-num {
+      font-variant-numeric: tabular-nums;
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .cp-offline-footer {
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid var(--cp-border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--cp-ink-subtle);
+      font-weight: 600;
+    }
+
+    .cp-emergency-link {
+      color: var(--cp-primary);
+      font-weight: 700;
+      text-decoration: none;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .cp-emergency-link:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <main class="cp-offline-card" role="main">
+    <div class="cp-offline-strip" role="status" aria-live="polite" id="offline-status-banner">
+      <span class="cp-offline-strip-left">
+        <span class="cp-status-dot" id="offline-status-dot"></span>
+        <span id="offline-status-label">Hospital LAN / Wi-Fi Offline</span>
+      </span>
+      <span class="cp-num">CarePulse OS</span>
+    </div>
+
+    <div class="cp-offline-body">
+      <div class="cp-logo-wrap">
+        <img src="images/Logo.png" alt="Bhooma Medicare Hospital & I.C.U." onerror="this.style.display='none'; document.getElementById('logo-fallback').style.display='inline-flex';">
+        <div id="logo-fallback" class="cp-logo-fallback">
+          <span>Bhooma Medicare Hospital &amp; I.C.U.</span>
+        </div>
+      </div>
+
+      <div class="cp-icon-badge" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="2" y1="2" x2="22" y2="22"></line>
+          <path d="M8.5 16.5a5 5 0 0 1 7 0"></path>
+          <path d="M2 8.82a15 15 0 0 1 4.17-2.65"></path>
+          <path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76"></path>
+          <path d="M16.85 11.25a10 10 0 0 1 2.22 1.68"></path>
+          <path d="M5 13a10 10 0 0 1 5.24-2.76"></path>
+          <circle cx="12" cy="20" r="1"></circle>
+        </svg>
+      </div>
+
+      <h1>Connection Offline</h1>
+      <p class="cp-desc">
+        Unable to reach the Bhooma Medicare Hospital server. Verify your clinic Wi-Fi or local network link, or call the reception helpline directly for urgent assistance.
+      </p>
+
+      <div class="cp-actions">
+        <button type="button" onclick="retryConnection()" id="btn-retry" class="cp-btn cp-btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+            <polyline points="21 3 21 9 15 9"></polyline>
+          </svg>
+          <span>Retry Connection</span>
+        </button>
+
+        <a href="tel:+919820112345" class="cp-btn cp-btn-helpline">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+          </svg>
+          <span>Call Hospital Helpline: <span class="whitespace-nowrap cp-num">+91 98201 12345</span></span>
+        </a>
+      </div>
+
+      <div class="cp-offline-footer">
+        <span>Bhooma Medicare Hospital &amp; I.C.U.</span>
+        <a href="tel:108" class="cp-emergency-link cp-num">Emergency Ambulance: 108</a>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    function retryConnection() {
+      var label = document.getElementById('offline-status-label');
+      if (label) label.textContent = 'Checking hospital server connection...';
+      window.location.reload();
+    }
+
+    window.addEventListener('online', function () {
+      var banner = document.getElementById('offline-status-banner');
+      var dot = document.getElementById('offline-status-dot');
+      var label = document.getElementById('offline-status-label');
+      if (banner) {
+        banner.style.background = '#E7F5F1';
+        banner.style.borderBottomColor = '#A7DFD2';
+        banner.style.color = '#0F6B58';
+      }
+      if (dot) dot.style.background = '#0F6B58';
+      if (label) label.textContent = 'Connection restored. Reloading...';
+      setTimeout(function () { window.location.reload(); }, 600);
+    });
+  </script>
+</body>
+</html>

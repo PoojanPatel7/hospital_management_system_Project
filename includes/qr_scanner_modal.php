@@ -1,105 +1,104 @@
-<!-- ================= QR SCANNER MODAL (LIVE CAMERA HUD + NATIVE PHONE CAPTURE + MANUAL) ================= -->
+<!-- ================= QR SCANNER MODAL (LIVE CAMERA HUD + MANUAL LOOKUP) ================= -->
 <style>
-@keyframes scanLaserSweep {
-  0% { top: 10%; opacity: 0.7; }
-  50% { top: 88%; opacity: 1; }
-  100% { top: 10%; opacity: 0.7; }
+@keyframes cpScanLaserSweep {
+  0% { transform: translateY(0); opacity: 0.75; }
+  50% { transform: translateY(210px); opacity: 1; }
+  100% { transform: translateY(0); opacity: 0.75; }
 }
 .scanner-laser-anim {
-  animation: scanLaserSweep 2.2s ease-in-out infinite;
+  animation: cpScanLaserSweep 2.2s ease-in-out infinite;
 }
-.scanner-glow {
-  box-shadow: 0 0 15px rgba(56, 189, 248, 0.6);
+@media (prefers-reduced-motion: reduce) {
+  .scanner-laser-anim { animation: none; }
 }
 </style>
 
-<div id="qr-scanner-modal" class="hidden fixed inset-0 z-[160] flex items-center justify-center p-3 sm:p-4 bg-slate-900/80 backdrop-blur-sm transition-opacity overflow-y-auto">
-  <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 relative my-6 shadow-2xl border border-slate-200">
-    
+<div id="qr-scanner-modal" class="hidden fixed inset-0 z-[160] flex items-center justify-center p-3 sm:p-4 bg-[#182026]/80 transition-opacity overflow-y-auto" role="dialog" aria-modal="true" aria-label="Patient QR Scanner">
+  <div class="cp-card max-w-md w-full p-5 sm:p-6 relative my-6 bg-white">
+
     <!-- Modal Header -->
-    <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
+    <div class="flex items-center justify-between pb-3 mb-3 border-b border-[#E2D9CC]">
       <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-sm font-black shadow-sm">
+        <div class="w-9 h-9 rounded-xl bg-[#A8432A] text-white flex items-center justify-center text-sm font-extrabold">
           <i class="fa-solid fa-qrcode"></i>
         </div>
         <div>
-          <h3 class="text-sm font-black text-slate-900 leading-tight">Patient QR Scanner</h3>
-          <p class="text-[11px] text-slate-500 font-medium">Scan Lifetime QR Card or search by MRN</p>
+          <h3 class="text-sm font-extrabold text-[#182026] leading-tight">Patient QR Scanner</h3>
+          <p class="text-[11px] text-[#5C6470] font-medium">Scan Lifetime QR Card or search by MRN</p>
         </div>
       </div>
-      <button type="button" onclick="closeQRScannerModal()" class="text-slate-400 hover:text-slate-600 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center transition cursor-pointer" title="Close Scanner">
+      <button type="button" onclick="closeQRScannerModal()" class="text-[#5C6470] hover:text-[#182026] w-9 h-9 rounded-xl bg-[#FAF7F2] hover:bg-[#F2ECE1] border border-[#E2D9CC] flex items-center justify-center transition cursor-pointer" aria-label="Close Scanner" title="Close Scanner">
         <i class="fa-solid fa-xmark text-sm"></i>
       </button>
     </div>
 
-    <!-- Scanner Viewfinder Box with Laser HUD Animation -->
+    <!-- Scanner Viewfinder -->
     <div class="space-y-3">
-      <div id="scanner-viewport-box" class="relative bg-slate-950 rounded-2xl overflow-hidden border-2 border-indigo-500/40 shadow-inner flex flex-col items-center justify-center min-h-[250px] sm:min-h-[270px]">
-        <!-- Html5Qrcode Camera Target -->
+      <div id="scanner-viewport-box" class="relative bg-[#11171B] rounded-2xl overflow-hidden border-2 border-[#A8432A]/45 flex flex-col items-center justify-center min-h-[250px] sm:min-h-[270px]">
         <div id="qr-reader" class="w-full" style="width: 100%;"></div>
 
-        <!-- Laser Line Animation (Active during live scan) -->
-        <div id="scanner-laser" class="pointer-events-none absolute inset-x-6 h-0.5 bg-gradient-to-r from-transparent via-cyan-400 to-transparent scanner-glow scanner-laser-anim z-10"></div>
-        
-        <!-- Reticle Corner HUD Brackets -->
-        <div class="pointer-events-none absolute top-3 left-3 w-6 h-6 border-t-2 border-l-2 border-cyan-400 rounded-tl-lg z-10"></div>
-        <div class="pointer-events-none absolute top-3 right-3 w-6 h-6 border-t-2 border-r-2 border-cyan-400 rounded-tr-lg z-10"></div>
-        <div class="pointer-events-none absolute bottom-3 left-3 w-6 h-6 border-b-2 border-l-2 border-cyan-400 rounded-bl-lg z-10"></div>
-        <div class="pointer-events-none absolute bottom-3 right-3 w-6 h-6 border-b-2 border-r-2 border-cyan-400 rounded-br-lg z-10"></div>
+        <!-- Laser Line Animation (GPU translateY only) -->
+        <div id="scanner-laser" class="pointer-events-none absolute top-5 inset-x-6 h-0.5 bg-gradient-to-r from-transparent via-[#F2C9BE] to-transparent scanner-laser-anim z-10"></div>
 
-        <!-- Success Animation Overlay (Triggers on detection) -->
-        <div id="scanner-success-overlay" class="hidden absolute inset-0 bg-emerald-950/95 backdrop-blur-xs flex flex-col items-center justify-center text-center p-6 space-y-2 z-30 transition-all">
-          <div class="w-16 h-16 rounded-full bg-emerald-500/20 border-2 border-emerald-400 text-emerald-400 flex items-center justify-center text-3xl animate-bounce shadow-[0_0_20px_#10b981]">
+        <!-- Reticle Corner Brackets -->
+        <div class="pointer-events-none absolute top-3 left-3 w-6 h-6 border-t-2 border-l-2 border-[#A8432A] rounded-tl-lg z-10"></div>
+        <div class="pointer-events-none absolute top-3 right-3 w-6 h-6 border-t-2 border-r-2 border-[#A8432A] rounded-tr-lg z-10"></div>
+        <div class="pointer-events-none absolute bottom-3 left-3 w-6 h-6 border-b-2 border-l-2 border-[#A8432A] rounded-bl-lg z-10"></div>
+        <div class="pointer-events-none absolute bottom-3 right-3 w-6 h-6 border-b-2 border-r-2 border-[#A8432A] rounded-br-lg z-10"></div>
+
+        <!-- Success Overlay -->
+        <div id="scanner-success-overlay" class="hidden absolute inset-0 bg-[#0B5647]/95 flex flex-col items-center justify-center text-center p-6 space-y-2 z-30 transition-opacity">
+          <div class="w-16 h-16 rounded-full bg-white/15 border-2 border-[#A7DFD2] text-[#A7DFD2] flex items-center justify-center text-3xl">
             <i class="fa-solid fa-check"></i>
           </div>
-          <h4 class="text-white font-black text-base mt-2">QR Code Verified!</h4>
-          <p id="scanner-success-subtitle" class="text-xs text-emerald-200 font-medium">Opening Patient Dossier...</p>
+          <h4 class="text-white font-extrabold text-base mt-2">QR Code Verified</h4>
+          <p id="scanner-success-subtitle" class="text-xs text-[#E7F5F1] font-medium">Opening Patient Dossier...</p>
         </div>
 
         <!-- Live Status Message Overlay -->
-        <div id="qr-scanner-status" class="absolute bottom-2 left-2 right-2 text-center text-[11px] font-bold text-white bg-black/70 backdrop-blur-xs py-1.5 px-3 rounded-xl border border-white/10 truncate z-20">
-          <i class="fa-solid fa-camera mr-1 text-cyan-300"></i> Initializing camera...
+        <div id="qr-scanner-status" class="absolute bottom-2 left-2 right-2 text-center text-[11px] font-bold text-white bg-[#182026]/85 py-1.5 px-3 rounded-xl border border-white/15 truncate z-20">
+          <i class="fa-solid fa-camera mr-1 text-[#F2C9BE]"></i> Initializing camera...
         </div>
       </div>
 
-      <!-- Live Controls (Switch Camera / Restart Stream) -->
+      <!-- Camera Controls -->
       <div id="live-camera-controls" class="flex items-center justify-between gap-2 pt-0.5">
-        <button type="button" id="btn-toggle-camera-facing" onclick="toggleCameraFacing()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 shadow-2xs cursor-pointer">
-          <i class="fa-solid fa-camera-rotate text-[11px] text-indigo-600"></i> Switch Camera
+        <button type="button" id="btn-toggle-camera-facing" onclick="toggleCameraFacing()" class="cp-btn cp-btn-secondary !min-h-[36px] !py-1.5 !px-3 !text-xs">
+          <i class="fa-solid fa-camera-rotate text-[11px] text-[#A8432A]"></i>
+          <span>Switch Camera</span>
         </button>
-        <button type="button" id="btn-restart-camera" onclick="startCameraScanner()" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 border border-indigo-200 shadow-2xs cursor-pointer">
-          <i class="fa-solid fa-arrows-rotate text-[11px]"></i> Restart Video
+        <button type="button" id="btn-restart-camera" onclick="startCameraScanner()" class="cp-btn cp-btn-secondary !min-h-[36px] !py-1.5 !px-3 !text-xs text-[#A8432A] !border-[#F2C9BE] !bg-[#FCEEE9]">
+          <i class="fa-solid fa-arrows-rotate text-[11px]"></i>
+          <span>Restart Video</span>
         </button>
       </div>
 
-
-
-      <!-- Or Separator -->
+      <!-- Separator -->
       <div class="relative flex py-1.5 items-center">
-        <div class="flex-grow border-t border-slate-200"></div>
-        <span class="flex-shrink mx-3 text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">OR MANUAL LOOKUP</span>
-        <div class="flex-grow border-t border-slate-200"></div>
+        <div class="flex-grow border-t border-[#E2D9CC]"></div>
+        <span class="flex-shrink mx-3 text-[10px] font-extrabold text-[#5C6470] uppercase tracking-widest">Or Manual Lookup</span>
+        <div class="flex-grow border-t border-[#E2D9CC]"></div>
       </div>
 
-      <!-- Manual MRN / Token Form & USB Scanner Gun input -->
+      <!-- Manual MRN / Token Form -->
       <form onsubmit="handleManualQRLookup(event)" class="space-y-2">
         <div class="flex gap-2">
           <div class="relative flex-1">
-            <i class="fa-solid fa-barcode absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-            <input 
-              type="text" 
-              id="manual-qr-input" 
-              placeholder="Scan or enter MRN (e.g. CP-2026-005)" 
-              class="w-full pl-8 pr-3 py-2 text-xs font-semibold border border-slate-300 rounded-xl bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500/50 outline-none uppercase transition"
+            <i class="fa-solid fa-barcode absolute left-3 top-1/2 -translate-y-1/2 text-[#5C6470] text-xs pointer-events-none"></i>
+            <input
+              type="text"
+              id="manual-qr-input"
+              placeholder="Scan or enter MRN (e.g. CP-2026-005)"
+              class="cp-input !min-h-[40px] !pl-8 !py-2 !text-xs uppercase cp-mono"
               autocomplete="off"
             >
           </div>
-          <button type="submit" class="bg-slate-900 hover:bg-black text-white font-bold px-4 py-2 rounded-xl text-xs transition shadow-sm flex items-center gap-1.5 shrink-0 cursor-pointer">
+          <button type="submit" class="cp-btn cp-btn-ink !min-h-[40px] !px-4 !text-xs shrink-0">
             <i class="fa-solid fa-arrow-right"></i>
             <span>Open</span>
           </button>
         </div>
-        <p class="text-[10px] text-slate-400 font-medium">Supports USB barcode scanners, typed MRNs, and QR tokens.</p>
+        <p class="text-[11px] text-[#5C6470] font-medium">Supports USB barcode scanners, typed MRNs, and QR tokens.</p>
       </form>
     </div>
 

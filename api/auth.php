@@ -155,6 +155,89 @@ if ($action === 'login') {
     }
 }
 
+if ($action === 'check_access_status' || $action === 'ping') {
+    if (!isset($_SESSION['hospital_id']) && !isset($_SESSION['staff_id'])) {
+        jsonResponse([
+            'status' => 'unauthenticated',
+            'authenticated' => false
+        ]);
+    }
+
+    $isAdmin = (isset($_SESSION['user_type']) && $_SESSION['user_type'] === 'admin') 
+        || (!empty($_SESSION['is_admin']) && $_SESSION['is_admin'])
+        || (!isset($_SESSION['staff_id']) && isset($_SESSION['hospital_id']))
+        || (isset($_SESSION['staff_role']) && (strtolower($_SESSION['staff_role']) === 'system administrator' || strpos(strtolower($_SESSION['staff_role']), 'admin') !== false));
+
+    if ($isAdmin) {
+        jsonResponse([
+            'status' => 'success',
+            'authenticated' => true,
+            'is_admin' => true,
+            'role' => 'Hospital Owner & Super Administrator',
+            'account_status' => 'Active',
+            'user' => $_SESSION['username'] ?? 'Gopalbhai',
+            'permissions' => [
+                'can_upload' => 1, 'can_view_files' => 1, 'can_edit_files' => 1, 'can_delete_files' => 1,
+                'can_view_patients' => 1, 'can_edit_patients' => 1, 'can_manage_appointments' => 1,
+                'can_assign_tokens' => 1, 'can_generate_qr' => 1, 'can_download_pdf' => 1, 'can_consult_online' => 1
+            ],
+            'timestamp' => time()
+        ]);
+    }
+
+    $staffId = (int)($_SESSION['staff_id'] ?? 0);
+    if (!$staffId) {
+        jsonResponse(['status' => 'unauthenticated', 'authenticated' => false]);
+    }
+
+    // Live query to fetch latest staff status, role, and department from database
+    $stmt = $conn->prepare("SELECT status, account_status, first_name, last_name, role, department FROM staff WHERE id = ?");
+    $stmt->bind_param("i", $staffId);
+    $stmt->execute();
+    $staff = $stmt->get_result()->fetch_assoc();
+
+    if (!$staff || $staff['status'] === 'Inactive' || in_array(strtolower($staff['account_status'] ?? ''), ['blocked', 'suspended'])) {
+        session_unset();
+        session_destroy();
+        jsonResponse([
+            'status' => 'blocked',
+            'authenticated' => false,
+            'message' => 'Your staff account has been deactivated, suspended, or blocked by the hospital administrator.'
+        ]);
+    }
+
+    // Refresh PHP session variables immediately
+    $_SESSION['staff_name'] = trim(($staff['first_name'] ?? '') . ' ' . ($staff['last_name'] ?? ''));
+    $_SESSION['staff_role'] = $staff['role'] ?? 'Staff Member';
+    $_SESSION['staff_department'] = $staff['department'] ?? 'General';
+    $_SESSION['user_full_name'] = $_SESSION['staff_name'];
+    $_SESSION['role_title'] = $_SESSION['staff_role'];
+
+    // Read normalized key-value permissions
+    $validPermissions = [
+        'can_upload', 'can_view_files', 'can_edit_files', 'can_delete_files',
+        'can_view_patients', 'can_edit_patients', 'can_manage_appointments',
+        'can_assign_tokens', 'can_generate_qr', 'can_download_pdf', 'can_consult_online'
+    ];
+    $perms = [];
+    foreach ($validPermissions as $k) {
+        $perms[$k] = checkStaffPermission($conn, $staffId, $k) ? 1 : 0;
+    }
+
+    jsonResponse([
+        'status' => 'success',
+        'authenticated' => true,
+        'is_admin' => false,
+        'staff_id' => $staffId,
+        'user' => $_SESSION['staff_name'],
+        'role' => $staff['role'] ?? 'Staff Member',
+        'department' => $staff['department'] ?? 'General',
+        'account_status' => $staff['account_status'] ?? 'Active',
+        'permissions' => $perms,
+        'timestamp' => time()
+    ]);
+}
+
 if ($action === 'logout') {
     $_SESSION = [];
     if (ini_get("session.use_cookies")) {

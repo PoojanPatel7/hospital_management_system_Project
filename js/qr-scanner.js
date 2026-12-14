@@ -67,7 +67,7 @@ async function startCameraScanner() {
 
     if (statusEl) {
         statusEl.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin mr-1 text-cyan-300"></i> Initializing camera...';
-        statusEl.className = "absolute bottom-2 left-2 right-2 text-center text-[11px] font-bold text-white bg-black/70 backdrop-blur-xs py-1.5 px-3 rounded-xl border border-white/10 truncate z-20";
+        statusEl.className = "absolute bottom-2 left-2 right-2 text-center text-[11px] font-bold text-white bg-[#182026]/85 py-1.5 px-3 rounded-xl border border-white/15 truncate z-20";
     }
 
     try {

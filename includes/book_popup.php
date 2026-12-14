@@ -1,46 +1,44 @@
-<!-- Book New Patient Modal (Wider for PC) -->
-<div id="modal-book-direct" class="hidden fixed inset-0 z-[150] flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-sm transition-opacity overflow-y-auto">
-    <div class="apple-card max-w-2xl sm:max-w-3xl lg:max-w-5xl xl:max-w-6xl w-full relative my-8 max-h-[92vh] flex flex-col shadow-2xl overflow-hidden bg-white">
-        <button onclick="closeDirectBookModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 z-50 w-8 h-8 flex items-center justify-center bg-slate-100 hover:bg-slate-200 rounded-full transition"><i class="fa-solid fa-xmark text-sm"></i></button>
+<!-- Book New Patient Modal (CarePulse Terracotta & Slate) -->
+<div id="modal-book-direct" class="hidden fixed inset-0 z-[150] flex items-center justify-center p-3 sm:p-5 bg-[#182026]/75 transition-opacity overflow-y-auto" role="dialog" aria-modal="true">
+    <div class="cp-card max-w-2xl sm:max-w-3xl lg:max-w-5xl xl:max-w-6xl w-full relative my-8 max-h-[92vh] flex flex-col shadow-2xl overflow-hidden bg-white">
+        <button type="button" onclick="closeDirectBookModal()" class="absolute top-4 right-4 text-[#5C6470] hover:text-[#182026] z-50 w-9 h-9 flex items-center justify-center bg-[#FAF7F2] hover:bg-[#F2ECE1] border border-[#E2D9CC] rounded-xl transition cursor-pointer" aria-label="Close modal"><i class="fa-solid fa-xmark text-sm"></i></button>
 
         <div class="flex flex-col lg:flex-row h-full overflow-hidden max-h-[92vh]">
             
-            <!-- Left Side (Live Info) -->
-            <div class="w-full lg:w-[60%] bg-slate-50 border-b lg:border-b-0 lg:border-r border-slate-200 p-6 sm:p-8 overflow-y-auto custom-scrollbar flex flex-col relative">
+            <!-- Left Side (Live Schedule Info) -->
+            <div class="w-full lg:w-[60%] bg-[#FAF7F2] border-b lg:border-b-0 lg:border-r border-[#E2D9CC] p-6 sm:p-8 overflow-y-auto custom-scrollbar flex flex-col relative">
                 
-                <!-- Header Card (Image + Doc Name) -->
-                <div class="mb-5 bg-white border border-slate-200 rounded-2xl p-3 shadow-sm flex items-center gap-4">
-                    <div class="w-24 h-24 shrink-0 rounded-xl bg-indigo-50/50 border border-indigo-50 flex items-center justify-center p-2">
-                        <img src="images/Book Appointment.jpg" alt="Book Appointment" class="max-h-full max-w-full object-contain">
+                <div class="mb-5 bg-white border border-[#E2D9CC] rounded-2xl p-3.5 flex items-center gap-4">
+                    <div class="w-20 h-20 shrink-0 rounded-xl bg-[#FCEEE9] border border-[#F2C9BE] flex items-center justify-center p-2">
+                        <img src="images/Book Appointment.jpg" alt="Book Appointment" class="max-h-full max-w-full object-contain rounded-lg">
                     </div>
                     <div>
-                        <p class="text-[10px] font-extrabold uppercase tracking-widest text-indigo-500 mb-1">Live Schedule</p>
-                        <h4 class="font-black text-2xl leading-tight text-slate-900 drop-shadow-sm" id="right-panel-doc-name">Doctor's Schedule</h4>
+                        <p class="text-[10px] font-extrabold uppercase tracking-widest text-[#A8432A] mb-1">Live Schedule</p>
+                        <h4 class="font-extrabold text-xl sm:text-2xl leading-tight text-[#182026]" id="right-panel-doc-name">Doctor's Schedule</h4>
                     </div>
                 </div>
 
                 <!-- Live Pipeline -->
                 <div class="mb-6 flex-1 flex flex-col min-h-0">
                     <div class="flex items-center justify-between mb-3 shrink-0">
-                        <h4 class="text-xs font-black uppercase tracking-wider text-slate-500 flex items-center gap-2">
-                            <i class="fa-solid fa-bars-staggered text-indigo-500"></i> <span id="pipeline-heading-label">Today's Live Pipeline</span>
+                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#5C6470] flex items-center gap-2">
+                            <i class="fa-solid fa-bars-staggered text-[#A8432A]"></i> <span id="pipeline-heading-label">Today's Live Pipeline</span>
                         </h4>
-                        <span id="right-panel-pipeline-count" class="text-[10px] font-bold px-2 py-0.5 bg-indigo-100 text-indigo-700 rounded-full">0</span>
+                        <span id="right-panel-pipeline-count" class="cp-pill text-[10px] bg-[#FCEEE9] text-[#A8432A] border border-[#F2C9BE] cp-num">0</span>
                     </div>
                     
-                    <div class="overflow-x-auto bg-white border border-slate-200 rounded-xl shadow-sm custom-scrollbar flex-1">
-                        <table class="w-full text-left text-xs text-slate-600 min-w-[600px]">
-                            <thead class="bg-slate-50 text-slate-700 uppercase font-bold text-[10px] tracking-wider border-b border-slate-200">
+                    <div class="overflow-x-auto bg-white border border-[#E2D9CC] rounded-xl custom-scrollbar flex-1">
+                        <table class="w-full text-left text-xs text-[#4B5563] min-w-[560px]">
+                            <thead class="bg-[#FAF7F2] text-[#182026] uppercase font-bold text-[10px] tracking-wider border-b border-[#E2D9CC]">
                                 <tr>
                                     <th class="py-3 px-4">Token #</th>
-                                    <th class="py-3 px-4">Stage & Status</th>
+                                    <th class="py-3 px-4">Stage &amp; Status</th>
                                     <th class="py-3 px-4">Patient Details</th>
                                     <th class="py-3 px-4">Priority</th>
                                     <th class="py-3 px-4">Symptoms</th>
                                 </tr>
                             </thead>
-                            <tbody id="right-panel-pipeline" class="divide-y divide-slate-100">
-                                <!-- Table rows injected here via JS -->
+                            <tbody id="right-panel-pipeline" class="divide-y divide-[#F2ECE1]">
                             </tbody>
                         </table>
                     </div>
@@ -48,73 +46,68 @@
 
                 <!-- Available Slots -->
                 <div>
-                    <h4 class="text-xs font-black uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-2">
-                        <i class="fa-regular fa-clock text-indigo-500"></i> <span id="slots-heading-label">Available Slots Today</span>
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#5C6470] mb-3 flex items-center gap-2">
+                        <i class="fa-regular fa-clock text-[#0F6B58]"></i> <span id="slots-heading-label">Available Slots Today</span>
                     </h4>
-                    <div id="right-panel-slots" class="bg-white border border-slate-200 rounded-xl p-4 flex flex-wrap gap-2 shadow-sm">
-                        <!-- Filled by JS -->
+                    <div id="right-panel-slots" class="bg-white border border-[#E2D9CC] rounded-xl p-4 flex flex-wrap gap-2">
                     </div>
                 </div>
             </div>
             
             <!-- Right Side (Form) -->
-            <div class="w-full lg:w-[40%] p-6 sm:p-8 overflow-y-auto custom-scrollbar">
-                <div class="flex items-center gap-3 mb-6 pb-4 border-b border-slate-100">
-                    <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center text-xl sm:text-2xl bg-indigo-50 text-indigo-600 shrink-0 border border-indigo-100">
+            <div class="w-full lg:w-[40%] p-6 sm:p-8 overflow-y-auto custom-scrollbar bg-white">
+                <div class="flex items-center gap-3 mb-6 pb-4 border-b border-[#E2D9CC]">
+                    <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-xl bg-[#FCEEE9] text-[#A8432A] shrink-0 border border-[#F2C9BE]">
                         <i class="fa-solid fa-calendar-check"></i>
                     </div>
                     <div>
-                        <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Book Consultation</h3>
-                        <p id="direct-doc-name" class="text-sm text-indigo-600 font-bold mt-0.5">Dr. Name</p>
+                        <h3 class="text-xl sm:text-2xl font-extrabold text-[#182026] tracking-tight">Book Consultation</h3>
+                        <p id="direct-doc-name" class="text-sm text-[#A8432A] font-bold mt-0.5">Dr. Name</p>
                     </div>
                 </div>
 
-                <form id="form-book-direct" onsubmit="handleDirectBook(event)" class="space-y-5">
+                <form id="form-book-direct" onsubmit="handleDirectBook(event)" class="space-y-4">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5 ml-1">Select Patient *</label>
+                        <label class="block text-xs font-bold text-[#182026] mb-1.5">Select Patient *</label>
                         <input type="hidden" id="direct-patient-id" required>
 
-                        <!-- Search Input with Live Suggestions Dropdown -->
                         <div id="direct-patient-search-box" class="relative">
                             <div class="flex gap-2">
                                 <div class="relative flex-1">
-                                    <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
+                                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5C6470] text-xs pointer-events-none"></i>
                                     <input 
                                         type="text" 
                                         id="direct-patient-search-input" 
                                         oninput="handleDirectPatientSearch(this.value)" 
                                         onfocus="handleDirectPatientSearch(this.value)"
                                         autocomplete="off"
-                                        placeholder="Search by any info (Name, MRN, Phone...)" 
-                                        class="w-full border border-slate-200 rounded-xl pl-10 pr-8 py-3 text-sm font-semibold focus:ring-2 focus:ring-indigo-500/50 outline-none bg-slate-50 focus:bg-white transition shadow-sm">
-                                    <button type="button" id="direct-patient-search-clear" onclick="clearDirectPatientSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs p-1">
+                                        placeholder="Search Name, MRN, or Phone..." 
+                                        class="cp-input !pl-9 !pr-8 !text-sm">
+                                    <button type="button" id="direct-patient-search-clear" onclick="clearDirectPatientSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-[#5C6470] hover:text-[#182026] text-xs p-1 cursor-pointer">
                                         <i class="fa-solid fa-xmark"></i>
                                     </button>
                                 </div>
-                                <button type="button" onclick="openQuickRegisterModal()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-4 py-3 rounded-xl text-sm font-bold transition flex items-center justify-center shrink-0 border border-indigo-200" title="Register new patient"><i class="fa-solid fa-user-plus mr-1.5"></i> New</button>
+                                <button type="button" onclick="openQuickRegisterModal()" class="cp-btn cp-btn-secondary !px-3.5 !text-xs shrink-0" title="Register new patient"><i class="fa-solid fa-user-plus text-[#A8432A]"></i> New</button>
                             </div>
 
-                            <!-- Floating Live Suggestions Dropdown -->
-                            <div id="direct-patient-suggestions" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 max-h-60 overflow-y-auto custom-scrollbar divide-y divide-slate-100">
-                                <!-- Populated dynamically via JS -->
+                            <div id="direct-patient-suggestions" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white border border-[#E2D9CC] rounded-2xl shadow-xl z-50 max-h-60 overflow-y-auto custom-scrollbar divide-y divide-[#F2ECE1]">
                             </div>
                         </div>
 
-                        <!-- Selected Patient Display Card -->
-                        <div id="direct-patient-selected-card" class="hidden bg-indigo-50/80 border border-indigo-200 rounded-2xl p-4 mt-2 flex items-center justify-between shadow-sm">
+                        <div id="direct-patient-selected-card" class="hidden bg-[#E7F5F1] border border-[#A7DFD2] rounded-2xl p-4 mt-2 flex items-center justify-between">
                             <div class="flex items-center gap-3 min-w-0">
-                                <div id="direct-selected-avatar" class="w-11 h-11 rounded-xl bg-indigo-600 text-white font-black flex items-center justify-center text-sm shrink-0 shadow-md">
+                                <div id="direct-selected-avatar" class="w-10 h-10 rounded-xl bg-[#0F6B58] text-white font-extrabold flex items-center justify-center text-sm shrink-0">
                                     --
                                 </div>
                                 <div class="min-w-0">
                                     <div class="flex items-center gap-2">
-                                        <h5 id="direct-selected-name" class="font-extrabold text-slate-900 text-sm truncate">Patient Name</h5>
-                                        <span id="direct-selected-blood" class="text-[10px] font-bold px-2 py-0.5 rounded bg-white text-rose-600 border border-rose-100 shrink-0 shadow-sm">🩸 B+</span>
+                                        <h5 id="direct-selected-name" class="font-extrabold text-[#182026] text-sm truncate">Patient Name</h5>
+                                        <span id="direct-selected-blood" class="text-[10px] font-bold px-2 py-0.5 rounded bg-white text-[#C81E1E] border border-[#FCA5A5] shrink-0">--</span>
                                     </div>
-                                    <p id="direct-selected-details" class="text-xs text-slate-500 mt-0.5 truncate font-medium">MRN: CP-2026-002 • 📞 9876543210</p>
+                                    <p id="direct-selected-details" class="text-xs text-[#0B5647] mt-0.5 truncate cp-mono">MRN</p>
                                 </div>
                             </div>
-                            <button type="button" onclick="resetDirectPatientSelection()" class="text-xs font-bold text-slate-600 hover:text-rose-600 bg-white hover:bg-rose-50 border border-slate-200 px-3 py-2 rounded-xl transition shadow-sm flex items-center gap-1.5 shrink-0 ml-3">
+                            <button type="button" onclick="resetDirectPatientSelection()" class="cp-btn cp-btn-secondary !min-h-[34px] !py-1 !px-3 !text-xs shrink-0 ml-3">
                                 <i class="fa-solid fa-pen text-[10px]"></i> Change
                             </button>
                         </div>
@@ -122,36 +115,35 @@
                     
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1.5 ml-1">Appointment Date *</label>
-                            <div class="relative group">
-                                <input type="date" id="direct-date" onchange="handleDirectDateChange(this.value)" required class="w-full border border-slate-200 rounded-xl pl-10 pr-4 py-3 text-sm font-bold text-slate-700 focus:ring-2 focus:ring-indigo-500/50 outline-none bg-slate-50 focus:bg-white transition shadow-sm group-hover:border-indigo-300">
-                                <i class="fa-regular fa-calendar absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-hover:text-indigo-500 transition pointer-events-none"></i>
+                            <label class="block text-xs font-bold text-[#182026] mb-1.5">Appointment Date *</label>
+                            <div class="relative">
+                                <input type="date" id="direct-date" onchange="handleDirectDateChange(this.value)" required class="cp-input !text-sm font-bold cp-num">
                             </div>
                         </div>
 
                         <div class="relative" id="custom-type-dropdown-container">
-                            <label class="block text-xs font-bold text-slate-700 mb-1.5 ml-1">Consultation Type *</label>
+                            <label class="block text-xs font-bold text-[#182026] mb-1.5">Consultation Type *</label>
                             <input type="hidden" id="direct-type" value="General Consultation" required>
                             
-                            <button type="button" onclick="toggleTypeDropdown(event)" class="w-full relative flex items-center border border-slate-200 rounded-xl pl-11 pr-10 py-3 text-sm font-bold text-slate-700 focus:ring-2 focus:ring-indigo-500/50 outline-none bg-slate-50 hover:bg-white hover:border-indigo-300 transition shadow-sm text-left group">
-                                <div class="absolute left-3.5 top-1/2 -translate-y-1/2 w-6 h-6 bg-indigo-100 rounded-md flex items-center justify-center text-indigo-600 transition group-hover:bg-indigo-600 group-hover:text-white">
+                            <button type="button" onclick="toggleTypeDropdown(event)" class="cp-input !pl-10 !pr-9 flex items-center text-left text-sm font-bold text-[#182026] relative cursor-pointer">
+                                <div class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 bg-[#FCEEE9] rounded flex items-center justify-center text-[#A8432A]">
                                     <i id="direct-type-icon" class="fa-solid fa-stethoscope text-[10px]"></i>
                                 </div>
                                 <span id="direct-type-display" class="truncate w-full block">General Consultation</span>
-                                <i class="fa-solid fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-[10px] transition group-hover:text-indigo-600"></i>
+                                <i class="fa-solid fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-[#5C6470] text-[10px]"></i>
                             </button>
                             
-                            <div id="type-dropdown-menu" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden flex flex-col p-1.5 gap-0.5 min-w-[200px]">
-                                <button type="button" onclick="selectTypeOption('General Consultation', 'fa-stethoscope', 'text-indigo-600', 'bg-indigo-100')" class="text-left w-full px-3 py-2.5 rounded-lg text-sm font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition flex items-center gap-2">
-                                    <div class="w-6 h-6 bg-indigo-100 rounded flex items-center justify-center text-indigo-600 shrink-0"><i class="fa-solid fa-stethoscope text-[10px]"></i></div>
+                            <div id="type-dropdown-menu" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white border border-[#E2D9CC] rounded-xl shadow-xl z-50 overflow-hidden flex flex-col p-1.5 gap-0.5 min-w-[200px]">
+                                <button type="button" onclick="selectTypeOption('General Consultation', 'fa-stethoscope', 'text-[#A8432A]', 'bg-[#FCEEE9]')" class="text-left w-full px-3 py-2 rounded-lg text-sm font-bold text-[#182026] hover:bg-[#FAF7F2] transition flex items-center gap-2 cursor-pointer">
+                                    <div class="w-6 h-6 bg-[#FCEEE9] rounded flex items-center justify-center text-[#A8432A] shrink-0"><i class="fa-solid fa-stethoscope text-[10px]"></i></div>
                                     General Consultation
                                 </button>
-                                <button type="button" onclick="selectTypeOption('Follow-up', 'fa-rotate-left', 'text-blue-600', 'bg-blue-100')" class="text-left w-full px-3 py-2.5 rounded-lg text-sm font-bold text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition flex items-center gap-2">
-                                    <div class="w-6 h-6 bg-blue-100 rounded flex items-center justify-center text-blue-600 shrink-0"><i class="fa-solid fa-rotate-left text-[10px]"></i></div>
+                                <button type="button" onclick="selectTypeOption('Follow-up', 'fa-rotate-left', 'text-[#0F6B58]', 'bg-[#E7F5F1]')" class="text-left w-full px-3 py-2 rounded-lg text-sm font-bold text-[#182026] hover:bg-[#FAF7F2] transition flex items-center gap-2 cursor-pointer">
+                                    <div class="w-6 h-6 bg-[#E7F5F1] rounded flex items-center justify-center text-[#0F6B58] shrink-0"><i class="fa-solid fa-rotate-left text-[10px]"></i></div>
                                     Follow-up
                                 </button>
-                                <button type="button" onclick="selectTypeOption('Emergency Case', 'fa-triangle-exclamation', 'text-rose-600', 'bg-rose-100')" class="text-left w-full px-3 py-2.5 rounded-lg text-sm font-bold text-slate-700 hover:bg-rose-50 hover:text-rose-700 transition flex items-center gap-2">
-                                    <div class="w-6 h-6 bg-rose-100 rounded flex items-center justify-center text-rose-600 shrink-0"><i class="fa-solid fa-triangle-exclamation text-[10px]"></i></div>
+                                <button type="button" onclick="selectTypeOption('Emergency Case', 'fa-triangle-exclamation', 'text-[#C81E1E]', 'bg-[#FEE2E2]')" class="text-left w-full px-3 py-2 rounded-lg text-sm font-bold text-[#C81E1E] hover:bg-[#FEE2E2]/40 transition flex items-center gap-2 cursor-pointer">
+                                    <div class="w-6 h-6 bg-[#FEE2E2] rounded flex items-center justify-center text-[#C81E1E] shrink-0"><i class="fa-solid fa-triangle-exclamation text-[10px]"></i></div>
                                     Emergency Case
                                 </button>
                             </div>
@@ -159,20 +151,19 @@
                     </div>
                     
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5 ml-1">Symptoms / Reason *</label>
-                        <textarea id="direct-symptoms" required rows="4" class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-indigo-500/50 outline-none bg-slate-50 focus:bg-white transition shadow-sm" placeholder="Describe symptoms or reasons in detail..."></textarea>
+                        <label class="block text-xs font-bold text-[#182026] mb-1.5">Symptoms / Reason *</label>
+                        <textarea id="direct-symptoms" required rows="3" class="cp-input !text-sm" placeholder="Describe symptoms or reasons in detail..."></textarea>
                     </div>
 
-                    <!-- Hidden Slot Input & Display -->
                     <input type="hidden" id="direct-slot" required>
-                    <div id="direct-slot-display-container" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex items-center justify-between">
-                        <span class="text-xs font-bold text-emerald-800">Selected Time Slot:</span>
-                        <span id="direct-slot-display" class="font-black text-emerald-700 bg-white px-2 py-1 rounded shadow-sm border border-emerald-100">--:--</span>
+                    <div id="direct-slot-display-container" class="hidden bg-[#E7F5F1] border border-[#A7DFD2] rounded-xl p-3 flex items-center justify-between">
+                        <span class="text-xs font-bold text-[#0F6B58]">Selected Time Slot:</span>
+                        <span id="direct-slot-display" class="font-extrabold text-[#182026] bg-white px-2.5 py-0.5 rounded border border-[#A7DFD2] cp-mono text-xs">--:--</span>
                     </div>
 
                     <div class="pt-2">
-                        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-xl shadow-[0_4px_15px_rgba(79,70,229,0.4)] hover:shadow-[0_6px_20px_rgba(79,70,229,0.5)] hover:-translate-y-0.5 transition-all duration-300 text-sm">
-                            Confirm & Review Booking
+                        <button type="submit" class="cp-btn cp-btn-primary w-full !min-h-[44px] text-sm">
+                            Confirm &amp; Review Booking
                         </button>
                     </div>
                 </form>
@@ -891,53 +882,48 @@
     }
 </script>
 
-<?php include 'includes/footer.php'; ?>
-
-
-
-
 <!-- Quick Register Modal -->
-<div id="modal-quick-register" class="hidden fixed inset-0 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity" style="z-index: 9999;">
-    <div class="bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl relative border border-slate-200">
-        <button onclick="closeQuickRegisterModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 bg-slate-100 hover:bg-slate-200 w-8 h-8 rounded-full flex items-center justify-center transition"><i class="fa-solid fa-xmark"></i></button>
-        <div class="flex items-center gap-3 mb-5 pb-3 border-b border-slate-100">
-            <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-lg shadow-inner font-bold">
+<div id="modal-quick-register" class="hidden fixed inset-0 flex items-center justify-center p-4 bg-[#182026]/75 transition-opacity" style="z-index: 9999;" role="dialog" aria-modal="true">
+    <div class="cp-card bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl relative border border-[#E2D9CC]">
+        <button type="button" onclick="closeQuickRegisterModal()" class="absolute top-4 right-4 text-[#5C6470] hover:text-[#182026] bg-[#FAF7F2] hover:bg-[#F2ECE1] border border-[#E2D9CC] w-9 h-9 rounded-xl flex items-center justify-center transition cursor-pointer" aria-label="Close modal"><i class="fa-solid fa-xmark"></i></button>
+        <div class="flex items-center gap-3 mb-5 pb-3 border-b border-[#E2D9CC]">
+            <div class="w-10 h-10 rounded-xl bg-[#FCEEE9] border border-[#F2C9BE] text-[#A8432A] flex items-center justify-center text-lg font-bold">
                 <i class="fa-solid fa-user-plus"></i>
             </div>
             <div>
-                <h3 class="text-lg font-extrabold text-slate-900 leading-tight">Quick Register</h3>
-                <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">New Patient</p>
+                <h3 class="text-lg font-extrabold text-[#182026] leading-tight">Quick Register</h3>
+                <p class="text-[10px] font-bold text-[#5C6470] uppercase tracking-wider">New Patient</p>
             </div>
         </div>
-        <form id="form-quick-register" onsubmit="handleQuickRegister(event)" class="space-y-4">
+        <form id="form-quick-register" onsubmit="handleQuickRegister(event)" class="space-y-3.5">
             <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1 ml-1">First Name *</label>
-                <input type="text" id="qr-fname" required oninput="resetQRWarning()" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-indigo-500/50 outline-none bg-slate-50 focus:bg-white transition shadow-sm">
+                <label class="block text-xs font-bold text-[#182026] mb-1">First Name *</label>
+                <input type="text" id="qr-fname" required oninput="resetQRWarning()" class="cp-input !min-h-[40px] !text-sm">
             </div>
             <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1 ml-1">Last Name *</label>
-                <input type="text" id="qr-lname" required oninput="resetQRWarning()" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-indigo-500/50 outline-none bg-slate-50 focus:bg-white transition shadow-sm">
+                <label class="block text-xs font-bold text-[#182026] mb-1">Last Name *</label>
+                <input type="text" id="qr-lname" required oninput="resetQRWarning()" class="cp-input !min-h-[40px] !text-sm">
             </div>
             <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1 ml-1">Father's Name (Optional)</label>
-                <input type="text" id="qr-father" oninput="resetQRWarning()" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-indigo-500/50 outline-none bg-slate-50 focus:bg-white transition shadow-sm">
+                <label class="block text-xs font-bold text-[#182026] mb-1">Father's Name (Optional)</label>
+                <input type="text" id="qr-father" oninput="resetQRWarning()" class="cp-input !min-h-[40px] !text-sm">
             </div>
             <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1 ml-1">Phone Number *</label>
-                <input type="tel" id="qr-phone" required oninput="resetQRWarning()" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-indigo-500/50 outline-none bg-slate-50 focus:bg-white transition shadow-sm">
+                <label class="block text-xs font-bold text-[#182026] mb-1">Phone Number *</label>
+                <input type="tel" id="qr-phone" required oninput="resetQRWarning()" class="cp-input !min-h-[40px] !text-sm cp-num">
             </div>
             
-            <div id="qr-duplicate-warning" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs mt-3">
-                <p class="font-bold text-amber-800 mb-2"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Existing patient(s) found. Did you mean one of these?</p>
+            <div id="qr-duplicate-warning" class="hidden bg-[#FEF3C7] border border-[#FCD34D] rounded-xl p-3 text-xs mt-3">
+                <p class="font-bold text-[#78350F] mb-2"><i class="fa-solid fa-triangle-exclamation mr-1 text-[#B45309]"></i> Existing patient(s) found. Select a match below:</p>
                 <div id="qr-duplicate-list" class="space-y-2 mb-2 max-h-32 overflow-y-auto custom-scrollbar"></div>
-                <div class="border-t border-amber-200 pt-2 flex items-center justify-between">
-                    <span class="text-amber-700 font-semibold">Or create a new record:</span>
-                    <button type="button" onclick="forceQuickRegister()" class="bg-amber-100 hover:bg-amber-200 text-amber-800 px-3 py-1.5 rounded-lg font-bold transition">Create Anyway</button>
+                <div class="border-t border-[#FCD34D] pt-2 flex items-center justify-between">
+                    <span class="text-[#78350F] font-semibold">Or create a new record:</span>
+                    <button type="button" onclick="forceQuickRegister()" class="cp-btn cp-btn-secondary !min-h-[32px] !py-1 !px-2.5 !text-xs">Create Anyway</button>
                 </div>
             </div>
 
-            <button type="submit" id="qr-submit-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl shadow-md shadow-indigo-600/20 transition text-sm flex items-center justify-center gap-2 mt-2">
-                <i class="fa-solid fa-check"></i> Register & Select
+            <button type="submit" id="qr-submit-btn" class="cp-btn cp-btn-primary w-full !min-h-[42px] text-sm mt-2">
+                <i class="fa-solid fa-check"></i> Register &amp; Select
             </button>
         </form>
     </div>
@@ -998,9 +984,9 @@
                     <div class="bg-white p-2 rounded border border-amber-200 flex items-center justify-between">
                         <div>
                             <div class="font-bold text-slate-800">${p.name} ${p.surname}</div>
-                            <div class="text-[10px] text-slate-500 font-mono">${p.id} � ${p.phone || "No phone"}</div>
+                            <div class="text-[10px] text-slate-500 font-mono">${p.id} &bull; ${p.phone || "No phone"}</div>
                         </div>
-                        <button type="button" onclick="selectExistingFromQR('${p.id}')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2 py-1 rounded text-[10px] font-bold border border-indigo-200 transition">Select</button>
+                        <button type="button" onclick="selectExistingFromQR('${p.id}')" class="bg-[#FCEEE9] hover:bg-[#F2C9BE] text-[#A8432A] px-2.5 py-1 rounded text-[10px] font-bold border border-[#F2C9BE] transition cursor-pointer">Select</button>
                     </div>
                 `).join("");
                 

@@ -457,7 +457,7 @@ $chatbot_user_role = $_SESSION['staff_role'] ?? 'Admin';
         
         <!-- Floating Scroll to Bottom Button -->
         <button id="bhooma-ai-scroll-bottom" type="button" 
-            class="hidden absolute bottom-3 right-4 bg-white/95 backdrop-blur-md text-slate-700 border border-slate-200 shadow-lg rounded-full px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 hover:bg-slate-50 hover:scale-105 active:scale-95 transition-all z-20 cursor-pointer">
+            class="hidden absolute bottom-3 right-4 bg-white text-[#182026] border border-[#E2D9CC] shadow-lg rounded-full px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 hover:bg-[#FAF7F2] hover:scale-105 active:scale-95 transition-all z-20 cursor-pointer">
             <i class="fa-solid fa-chevron-down text-[11px] text-rose-500 pointer-events-none"></i>
             <span class="pointer-events-none">Latest</span>
             <span id="bhooma-ai-unread-count" class="hidden bg-rose-600 text-white text-[10px] px-1.5 py-0.2 rounded-full font-bold">1</span>
@@ -480,12 +480,24 @@ $chatbot_user_role = $_SESSION['staff_role'] ?? 'Admin';
             <!-- populated dynamically by JS as you type -->
         </div>
 
+        <!-- Attached Clinical Image Preview -->
+        <div id="bhooma-ai-image-preview" class="hidden mb-2 px-3 py-1.5 bg-indigo-50 border border-indigo-200 rounded-xl flex items-center justify-between text-xs text-indigo-800 font-semibold">
+            <span class="flex items-center gap-1.5 truncate"><i class="fa-solid fa-image text-indigo-600"></i> <span id="bhooma-ai-image-name" class="truncate">image.jpg</span></span>
+            <button type="button" onclick="BhoomaAI.clearAttachedImage();" class="text-indigo-600 hover:text-rose-600 ml-2 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
         <div class="relative flex items-end bg-slate-50 border border-slate-300/90 rounded-2xl focus-within:border-indigo-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500/20 transition-all shadow-2xs overflow-hidden">
             <textarea id="bhooma-ai-input" rows="1" 
                 class="w-full bg-transparent border-0 focus:ring-0 resize-none max-h-[120px] text-xs sm:text-sm p-3 text-slate-800 placeholder-slate-400 font-medium leading-relaxed" 
                 style="border: none !important; outline: none !important; box-shadow: none !important; background: transparent !important; overflow-y: hidden !important;"
                 placeholder="Ask anything about patients, appointments, doctors..."></textarea>
             
+            <input type="file" id="bhooma-ai-image-input" accept="image/*" class="hidden" />
+            <!-- Attach Medical Image/Report Button (Vision Analyzer) -->
+            <button id="bhooma-ai-attach" type="button" class="shrink-0 w-8 h-8 mb-1.5 mr-0.5 rounded-xl text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 flex items-center justify-center transition cursor-pointer" title="Attach Lab Report / Scan Image for AI Vision Analysis">
+                <i class="fa-solid fa-paperclip text-xs pointer-events-none"></i>
+            </button>
+
             <!-- Voice Dictation Mic Button -->
             <button id="bhooma-ai-mic" type="button" class="shrink-0 w-8 h-8 mb-1.5 mr-1 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition cursor-pointer" title="Speak to BHOOMA AI (Voice Dictation)">
                 <i class="fa-solid fa-microphone text-xs pointer-events-none"></i>
@@ -563,7 +575,22 @@ const BhoomaAI = {
 
         // Analytics & Hospital Overview
         { text: "Hospital overview dashboard metrics", cat: "Analytics", icon: "fa-chart-pie", color: "bg-indigo-100 text-indigo-700" },
-        { text: "How many patients visited today?", cat: "Analytics", icon: "fa-chart-line", color: "bg-indigo-100 text-indigo-700" }
+        { text: "How many patients visited today?", cat: "Analytics", icon: "fa-chart-line", color: "bg-indigo-100 text-indigo-700" },
+
+        // Database Schema & All 29 Table Relationships
+        { text: "Explain all 29 database tables and relationships", cat: "DB Schema", icon: "fa-diagram-project", color: "bg-cyan-100 text-cyan-700" },
+        { text: "How do doctors, departments, and doctor_categories relate?", cat: "DB Schema", icon: "fa-sitemap", color: "bg-cyan-100 text-cyan-700" },
+        { text: "Explain links between patients, appointments, prescriptions, and timeline", cat: "DB Schema", icon: "fa-link", color: "bg-cyan-100 text-cyan-700" },
+        { text: "How are beds, bed_observations, images, and files linked?", cat: "DB Schema", icon: "fa-network-wired", color: "bg-cyan-100 text-cyan-700" },
+
+        // Medical & Clinical Reference
+        { text: "Normal adult vital signs and lab reference ranges", cat: "Clinical", icon: "fa-heart-pulse", color: "bg-rose-100 text-rose-700" },
+        { text: "Acute chest pain cardiac triage protocol", cat: "Clinical", icon: "fa-kit-medical", color: "bg-rose-100 text-rose-700" },
+        { text: "Dengue fever warning signs, platelets, and medication caution", cat: "Clinical", icon: "fa-virus", color: "bg-rose-100 text-rose-700" },
+        { text: "Show doctors with their departments", cat: "Doctors", icon: "fa-user-doctor", color: "bg-emerald-100 text-emerald-700" },
+        { text: "Show active consultation charges and fee structure", cat: "Finance", icon: "fa-indian-rupee-sign", color: "bg-amber-100 text-amber-700" },
+        { text: "Show recent online video consultations", cat: "Telemedicine", icon: "fa-video", color: "bg-sky-100 text-sky-700" },
+        { text: "Show latest bed vitals and inpatient observations", cat: "Inpatient", icon: "fa-bed-pulse", color: "bg-purple-100 text-purple-700" }
     ],
 
     init() {
@@ -619,6 +646,10 @@ const BhoomaAI = {
             voiceIndicator: document.getElementById('bhooma-ai-voice-indicator'),
             voiceCancel: document.getElementById('bhooma-ai-voice-cancel'),
             micBtn: document.getElementById('bhooma-ai-mic'),
+            attachBtn: document.getElementById('bhooma-ai-attach'),
+            imageInput: document.getElementById('bhooma-ai-image-input'),
+            imagePreview: document.getElementById('bhooma-ai-image-preview'),
+            imageName: document.getElementById('bhooma-ai-image-name'),
             historyBtn: document.getElementById('bhooma-ai-history-btn'),
             historyDrawer: document.getElementById('bhooma-ai-history-drawer'),
             historyBack: document.getElementById('bhooma-history-back'),
@@ -716,6 +747,19 @@ const BhoomaAI = {
                 this.toggleVoiceInput();
             };
         }
+        if (this.dom.attachBtn && this.dom.imageInput) {
+            this.dom.attachBtn.onclick = (e) => {
+                if (e) { e.preventDefault(); e.stopPropagation(); }
+                this.dom.imageInput.click();
+            };
+            this.dom.imageInput.onchange = () => {
+                const f = this.dom.imageInput.files && this.dom.imageInput.files[0];
+                if (f && this.dom.imagePreview && this.dom.imageName) {
+                    this.dom.imageName.textContent = f.name;
+                    this.dom.imagePreview.classList.remove('hidden');
+                }
+            };
+        }
         if (this.dom.voiceCancel) {
             this.dom.voiceCancel.onclick = (e) => {
                 if (e) { e.preventDefault(); e.stopPropagation(); }
@@ -784,9 +828,9 @@ const BhoomaAI = {
             }
         });
 
-        // Ctrl+K or Ctrl+/ shortcut
+        // Ctrl+/ shortcut (keep Ctrl+K dedicated to CarePulse Command Palette)
         document.addEventListener('keydown', (e) => {
-            if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === '/')) {
+            if ((e.ctrlKey || e.metaKey) && e.key === '/') {
                 e.preventDefault();
                 this.toggle();
             }
@@ -1136,15 +1180,15 @@ const BhoomaAI = {
         try {
             const res = await fetch(this.apiUrl + '?action=status');
             const data = await res.json();
-            if (data.ollama || data.status === 'online') {
+            const modelBadge = document.getElementById('bhooma-ai-model');
+            if (modelBadge && data.model) {
+                const cleanModel = String(data.model).replace(/:latest$/i, '');
+                modelBadge.textContent = cleanModel.length > 14 ? cleanModel.substring(0, 14) : cleanModel;
+                modelBadge.title = (data.provider ? data.provider.toUpperCase() + ': ' : '') + data.model + (data.medical_model ? ' | Med: ' + data.medical_model : '');
+            }
+            if (data.ollama || data.online || data.status === 'online') {
                 if (this.dom.statusDot) this.dom.statusDot.className = 'absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 rounded-full border-2 border-indigo-700 ring-1 ring-emerald-300';
-                if (this.dom.statusText) this.dom.statusText.textContent = 'Online';
-                const modelBadge = document.getElementById('bhooma-ai-model');
-                if (modelBadge && data.model) {
-                    const cleanModel = String(data.model).replace(/:latest$/i, '');
-                    modelBadge.textContent = cleanModel.length > 10 ? cleanModel.substring(0, 10) : cleanModel;
-                    modelBadge.title = data.model;
-                }
+                if (this.dom.statusText) this.dom.statusText.textContent = data.provider === 'openai_api' ? 'Online (70B API)' : (data.provider === 'airllm' ? 'Online (AirLLM)' : 'Online');
             } else {
                 if (this.dom.statusDot) this.dom.statusDot.className = 'absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-rose-400 rounded-full border-2 border-indigo-700 ring-1 ring-rose-300';
                 if (this.dom.statusText) this.dom.statusText.textContent = 'Offline';
@@ -1651,34 +1695,128 @@ const BhoomaAI = {
     
     formatMarkdown(text) {
         if (!text) return '';
-        // Completely strip any leaked ```sql ... ``` code blocks
-        let clean = text.replace(/```sql[\s\S]*?```/gi, '');
-        
-        // Strip any robotic Direct Answer prefixes seamlessly
-        clean = clean.replace(/^>\s*(?:💡\s*)?(?:\*\*)?Direct Answer:(?:\*\*)?\s*/gmi, '');
-        clean = clean.replace(/^(?:💡\s*)?(?:\*\*)?Direct Answer:(?:\*\*)?\s*/gmi, '');
-
-        // Render clean callouts for any intentional blockquotes
-        clean = clean.replace(/^>\s*(.*?)(?=\n|$)/gm, (match, p1) => {
-            return `<div class="bhooma-callout my-1.5 p-2.5 bg-indigo-50/90 border-l-4 border-indigo-600 rounded-r-xl text-slate-800 text-xs font-semibold shadow-2xs">${p1}</div>`;
-        });
-
-        // Markdown images: ![alt](url)
-        clean = clean.replace(/!\[(.*?)\]\((.*?)\)/g, '<div class="my-2"><a href="$2" target="_blank" class="inline-block rounded-xl overflow-hidden border border-slate-200 shadow-xs hover:opacity-95 transition"><img src="$2" alt="$1" class="max-h-48 max-w-full rounded-xl object-cover" onerror="this.onerror=null;this.parentElement.innerHTML=\'<span class=\\\'text-xs text-indigo-600 underline font-semibold\\\'>🖼️ $1</span>\';"></a></div>');
-
-        // Markdown links: [text](url)
-        clean = clean.replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" class="inline-flex items-center gap-1 text-indigo-600 hover:text-indigo-800 font-bold underline bg-indigo-50/70 hover:bg-indigo-100 px-2 py-0.5 rounded-lg border border-indigo-200/60 transition text-xs my-0.5"><i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> $1</a>');
-
-        // Convert markdown bullet points to clean list items
-        clean = clean.replace(/^[•\-\*]\s+(.*)$/gm, '<div class="flex items-start gap-1.5 my-0.5 text-xs text-slate-700"><span class="text-indigo-500 font-bold">•</span><span>$1</span></div>');
-
-        let formatted = clean
-            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-            .replace(/\*(.*?)\*/g, '<em>$1</em>')
-            .replace(/```([\s\S]*?)```/g, '<pre class="bg-slate-800 text-white p-2.5 rounded-xl text-xs overflow-x-auto my-1.5 font-mono"><code>$1</code></pre>')
-            .replace(/`([^`]+)`/g, '<code class="bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded font-mono text-xs border border-indigo-100">$1</code>')
-            .replace(/\n/g, '<br>');
-        return formatted;
+    const normalizeEsc = (s) => String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    const escAttr = (s) => normalizeEsc(s).replace(/"/g, '&quot;');
+    const safeUrl = (u) => {
+        const trimmed = String(u || '').trim();
+        if (/^(javascript|data|vbscript):/i.test(trimmed)) return '#';
+        return escAttr(trimmed);
+    };
+    const inlineFmt = (raw) => {
+        let s = String(raw || '');
+        const tokens = [];
+        const hold = (html) => {
+            const key = '%%MDTOK_' + tokens.length + '%%';
+            tokens.push(html);
+            return key;
+        };
+        s = s.replace(/`([^`]+)`/g, (_, code) => hold('<code class="bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded font-mono text-[11px] border border-indigo-100">' + normalizeEsc(code) + '</code>'));
+        s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, url) => hold('<div class="my-2"><a href="' + safeUrl(url) + '" target="_blank" class="inline-block rounded-xl overflow-hidden border border-slate-200 shadow-xs hover:opacity-95 transition"><img src="' + safeUrl(url) + '" alt="' + escAttr(alt) + '" class="max-h-48 max-w-full rounded-xl object-cover"></a></div>'));
+        s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, url) => hold('<a href="' + safeUrl(url) + '" target="_blank" class="inline-flex items-center gap-1 text-indigo-600 hover:text-indigo-800 font-bold underline bg-indigo-50/70 hover:bg-indigo-100 px-2 py-0.5 rounded-lg border border-indigo-200/60 transition text-xs my-0.5"><i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> ' + normalizeEsc(label) + '</a>'));
+        s = normalizeEsc(s);
+        s = s.replace(/\*\*([\s\S]+?)\*\*/g, '<strong>$1</strong>');
+        s = s.replace(/\*([^*\n]+?)\*/g, '<em>$1</em>');
+        tokens.forEach((html, idx) => { s = s.split('%%MDTOK_' + idx + '%%').join(html); });
+        return s;
+    };
+    const splitPipeRow = (line) => {
+        let row = line.trim();
+        if (row.startsWith('|')) row = row.slice(1);
+        if (row.endsWith('|')) row = row.slice(0, -1);
+        return row.split('|').map(c => c.trim());
+    };
+    let clean = String(text || '').replace(/\r\n?/g, '\n');
+    clean = clean.replace(/^>\s*(?:💡\s*)?(?:\*\*)?Direct Answer:(?:\*\*)?\s*/gmi, '');
+    clean = clean.replace(/^(?:💡\s*)?(?:\*\*)?Direct Answer:(?:\*\*)?\s*/gmi, '');
+    const lines = clean.split('\n');
+    const out = [];
+    let i = 0;
+    while (i < lines.length) {
+        const line = lines[i];
+        const trimmed = line.trim();
+        if (trimmed.startsWith('```')) {
+            const lang = trimmed.slice(3).trim();
+            const codeLines = [];
+            i++;
+            while (i < lines.length && !lines[i].trim().startsWith('```')) {
+                codeLines.push(lines[i]);
+                i++;
+            }
+            if (i < lines.length) i++;
+            const langBadge = lang ? '<div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold mb-1">' + normalizeEsc(lang) + '</div>' : '';
+            out.push('<pre class="bg-slate-900 text-teal-300 p-3 rounded-xl text-xs overflow-x-auto my-2 font-mono shadow-xs">' + langBadge + '<code>' + normalizeEsc(codeLines.join('\n')) + '</code></pre>');
+            continue;
+        }
+        if (i + 1 < lines.length && trimmed.includes('|') && /^\s*\|?(?:\s*:?-{2,}:?\s*\|)+\s*:?-{2,}:?\s*\|?\s*$/.test(lines[i + 1])) {
+            const headers = splitPipeRow(lines[i]);
+            i += 2;
+            const rows = [];
+            while (i < lines.length && lines[i].trim().includes('|') && lines[i].trim() !== '') {
+                rows.push(splitPipeRow(lines[i]));
+                i++;
+            }
+            let tbl = '<div class="overflow-x-auto my-2 rounded-xl border border-slate-200 bg-white shadow-2xs"><table class="w-full text-[11px] text-left border-collapse">';
+            tbl += '<thead class="bg-slate-100/90 text-slate-700 font-extrabold border-b border-slate-200"><tr>';
+            headers.forEach(h => { tbl += '<th class="px-2.5 py-1.5 whitespace-nowrap">' + inlineFmt(h) + '</th>'; });
+            tbl += '</tr></thead><tbody class="divide-y divide-slate-100 text-slate-700">';
+            rows.forEach((r, rIdx) => {
+                tbl += '<tr class="' + (rIdx % 2 === 1 ? 'bg-slate-50/50' : 'bg-white') + '">';
+                for (let c = 0; c < headers.length; c++) {
+                    tbl += '<td class="px-2.5 py-1.5 align-top">' + inlineFmt(r[c] !== undefined ? r[c] : '') + '</td>';
+                }
+                tbl += '</tr>';
+            });
+            tbl += '</tbody></table></div>';
+            out.push(tbl);
+            continue;
+        }
+        const hMatch = line.match(/^(#{1,4})\s+(.+)$/);
+        if (hMatch) {
+            const lvl = hMatch[1].length;
+            const cls = lvl === 1 ? 'text-sm font-black text-slate-900 mt-2.5 mb-1 pb-1 border-b border-slate-200'
+                      : lvl === 2 ? 'text-[13px] font-extrabold text-indigo-900 mt-2 mb-1'
+                      : 'text-xs font-bold text-slate-800 mt-1.5 mb-0.5';
+            out.push('<div class="' + cls + '">' + inlineFmt(hMatch[2]) + '</div>');
+            i++;
+            continue;
+        }
+        if (/^\s*([-*_]){3,}\s*$/.test(line)) {
+            out.push('<hr class="my-2 border-slate-200">');
+            i++;
+            continue;
+        }
+        const bqMatch = line.match(/^>\s*(.*)$/);
+        if (bqMatch) {
+            out.push('<div class="bhooma-callout my-1.5 p-2.5 bg-indigo-50/90 border-l-4 border-indigo-600 rounded-r-xl text-slate-800 text-xs font-semibold shadow-2xs">' + inlineFmt(bqMatch[1]) + '</div>');
+            i++;
+            continue;
+        }
+        const ulMatch = line.match(/^\s*[•\-\*]\s+(.+)$/);
+        if (ulMatch) {
+            out.push('<div class="flex items-start gap-1.5 my-0.5 text-xs text-slate-700 leading-relaxed"><span class="text-indigo-500 font-bold shrink-0">•</span><span>' + inlineFmt(ulMatch[1]) + '</span></div>');
+            i++;
+            continue;
+        }
+        const olMatch = line.match(/^\s*(\d+)\.\s+(.+)$/);
+        if (olMatch) {
+            out.push('<div class="flex items-start gap-1.5 my-0.5 text-xs text-slate-700 leading-relaxed"><span class="text-indigo-600 font-extrabold shrink-0 min-w-[16px]">' + olMatch[1] + '.</span><span>' + inlineFmt(olMatch[2]) + '</span></div>');
+            i++;
+            continue;
+        }
+        if (trimmed === '') {
+            if (out.length > 0 && !out[out.length - 1].includes('h-1.5')) {
+                out.push('<div class="h-1.5"></div>');
+            }
+            i++;
+            continue;
+        }
+        out.push('<div class="my-0.5 leading-relaxed">' + inlineFmt(line) + '</div>');
+        i++;
+    }
+    return out.join('');
     },
     
     appendMessage(role, content) {
@@ -1794,9 +1932,15 @@ const BhoomaAI = {
         this.scrollToBottom();
     },
     
+    clearAttachedImage() {
+        if (this.dom.imageInput) this.dom.imageInput.value = '';
+        if (this.dom.imagePreview) this.dom.imagePreview.classList.add('hidden');
+    },
+
     async handleSend() {
         const text = this.dom.input.value.trim();
-        if (!text || this.isLoading) return;
+        const attachedFile = (this.dom.imageInput && this.dom.imageInput.files && this.dom.imageInput.files[0]) ? this.dom.imageInput.files[0] : null;
+        if ((!text && !attachedFile) || this.isLoading) return;
         
         if (text.length > 2000) {
             alert('Message too long. Please limit to 2000 characters.');
@@ -1812,7 +1956,8 @@ const BhoomaAI = {
         // Play sending chime
         this.playSound('send');
         
-        this.appendMessage('user', text);
+        const displayUserMsg = attachedFile ? `${text ? text + '\n' : ''}[Attached Image: ${attachedFile.name}]` : text;
+        this.appendMessage('user', displayUserMsg);
         this.showTyping();
         this.isLoading = true;
         if (this.dom.send) this.dom.send.disabled = true;
@@ -1820,10 +1965,14 @@ const BhoomaAI = {
         try {
             const formData = new FormData();
             formData.append('action', 'chat');
-            formData.append('message', text);
+            formData.append('message', text || `Analyze attached image: ${attachedFile.name}`);
             formData.append('page_context', this.currentPage);
             if (this.conversationId) {
                 formData.append('conversation_id', this.conversationId);
+            }
+            if (attachedFile) {
+                formData.append('medical_image', attachedFile);
+                this.clearAttachedImage();
             }
             
             const response = await fetch(this.apiUrl, {
@@ -1881,10 +2030,14 @@ const BhoomaAI = {
                             this.playSound('action');
                             this.renderDataTable(data.results || data.content, data.summary);
                         }
+                        else if (data.type === 'chart') {
+                            this.hideTyping();
+                            this.renderChartCard(data.chart);
+                        }
                         else if (data.type === 'action') {
                             this.hideTyping();
                             this.playSound('action');
-                            this.renderActionCard(data.action_id, data.content);
+                            this.renderActionCard(data.action_id, data.content, data.details || null);
                         }
                         else if (data.type === 'form') {
                             this.hideTyping();
@@ -1922,6 +2075,51 @@ const BhoomaAI = {
         }
     },
     
+    renderChartCard(chartData) {
+        if (!chartData || !Array.isArray(chartData.labels) || chartData.labels.length === 0) return;
+        const cid = 'bhooma-chart-' + Date.now();
+        const wrapper = document.createElement('div');
+        wrapper.className = 'flex items-start max-w-[95%] bhooma-msg-anim my-1.5';
+        wrapper.innerHTML = `
+            <div class="w-7 h-7 rounded-xl bg-gradient-to-tr from-rose-500 via-rose-600 to-indigo-600 flex items-center justify-center text-white text-[10px] shrink-0 mt-0.5 shadow-xs mr-2">
+                <i class="fa-solid fa-chart-column text-[11px]"></i>
+            </div>
+            <div class="bg-white border border-slate-200/90 p-3.5 rounded-2xl rounded-tl-sm shadow-2xs w-full">
+                <div class="text-xs font-extrabold text-slate-900 mb-2">${this.escapeHtml(chartData.title || 'Hospital Analytics')}</div>
+                <div class="h-48 w-full"><canvas id="${cid}"></canvas></div>
+            </div>
+        `;
+        this.dom.messages.appendChild(wrapper);
+        this.scrollToBottom();
+
+        const draw = () => {
+            const cv = document.getElementById(cid);
+            if (!cv || typeof Chart === 'undefined') return;
+            new Chart(cv.getContext('2d'), {
+                type: chartData.type || 'bar',
+                data: {
+                    labels: chartData.labels,
+                    datasets: [{
+                        label: chartData.datasetLabel || 'Count',
+                        data: chartData.values || [],
+                        backgroundColor: ['#4F46E5', '#E11D48', '#0D9488', '#D97706', '#2563EB', '#7C3AED'],
+                        borderRadius: 6
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        };
+
+        if (typeof Chart === 'undefined') {
+            const s = document.createElement('script');
+            s.src = 'https://cdn.jsdelivr.net/npm/chart.js';
+            s.onload = draw;
+            document.head.appendChild(s);
+        } else {
+            setTimeout(draw, 30);
+        }
+    },
+
     renderDataTable(dataArr, summary) {
         if (!dataArr) return;
         
@@ -2007,7 +2205,7 @@ const BhoomaAI = {
         this.scrollToBottom();
     },
     
-    renderActionCard(actionId, details) {
+    renderActionCard(actionId, details, meta = null) {
         const isDelete = typeof details === 'string' && (details.toLowerCase().includes('delete') || details.toLowerCase().includes('cancel') || details.toLowerCase().includes('remove'));
         const badgeBg = isDelete ? 'bg-rose-600 text-white' : 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white';
         const cardBg = isDelete 
@@ -2038,9 +2236,10 @@ const BhoomaAI = {
                         Requires Approval
                     </span>
                 </div>
-                <div class="text-xs text-slate-700 mb-3 leading-relaxed font-medium">
+                <div class="text-xs text-slate-700 mb-2 leading-relaxed font-medium">
                     ${this.escapeHtml(details)}
                 </div>
+                ${meta && meta.sql ? `<div class="mb-3"><div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Proposed SQL Query</div><pre class="bg-slate-900 text-teal-300 p-2 rounded-xl text-[11px] font-mono overflow-x-auto">${this.escapeHtml(meta.sql + ';')}</pre></div>` : ''}
                 <div class="flex items-center space-x-2 pt-1">
                     <button type="button" class="bhooma-confirm-btn ${confirmBtnClass} text-xs font-bold py-2 px-3.5 rounded-xl shadow-xs transition-all flex-1 flex items-center justify-center cursor-pointer" data-id="${actionId}">
                         ${confirmBtnText}

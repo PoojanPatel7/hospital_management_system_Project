@@ -138,12 +138,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                     // Fetch recent machine monitor images for this bed stay
                     $recentImgs = [];
                     $imgRes = $conn->query("
-                        SELECT id, observation_id, title, image_path, thumbnail_path, captured_at,
-                               DATE_FORMAT(captured_at, '%h:%i %p') as formatted_time,
-                               DATE_FORMAT(captured_at, '%d %b') as formatted_date
-                        FROM bed_observation_images 
-                        WHERE bed_number = '$bedNum' AND patient_id = '$patId'
-                        ORDER BY id DESC LIMIT 12
+                        SELECT i.id, i.observation_id, i.title, i.image_path, i.thumbnail_path, i.captured_at,
+                               DATE_FORMAT(COALESCE(i.captured_at, o.observed_at), '%d %b %Y') as formatted_date,
+                               DATE_FORMAT(COALESCE(i.captured_at, o.observed_at), '%h:%i %p') as formatted_time,
+                               DATE_FORMAT(COALESCE(i.captured_at, o.observed_at), '%d %b %Y • %h:%i %p') as formatted_full_time,
+                               o.observation_hour
+                        FROM bed_observation_images i
+                        LEFT JOIN bed_observations o ON i.observation_id = o.id
+                        WHERE i.bed_number = '$bedNum' AND i.patient_id = '$patId'
+                        ORDER BY i.id DESC LIMIT 24
                     ");
                     if ($imgRes) {
                         while ($imgRow = $imgRes->fetch_assoc()) {
@@ -341,15 +344,22 @@ else if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $uploadedCount = 0;
         $allowedExts = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'];
         
-        $origDir = __DIR__ . "/../uploads/patients/{$patient_id}/originals";
-        $thumbDir = __DIR__ . "/../uploads/patients/{$patient_id}/thumbnails";
+        // Store bedside monitor images organized under patient's bed_time/admission_{id} folder
+        $admission_folder = $appointment_id ? "admission_{$appointment_id}" : "admission_bed_" . preg_replace('/[^a-zA-Z0-9]/', '_', $bed_number);
+        $origDir = __DIR__ . "/../uploads/patients/{$patient_id}/bed_time/{$admission_folder}";
+        $thumbDir = "{$origDir}/thumbnails";
         if (!is_dir($origDir)) @mkdir($origDir, 0755, true);
         if (!is_dir($thumbDir)) @mkdir($thumbDir, 0755, true);
 
-        // 1. Collect files from $_FILES
+        // Ensure normal folder also exists for this patient
+        $normalDir = __DIR__ . "/../uploads/patients/{$patient_id}/normal/thumbnails";
+        if (!is_dir($normalDir)) @mkdir($normalDir, 0755, true);
+
+        // 1. Collect files from $_FILES (Max 3 images per check)
         $fileList = [];
         if (isset($_FILES['images']) && is_array($_FILES['images']['name'])) {
-            for ($i = 0; $i < count($_FILES['images']['name']); $i++) {
+            $totalFiles = min(3, count($_FILES['images']['name']));
+            for ($i = 0; $i < $totalFiles; $i++) {
                 if ($_FILES['images']['error'][$i] === UPLOAD_ERR_OK) {
                     $fileList[] = [
                         'name' => $_FILES['images']['name'][$i],
@@ -429,12 +439,12 @@ else if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
 
-            $dbPath = "uploads/patients/{$patient_id}/originals/{$uniqueName}";
+            $dbPath = "uploads/patients/{$patient_id}/bed_time/{$admission_folder}/{$uniqueName}";
             $thumbDbPath = $dbPath;
             $thumbName = "thumb_{$uniqueName}";
             $thumbDest = "{$thumbDir}/{$thumbName}";
             if (makeBedThumbnail($destPath, $thumbDest, 400, 300)) {
-                $thumbDbPath = "uploads/patients/{$patient_id}/thumbnails/{$thumbName}";
+                $thumbDbPath = "uploads/patients/{$patient_id}/bed_time/{$admission_folder}/thumbnails/{$thumbName}";
             }
 
             $mime = @mime_content_type($destPath) ?: 'image/jpeg';
@@ -568,6 +578,12 @@ else if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmtApp->bind_param("ssssssisi", $patient_id, $doctor_id, $today, $time_slot, $reason, $status_str, $stage, $bed_number, $target_hosp);
         $stmtApp->execute();
         $app_id = $conn->insert_id;
+
+        // Auto-create admission-specific folder under patient's bed_time directory
+        $admDir = __DIR__ . "/../uploads/patients/{$patient_id}/bed_time/admission_{$app_id}/thumbnails";
+        if (!is_dir($admDir)) @mkdir($admDir, 0755, true);
+        $normDir = __DIR__ . "/../uploads/patients/{$patient_id}/normal/thumbnails";
+        if (!is_dir($normDir)) @mkdir($normDir, 0755, true);
         
         // Timeline
         $time_now = date('h:i A');

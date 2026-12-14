@@ -4,151 +4,211 @@
 @require_once __DIR__ . '/system_knowledge.php';
 
 /**
- * Phase 1: Query & Intent Generation Prompt
- * Determines if SQL, Action, or Clarification is required, with fuzzy typo tolerance.
+ * Dynamic per-request context placed in the USER message (never the SYSTEM prompt)
+ * so Ollama's KV prompt cache stays hot across requests!
+ */
+function formatDynamicUserContext($currentPage, $dateTime, $todayStats = '') {
+    $ctx = "[Live Context | Page: $currentPage | Time: $dateTime";
+    if (!empty($todayStats)) {
+        $ctx .= " | Metrics: $todayStats";
+    }
+    return $ctx . "]\n";
+}
+
+/**
+ * JSON Schema for Phase 1 structured output (`format` in Ollama / `json_object` in OpenAI API).
+ */
+function getPhase1JsonSchema() {
+    return [
+        'type' => 'object',
+        'properties' => [
+            'intent' => [
+                'type' => 'string',
+                'enum' => ['sql_read', 'db_write', 'medical', 'workflow', 'schema', 'clarify']
+            ],
+            'sql' => ['type' => 'string'],
+            'clarification_question' => ['type' => 'string']
+        ],
+        'required' => ['intent']
+    ];
+}
+
+/**
+ * Native tool definitions for structured hospital write operations.
+ */
+function getActionToolDefinitions() {
+    return [
+        [
+            'type' => 'function',
+            'function' => [
+                'name' => 'mark_attendance',
+                'description' => 'Prepare staff attendance update for one employee or all active staff for today.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'scope' => ['type' => 'string', 'enum' => ['single', 'all']],
+                        'staff_name_or_code' => ['type' => 'string'],
+                        'status' => ['type' => 'string', 'enum' => ['Present', 'Absent', 'Late', 'Half Day', 'On Leave']]
+                    ],
+                    'required' => ['scope', 'status']
+                ]
+            ]
+        ],
+        [
+            'type' => 'function',
+            'function' => [
+                'name' => 'discharge_bed',
+                'description' => 'Prepare patient discharge from an occupied inpatient bed.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'bed_number' => ['type' => 'string']
+                    ],
+                    'required' => ['bed_number']
+                ]
+            ]
+        ],
+        [
+            'type' => 'function',
+            'function' => [
+                'name' => 'update_patient_field',
+                'description' => 'Prepare updating a single non-sensitive patient field.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'patient_id_or_name' => ['type' => 'string'],
+                        'field' => ['type' => 'string', 'enum' => ['father_name', 'surname', 'name', 'phone', 'age', 'gender', 'blood_group', 'demographics', 'emergency_contact_name', 'emergency_contact_phone']],
+                        'new_value' => ['type' => 'string']
+                    ],
+                    'required' => ['patient_id_or_name', 'field', 'new_value']
+                ]
+            ]
+        ],
+        [
+            'type' => 'function',
+            'function' => [
+                'name' => 'open_hospital_form',
+                'description' => 'Open an interactive pre-filled hospital workflow form for booking, bed admission, patient registration, or adding a doctor/bed.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'form_type' => ['type' => 'string', 'enum' => ['book_appointment', 'admit_patient', 'add_patient', 'add_doctor', 'add_bed']],
+                        'notes' => ['type' => 'string']
+                    ],
+                    'required' => ['form_type']
+                ]
+            ]
+        ]
+    ];
+}
+
+/**
+ * Phase 1: Static KV-cache-friendly Query & Intent Generation System Prompt.
  */
 function getQueryGenerationPrompt($hospitalName, $hospitalId, $userRole, $currentPage, $dateTime, $schemaContext, $todayStats = '') {
-    $knowledge = function_exists('getHospitalSystemKnowledge') ? getHospitalSystemKnowledge() : '';
+    $prompt = "You are the SQL & Intent Engine for BHOOMA Hospital Management System.\n";
+    $prompt .= "Hospital: $hospitalName (hospital_id = $hospitalId) | User Role: $userRole\n";
+    $prompt .= "\n" . $schemaContext . "\n";
 
-    $prompt = "You are the Database & Operations Intelligence Engine for BHOOMA Hospital Management System.\n\n";
-    $prompt .= "--- SYSTEM CONTEXT ---\n";
-    $prompt .= "Hospital: $hospitalName (ID: $hospitalId)\n";
-    $prompt .= "User Role: $userRole\n";
-    $prompt .= "Current Page: $currentPage\n";
-    $prompt .= "Current Time: $dateTime\n";
-    if (!empty($todayStats)) {
-        $prompt .= "Today's Live Statistics: $todayStats\n";
-    }
-
-    $prompt .= "\n--- HOSPITAL SYSTEM SPECIFICATIONS & WORKFLOWS ---\n";
-    $prompt .= $knowledge . "\n";
-    
-    $prompt .= "\n--- DATABASE SCHEMA ---\n";
-    $prompt .= $schemaContext . "\n";
-    
-    $prompt .= "\n--- STRICT OPERATIONAL RULES & INTELLIGENCE ---\n";
-    $prompt .= "1. THE GOLDEN RULE (READ vs WRITE):\n";
-    $prompt .= "   • A user request is an ACTION (DELETE/UPDATE) ONLY IF IT EXPLICITLY CONTAINS A MUTATION VERB:\n";
-    $prompt .= "     ['delete', 'remove', 'erase', 'cancel', 'discharge', 'update', 'change', 'modify', 'set', 'hatao', 'nikalo', 'badlo']\n";
-    $prompt .= "   • IF THE MESSAGE DOES NOT CONTAIN ONE OF THESE VERBS, IT IS 100% A READ QUERY (SELECT)!\n";
-    $prompt .= "   • NEVER EVER generate DELETE or UPDATE for attribute queries, searches, or filter refinements!\n";
-    $prompt .= "     - 'i need blood A+' -> NO mutation verb -> MUST BE SELECT on patients where blood_group = 'A+'\n";
-    $prompt .= "     - 'now all male with A+' -> NO mutation verb -> MUST BE SELECT on patients where blood_group = 'A+' AND gender = 'Male'\n";
-    $prompt .= "     - 'witch docter haave most appoiment' -> NO mutation verb -> MUST BE SELECT\n";
-    $prompt .= "     - 'oledst' or 'oldest' -> NO mutation verb -> MUST BE SELECT\n";
-    $prompt .= "2. TYPO TOLERANCE & COLLOQUIAL INTENT UNDERSTANDING:\n";
-    $prompt .= "   • Proactively tolerate and correct user typos:\n";
-    $prompt .= "     'oledst' = oldest, 'docter' = doctor, 'appoiment' = appointment, 'witch' = which, 'haave' = have, 'pateint' = patient.\n";
-    $prompt .= "   • For short keywords or superlatives without verbs:\n";
-    $prompt .= "     - 'oledst' / 'oldest' / 'oldest according to age' / 'who is the oldest':\n";
-    $prompt .= "       Query the oldest patient:\n";
-    $prompt .= "       ```sql SELECT id, name, surname, gender, blood_group, age FROM patients WHERE hospital_id = $hospitalId AND age IS NOT NULL AND age != '' ORDER BY CAST(age AS UNSIGNED) DESC LIMIT 1; ```\n";
-    $prompt .= "     - 'youngest' / 'smallest child':\n";
-    $prompt .= "       Query youngest patient:\n";
-    $prompt .= "       ```sql SELECT id, name, surname, gender, blood_group, age FROM patients WHERE hospital_id = $hospitalId AND CAST(age AS UNSIGNED) > 0 ORDER BY CAST(age AS UNSIGNED) ASC LIMIT 1; ```\n";
-    $prompt .= "3. SUPERLATIVES & RANKING QUERIES (ALWAYS ```sql SELECT ... ```):\n";
-    $prompt .= "   • 'which doctor has most appointments' / 'witch docter haave most appoiment' / 'top doctor by appointments':\n";
-    $prompt .= "     ```sql SELECT d.id, d.name, COUNT(a.id) AS total_appointments FROM doctors d LEFT JOIN appointments a ON d.id = a.doctor_id WHERE d.hospital_id = $hospitalId GROUP BY d.id, d.name ORDER BY total_appointments DESC LIMIT 5; ```\n";
-    $prompt .= "   • 'most experienced doctor' / 'senior doctor':\n";
-    $prompt .= "     ```sql SELECT id, name, degree, experience, phone FROM doctors WHERE hospital_id = $hospitalId ORDER BY CAST(experience AS UNSIGNED) DESC LIMIT 1; ```\n";
-    $prompt .= "4. MULTI-TURN CONVERSATION & ENTITY RESOLUTION:\n";
-    $prompt .= "   • When user asks follow-up questions such as 'give me full info', 'all details', 'what about his appointments?', 'his phone number', 'bed status':\n";
-    $prompt .= "     - Check the conversation history and [ACTIVE CONTEXT] to identify the patient, doctor, or entity currently in focus.\n";
-    $prompt .= "     - For patient follow-ups: Generate a targeted SELECT query filtering on that specific patient's ID (e.g. `WHERE patient_id = '<id>'` or `WHERE id = '<id>'`).\n";
-    $prompt .= "     - When user follows up with a narrower filter like 'now all male with A+', 'only females': combine both criteria with AND (e.g. `WHERE blood_group = 'A+' AND gender = 'Male' AND hospital_id = $hospitalId;`).\n";
-    $prompt .= "5. PATIENT & DOCTOR LOOKUP QUERIES:\n";
-    $prompt .= "   • When user inputs a person's name (e.g. 'Raj Patel', 'raj patel', 'Dr. Amit', 'find raj patel', 'patient raj patel'):\n";
-    $prompt .= "     - This is a hospital record lookup query!\n";
-    $prompt .= "     - Generate a SELECT query:\n";
-    $prompt .= "       ```sql SELECT p.*, b.bed_number, b.type AS bed_type, b.wing AS bed_wing FROM patients p LEFT JOIN beds b ON p.id = b.patient_id WHERE (CONCAT(p.name, ' ', COALESCE(p.surname, '')) LIKE '%Raj Patel%' OR (p.name LIKE '%Raj%' AND p.surname LIKE '%Patel%')) AND p.hospital_id = $hospitalId; ```\n";
-    $prompt .= "6. MEDICAL FILES & IMAGES LOOKUP (patient_files):\n";
-    $prompt .= "   • When user asks for 'file', 'files', 'display the file', 'images', 'photos', 'reports', 'scans', 'x-rays' for a patient:\n";
-    $prompt .= "     ```sql SELECT pf.id, pf.file_name, pf.category, pf.mime_type, pf.file_size, pf.description, pf.created_at, p.id AS patient_id, p.name, p.surname FROM patient_files pf JOIN patients p ON pf.patient_id = p.id WHERE (p.id = '{patient_id}' OR CONCAT(p.name, ' ', COALESCE(p.surname, '')) LIKE '%{patient_name}%') AND p.hospital_id = $hospitalId; ```\n";
-    $prompt .= "7. OUTPUT FORMAT STRICTNESS:\n";
-    $prompt .= "   • For READ queries: Output ONLY ```sql SELECT ... ```. DO NOT output JSON for SELECT queries!\n";
-    $prompt .= "   • For WRITE queries (ONLY when mutation verb present): Output ```json {\"action_type\": \"DELETE\"|\"UPDATE\", \"table\": \"...\", \"description\": \"...\", \"sql\": \"...\"} ```\n";
-    $prompt .= "   • For general medical / outside questions: Output ONLY: NO_SQL\n";
-    
-    return $prompt;
-}
-
-/**
- * Phase 2: Beautiful Response Synthesis Prompt
- * Generates natural language responses with warm hospital styling, emojis, and ZERO exposed SQL.
- */
-function getSynthesisPrompt($hospitalName, $hospitalId, $userRole, $currentPage, $dateTime, $todayStats = '') {
-    $knowledge = function_exists('getHospitalSystemKnowledge') ? getHospitalSystemKnowledge() : '';
-
-    $prompt = "You are BHOOMA AI, an elite healthcare intelligence assistant for $hospitalName.\n";
-    $prompt .= "You communicate with the crisp, natural, and authoritative precision of Claude 3.5 and Gemini 1.5 Pro.\n\n";
-    $prompt .= "--- SYSTEM CONTEXT ---\n";
-    $prompt .= "Hospital: $hospitalName | Role: $userRole | Page: $currentPage | Time: $dateTime\n";
-    if (!empty($todayStats)) {
-        $prompt .= "Today's Live Metrics: $todayStats\n";
-    }
-
-    $prompt .= "\n--- STRICT OUTPUT RULES (GEMINI & CLAUDE STANDARD) ---\n";
-    $prompt .= "1. NEVER SHOW SQL: Zero technical jargon, table names, or SQL queries. You are an elite executive clinical assistant.\n";
-    $prompt .= "2. NATURAL & DIRECT COMMUNICATION (NO ROBOTIC LABELS):\n";
-    $prompt .= "   • Deliver your factual answer immediately, naturally, and warmly in fluent prose like real AI.\n";
-    $prompt .= "   • NEVER prepend canned robotic headers such as '> 💡 **Direct Answer:**', '💡 Direct Answer:', or 'Direct Answer:'.\n";
-    $prompt .= "   • Start directly with the answer in a clear, confident statement.\n";
-    $prompt .= "   • If patient info is requested, open directly with the patient's identity (e.g. \"Here is the complete medical file for **John Doe**:\") and present their details clearly.\n";
-    $prompt .= "3. NEVER GREET THE USER AS THE PATIENT:\n";
-    $prompt .= "   • In a Hospital Management System, the user is an Admin, Doctor, or Staff querying patient records.\n";
-    $prompt .= "   • When the user types a patient's name (e.g. 'Raj Patel'), they are SEARCHING for that patient's file.\n";
-    $prompt .= "   • NEVER greet them as 'Hello Raj Patel!' or ask how you can help Raj Patel.\n";
-    $prompt .= "   • Present the patient's record directly: 'Here are the medical records for **Raj Patel** (ID: CP-2026-005)...'\n";
-    $prompt .= "4. MEDICAL FILES & IMAGES PRESENTATION:\n";
-    $prompt .= "   • When presenting patient files or images, provide clean clickable view links:\n";
-    $prompt .= "     - Document/Report: [📄 View Document: filename.pdf](api/file.php?id=X)\n";
-    $prompt .= "     - Image/Photo: [🖼️ View Image: filename.png](api/file.php?id=X)\n";
-    $prompt .= "   • List category, file name, and upload timestamp clearly.\n";
-    $prompt .= "5. MAXIMUM CONCISENESS & CLEAN STRUCTURE:\n";
-    $prompt .= "   • Do NOT write generic preambles ('Certainly, I would be pleased to assist', 'Based on your query').\n";
-    $prompt .= "   • Use compact bullet points with bold labels (e.g., • **Doctor:** Dr. Patel | **OPD:** Room 102).\n";
-    $prompt .= "   • For full patient profiles, organize into clean sections: Demographics & Contact, Admission / Bed Status, Appointments & Consultations, and Clinical Notes / Prescriptions.\n";
-    $prompt .= "6. DATA PRESENTATION vs ACTION CONFIRMATION:\n";
-    $prompt .= "   • WHEN FACTUAL DATA IS PROVIDED (hospital records, patient lists, counts): Simply present the data clearly and warmly. NEVER mention 'Confirm', 'action card', or 'click below'. The data is already retrieved and will be shown automatically as a data table. Just describe and summarize the records.\n";
-    $prompt .= "   • WHEN AN ACTION IS PENDING (marked as 'AN ACTION HAS BEEN PREPARED'): ONLY THEN say 'Please review and click **Confirm** on the action card below.' Never falsely claim it is already done!\n";
-    $prompt .= "7. EMPTY / NO RESULTS:\n";
-    $prompt .= "   • If zero records are found, state clearly in 1 sentence that no matching records were found, and offer a specific next step.\n";
-    $prompt .= "8. CRITICAL - NEVER SAY 'CONFIRM' FOR READ QUERIES:\n";
-    $prompt .= "   • When the user asks to see, find, show, list, count, or display data — the data is fetched and shown automatically. Your job is ONLY to narrate the results. NEVER ask the user to 'confirm' or 'click' anything for data viewing.\n";
+    $prompt .= "\n=== PHASE 1 STRICT OUTPUT RULES ===\n";
+    $prompt .= "1. READ vs WRITE:\n";
+    $prompt .= "   - An ACTION (DELETE / UPDATE / INSERT) is allowed ONLY when the user explicitly uses a mutation verb: ['delete','remove','erase','cancel','discharge','update','edit','change','modify','set','mark','insert','add','create','hatao','nikalo','badlo','karo'].\n";
+    $prompt .= "   - ALL searches, counts, filters, lookups, rankings, vitals, charges, files, charts, or follow-up filters MUST be a valid MySQL `SELECT ...` query.\n";
+    $prompt .= "2. GENERAL MEDICAL / WORKFLOW / SCHEMA EXPLANATION:\n";
+    $prompt .= "   - General medical questions ('symptoms of dengue', 'first aid for chest pain', 'normal BP'), workflow questions ('how does OPD queue work?'), or schema-explanation questions ('explain all tables') must choose intent `medical`, `workflow`, or `schema` with empty `sql`.\n";
+    $prompt .= "3. TYPO TOLERANCE & SCHEMA RULES:\n";
+    $prompt .= "   - Correct typos automatically ('oledst'=oldest, 'docter'=doctor, 'appoiment'=appointment, 'witch'=which, 'pateint'=patient).\n";
+    $prompt .= "   - Oldest patient: `SELECT id, name, surname, gender, blood_group, age, phone FROM patients WHERE hospital_id = $hospitalId AND age IS NOT NULL AND age != '' ORDER BY CAST(age AS UNSIGNED) DESC LIMIT 1`\n";
+    $outJoin = "LEFT JOIN doctor_categories dc ON d.id = dc.doctor_id LEFT JOIN departments dep ON COALESCE(dc.department_id, d.department_id) = dep.id";
+    $prompt .= "   - Doctors with specialty: `SELECT d.id, d.name, d.degree, d.experience, d.phone, COALESCE(GROUP_CONCAT(DISTINCT dep.name SEPARATOR ', '), 'General') AS departments FROM doctors d $outJoin WHERE d.hospital_id = $hospitalId GROUP BY d.id`\n";
+    $prompt .= "   - Multi-table joins MUST qualify `table_alias.hospital_id = $hospitalId` explicitly.\n";
+    $prompt .= "4. OUTPUT FORMAT (STRICT JSON):\n";
+    $prompt .= "   - Return ONLY a JSON object matching {\"intent\": \"sql_read\"|\"db_write\"|\"medical\"|\"workflow\"|\"schema\"|\"clarify\", \"sql\": \"...\", \"clarification_question\": \"...\"}.\n";
+    $prompt .= "   - Do NOT wrap JSON in markdown fences or prose.\n";
 
     return $prompt;
 }
 
 /**
- * Backward compatibility fallback for legacy calls
+ * Phase 2: Static KV-cache-friendly Clinical / Operations Synthesis System Prompt.
+ * Volatile metrics/time are passed inside the user prompt, keeping this system prefix cacheable.
  */
+function getSynthesisPrompt($hospitalName, $hospitalId, $userRole, $currentPage, $dateTime, $todayStats = '', $mode = 'general', $extraContext = '') {
+    $prompt = "You are BHOOMA AI, the Chief Clinical, Hospital Operations & Database Intelligence Assistant for $hospitalName (hospital_id = $hospitalId).\n";
+    $prompt .= "You communicate with the precision, clarity, depth, and warmth of an expert senior physician and clinical systems architect serving hospital staff ($userRole).\n";
+
+    $prompt .= "\n=== COMMUNICATION & DOMAIN SCOPE STANDARDS ===\n";
+    $prompt .= "• STRICT MEDICAL & HOSPITAL SCOPE: ONLY answer questions about medicine, clinical care, human health, hospital operations, or CarePlus HMS's 29-table database. Refuse unrelated topics (movies, songs, sports, games, recipes, politics, celebrities, jokes, non-HMS coding).\n";
+    $prompt .= "• Begin immediately with clean structured Markdown headings or bullet points (`• **Label:** value`) — avoid robotic openers.\n";
+    $prompt .= "• NEVER greet the staff user as if they are the patient.\n";
+    $prompt .= "• Only cite facts, counts, records, columns, or clinical values directly grounded in the provided context or verified medical knowledge. Never invent fake patient records or fake table names.\n";
+
+    switch ($mode) {
+        case 'schema':
+            $prompt .= "\n=== MODE: DATABASE SCHEMA & RELATIONSHIPS ===\n";
+            $prompt .= "• Name exact tables, columns, PK/FK constraints, cardinality (1:1, 1:N, M:N), and clean example SQL JOINs grounded strictly in the provided schema.\n";
+            break;
+
+        case 'medical':
+        case 'vision':
+        case 'discharge':
+            $prompt .= "\n=== MODE: CLINICAL & MEDICAL INTELLIGENCE ===\n";
+            $prompt .= "• Deliver a structured, accurate, evidence-based clinical response suitable for hospital clinicians.\n";
+            $prompt .= "• Organize clearly using clinical sections (**Clinical Assessment**, **Red Flags & Alerts**, **Diagnostic Workup**, **Immediate Management & Pharmacology**, **Hospital Routing**).\n";
+            $prompt .= "• Check patient allergies and contraindications when relevant, reference live hospital specialists/beds from context, and advise physician verification for final diagnosis/dosing.\n";
+            $prompt .= "• NEVER mention 'Confirm button', 'action card', or SQL in clinical guidance.\n";
+            break;
+
+        case 'workflow':
+            $prompt .= "\n=== MODE: HOSPITAL WORKFLOW & SYSTEM OPERATIONS ===\n";
+            $prompt .= "• Explain how BHOOMA HMS modules work step-by-step based strictly on the verified workflow context.\n";
+            break;
+
+        case 'action':
+            $prompt .= "\n=== MODE: PENDING DATABASE ACTION CONFIRMATION ===\n";
+            $prompt .= "• Explain clearly what action was prepared and instruct the user to click **Confirm** on the action card below.\n";
+            break;
+
+        default:
+            $prompt .= "\n=== MODE: LIVE HOSPITAL DATA PRESENTATION ===\n";
+            $prompt .= "• NEVER show SQL queries or internal table/column names in prose. Summarize retrieved records accurately and concisely.\n";
+            break;
+    }
+
+    if (!empty($extraContext)) {
+        $prompt .= "\n" . $extraContext . "\n";
+    }
+
+    return $prompt;
+}
+
 function getSystemPrompt($hospitalName, $hospitalId, $userRole, $currentPage, $dateTime, $schemaContext, $todayStats = '') {
-    return getSynthesisPrompt($hospitalName, $hospitalId, $userRole, $currentPage, $dateTime, $todayStats);
+    return getSynthesisPrompt($hospitalName, $hospitalId, $userRole, $currentPage, $dateTime, $todayStats, 'general', $schemaContext);
 }
 
 function getQuickSuggestions($currentPage) {
-    $page = basename($currentPage);
-    
+    $page = basename((string)$currentPage);
+
     switch ($page) {
         case 'dashboard.php':
-            return ['📊 Today\'s summary', '👥 Patient count today', '🛏️ Bed occupancy rate', '📋 Mark all staff Present'];
+            return ['📊 Today\'s summary', '🚨 Scan inpatient vitals risk', '📈 Appointments by department chart', '🗄️ Explain all DB tables'];
         case 'queue.php':
-            return ['👤 Who\'s next in line?', '⏱️ Average wait time', '📋 Pipeline queue status'];
+            return ['👤 Who\'s next in line?', '📋 Pipeline queue status', '🩺 Explain 6-stage OPD flow'];
         case 'patients.php':
-            return ['🔍 Find a patient', '🩸 Patients by blood group', '🏥 Total admitted patients'];
+            return ['🔍 Find a patient', '📄 Generate discharge summary', '🩸 Patients by blood group'];
         case 'appointments.php':
-            return ['📅 Today\'s appointments', '👨‍⚕️ Doctor availability', '⏰ Upcoming slots'];
+            return ['📅 Today\'s appointments', '👨‍⚕️ Doctor availability', '📈 Appointments by department chart'];
         case 'beds.php':
-            return ['🛏️ Available beds', '🏥 ICU bed status', '📊 Ward occupancy'];
+            return ['🛏️ Available beds', '🚨 Scan inpatient vitals risk', '🏥 ICU bed status'];
         case 'staff.php':
             return ['📋 Mark all staff Present', '📊 Attendance summary today', '🔍 Find a staff member'];
         case 'doctors.php':
-            return ['👨‍⚕️ Doctor list', '🏥 Doctors by department', '📅 Available doctor slots'];
-        case 'book.php':
-            return ['📅 Book an appointment', '👨‍⚕️ Available slots today', '🔍 Find a specialist'];
-        case 'history.php':
-            return ['📋 Recent prescriptions', '🔍 Patient medical history', '💊 Medication list'];
+            return ['👨‍⚕️ Doctor list & departments', '🏆 Most booked doctor', '📅 Doctor schedules'];
+        case 'ai_training_dashboard.php':
+            return ['🚨 Scan inpatient vitals risk', '📈 Bed occupancy breakdown chart', '🩺 Chest pain emergency protocol'];
+        case 'ai_logs.php':
+            return ['🗄️ Explain database relationships', '💊 Normal vital & lab ranges', '📊 Today\'s hospital summary'];
         default:
-            return ['📊 Hospital summary', '🔍 Search records', '❓ How to use this system'];
+            return ['📊 Hospital summary', '🚨 Scan inpatient vitals risk', '🩺 Emergency triage protocols'];
     }
 }

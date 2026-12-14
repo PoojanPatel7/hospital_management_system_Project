@@ -1,6 +1,6 @@
 <!-- File Upload Modal Component -->
 <div class="modal fade hidden fixed inset-0 z-[100] flex items-center justify-center p-4" id="uploadModal" tabindex="-1" role="dialog">
-    <div class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm transition-opacity" onclick="closeUploadModal()"></div>
+    <div class="fixed inset-0 bg-[#182026]/80 transition-opacity" onclick="closeUploadModal()"></div>
     <div class="bg-[#16213e] rounded-2xl shadow-2xl w-full max-w-4xl relative flex flex-col max-h-[90vh] text-white border border-slate-700">
         
         <!-- Header -->

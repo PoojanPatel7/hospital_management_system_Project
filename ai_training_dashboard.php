@@ -2,214 +2,271 @@
 // ai_training_dashboard.php - Real-Time AI Model Training & GPU Process Monitor
 require_once 'auth.php';
 require_once 'db.php';
+@require_once __DIR__ . '/ai/config.php';
 include 'includes/header.php';
 
 $hospitalId = (int)($_SESSION['hospital_id'] ?? 1);
 $hospitalName = $_SESSION['hospital_name'] ?? 'BHOOMA Medicare Hospital';
 $userRole = $_SESSION['staff_role'] ?? 'Admin';
+$systemMode = getSystemMode($conn);
+$isAiEnabled = isAiModeEnabled($conn);
+$initAiCfg = function_exists('loadAiConfig') ? loadAiConfig($conn, $hospitalId) : ['provider' => 'ollama', 'default_model' => 'hms-ai:latest', 'medical_model' => '', 'context_window' => 4096];
+$initModelName = $initAiCfg['default_model'] ?? 'hms-ai:latest';
+$initProvider = $initAiCfg['provider'] ?? 'ollama';
 ?>
 
 <!-- Load Chart.js for High-Precision Loss Curve Rendering -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-<div class="space-y-6">
+<div class="space-y-5 sm:space-y-6 font-sans pb-10">
 
-  <!-- ================= TOP HERO: CLEAN & MODERN ================= -->
-  <div class="relative overflow-hidden bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-5 sm:p-7 rounded-3xl text-white shadow-xl border border-slate-800">
-    <!-- Ambient Neural Glow -->
-    <div class="absolute -right-16 -top-16 w-72 h-72 bg-indigo-500/15 rounded-full blur-3xl pointer-events-none"></div>
-    <div class="absolute right-1/3 -bottom-20 w-56 h-56 bg-teal-500/10 rounded-full blur-3xl pointer-events-none"></div>
-
-    <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+  <?php if (!$isAiEnabled): ?>
+  <!-- College Project Preview Banner -->
+  <div data-cp-enter class="cp-card p-3.5 sm:p-4 !bg-[#FEF3C7] !border-[#FCD34D] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[#78350F]">
+    <div class="flex items-start sm:items-center gap-2.5">
+      <i class="fa-solid fa-graduation-cap text-lg text-[#B45309] shrink-0 mt-0.5 sm:mt-0"></i>
       <div>
-        <div class="flex flex-wrap items-center gap-2 mb-2">
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-            <i class="fa-solid fa-microchip"></i>
-            <span>NVIDIA RTX 4060 GPU</span>
-          </span>
-          <span id="daemon-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span id="daemon-status-text">Ollama Active: hms-ai:latest</span>
-          </span>
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-500/20 text-teal-300 border border-teal-500/30">
-            <i class="fa-solid fa-shield-halved"></i>
-            <span>100% Private On-Device</span>
-          </span>
-        </div>
-
-        <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white flex items-center gap-3">
-          <span>Hospital AI &amp; Model Lab</span>
-        </h1>
-        <p class="text-xs sm:text-sm text-slate-300 max-w-2xl mt-1 font-medium">
-          Manage local hospital AI models, test clinical queries in real-time, and fine-tune on hospital records with zero cloud data leaks.
-        </p>
-      </div>
-
-      <!-- Quick Action Toolbar -->
-      <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
-        <button onclick="trainAiOnLiveDb()" id="btn-hero-train-live" class="flex-1 sm:flex-none justify-center px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold transition shadow-md shadow-emerald-600/30 flex items-center gap-2 cursor-pointer" title="Train and synchronize AI on current live MySQL database records">
-          <i class="fa-solid fa-database text-amber-300"></i>
-          <span>Train on Live DB</span>
-        </button>
-        <button onclick="handleDashboardStartBoth()" id="btn-start-both-lab" class="flex-1 sm:flex-none justify-center px-4 py-2.5 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold transition shadow-md shadow-indigo-600/30 flex items-center gap-2 cursor-pointer" title="Start Ollama LLM and preload trained hms-ai model into GPU VRAM">
-          <i class="fa-solid fa-bolt-lightning text-amber-300"></i>
-          <span>Start AI Engine</span>
-        </button>
-        <button onclick="startTrainingRun()" id="btn-start-train" class="flex-1 sm:flex-none justify-center px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold transition border border-slate-700 shadow-sm flex items-center gap-2 cursor-pointer">
-          <i class="fa-solid fa-rotate text-teal-400"></i>
-          <span>Retrain Model</span>
-        </button>
-        <button onclick="refreshAllTelemetry()" class="p-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs transition border border-white/10 cursor-pointer" title="Refresh Live Status">
-          <i class="fa-solid fa-arrows-rotate"></i>
-        </button>
+        <div class="text-xs font-extrabold text-[#78350F]">College Final Year Project Suite Preview</div>
+        <p class="text-[11px] font-medium text-[#78350F]">Hospital is currently set to Client Mode (clean hospital operations). This AI Lab page belongs to your College Project Suite.</p>
       </div>
     </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <button type="button" onclick="toggleSystemMode('college')" class="cp-btn cp-btn-primary !min-h-[40px] !py-1.5 !px-3.5 !text-xs">
+        <i class="fa-solid fa-graduation-cap"></i>
+        <span>Enable College Mode</span>
+      </button>
+      <a href="dashboard.php" class="cp-btn cp-btn-secondary !min-h-[40px] !py-1.5 !px-3.5 !text-xs">
+        Return to Dashboard
+      </a>
+    </div>
   </div>
+  <?php endif; ?>
 
-  <!-- ================= 4 CLEAN SUMMARY STATS ================= -->
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-    <!-- Stat 1: AI Engine Status -->
-    <div class="apple-card p-4 sm:p-5 bg-white border border-slate-200/80 rounded-2xl shadow-2xs">
+  <!-- ================= TOP HERO: BHOOMA TERRACOTTA & SLATE ================= -->
+  <section data-cp-enter class="cp-card p-5 sm:p-7 flex flex-col xl:flex-row xl:items-center justify-between gap-5">
+    <div class="min-w-0">
+      <div class="flex flex-wrap items-center gap-2 mb-2.5">
+        <span class="cp-pill text-[11px] bg-[#182026] text-white">
+          <i class="fa-solid fa-microchip text-[#F2C9BE]"></i>
+          <span id="hero-gpu-badge" class="cp-num">Local Compute Probe</span>
+        </span>
+        <span id="daemon-status-badge" class="cp-pill text-[11px] bg-[#E7F5F1] text-[#0F6B58] border border-[#A7DFD2]">
+          <span class="w-2 h-2 rounded-full bg-[#0F6B58] shrink-0"></span>
+          <span id="daemon-status-text" class="cp-mono"><?php echo htmlspecialchars(strtoupper($initProvider) . ': ' . $initModelName); ?></span>
+        </span>
+        <span class="cp-pill text-[11px] bg-[#FCEEE9] text-[#A8432A] border border-[#F2C9BE]">
+          <i class="fa-solid fa-shield-halved"></i>
+          <span>Local Server Execution</span>
+        </span>
+      </div>
+
+      <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-[#182026]">
+        Hospital AI &amp; Model Lab
+      </h1>
+      <p class="text-xs sm:text-sm text-[#4B5563] max-w-2xl mt-1 font-medium">
+        Manage local hospital AI models, inspect live Ollama status, and review dataset or adapter files present on disk.
+      </p>
+    </div>
+
+    <!-- Quick Action Toolbar -->
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
+      <button type="button" onclick="trainAiOnLiveDb()" id="btn-hero-train-live" class="cp-btn cp-btn-pine flex-1 sm:flex-none !min-h-[44px] !text-xs" title="Train and synchronize AI on current live MySQL database records">
+        <i class="fa-solid fa-database"></i>
+        <span>Train on Live DB</span>
+      </button>
+      <button type="button" onclick="handleDashboardStartBoth()" id="btn-start-both-lab" class="cp-btn cp-btn-primary flex-1 sm:flex-none !min-h-[44px] !text-xs" title="Start Ollama LLM and preload local model into memory">
+        <i class="fa-solid fa-bolt-lightning"></i>
+        <span>Start AI Engine</span>
+      </button>
+      <button type="button" onclick="startTrainingRun()" id="btn-start-train" class="cp-btn cp-btn-ink flex-1 sm:flex-none !min-h-[44px] !text-xs">
+        <i class="fa-solid fa-rotate text-[#F2C9BE]"></i>
+        <span>Retrain Model</span>
+      </button>
+      <button type="button" onclick="refreshAllTelemetry()" class="cp-btn cp-btn-secondary !min-h-[44px] !px-3.5 !text-xs" title="Refresh Live Status" aria-label="Refresh Live Status">
+        <i class="fa-solid fa-arrows-rotate"></i>
+      </button>
+    </div>
+  </section>
+
+  <!-- ================= 4 TELEMETRY SUMMARY CARDS ================= -->
+  <section data-cp-enter class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+    <!-- Stat 1: AI Engine Status (Pine) -->
+    <div class="cp-card cp-card-interactive p-4 sm:p-5">
       <div class="flex items-center justify-between">
-        <span class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">Engine Status</span>
-        <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs">
+        <span class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#5C6470]">Engine Status</span>
+        <div class="w-8 h-8 rounded-xl bg-[#E7F5F1] border border-[#A7DFD2] text-[#0F6B58] flex items-center justify-center text-xs shrink-0">
           <i class="fa-solid fa-bolt"></i>
         </div>
       </div>
-      <div class="mt-2">
-        <div class="text-xl sm:text-2xl font-black text-emerald-700 flex items-center gap-1.5" id="stat-engine-text">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-          <span>Online</span>
+      <div class="mt-2.5">
+        <div class="text-xl sm:text-2xl font-extrabold text-[#182026] flex items-center gap-2" id="stat-engine-text">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#5C6470] shrink-0"></span>
+          <span>Checking...</span>
         </div>
-        <span id="stat-latency-text" class="text-[11px] font-semibold text-slate-400">Localhost &bull; ~210 ms</span>
+        <span id="stat-latency-text" class="text-[11px] font-semibold text-[#5C6470] cp-mono cp-num block mt-0.5">Probing Ollama daemon</span>
       </div>
     </div>
 
-    <!-- Stat 2: Active Model -->
-    <div class="apple-card p-4 sm:p-5 bg-white border border-slate-200/80 rounded-2xl shadow-2xs">
+    <!-- Stat 2: Active Model (Terracotta) -->
+    <div class="cp-card cp-card-interactive p-4 sm:p-5">
       <div class="flex items-center justify-between">
-        <span class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">Active Model</span>
-        <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs">
+        <span class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#5C6470]">Active Model</span>
+        <div class="w-8 h-8 rounded-xl bg-[#FCEEE9] border border-[#F2C9BE] text-[#A8432A] flex items-center justify-center text-xs shrink-0">
           <i class="fa-solid fa-brain"></i>
         </div>
       </div>
-      <div class="mt-2">
-        <div class="text-lg sm:text-xl font-black text-slate-900 truncate" id="stat-model-name">hms-ai:latest</div>
-        <span class="text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md inline-block mt-0.5">Qwen2.5-3B LoRA</span>
+      <div class="mt-2.5">
+        <div class="text-lg sm:text-xl font-extrabold text-[#182026] truncate cp-mono" id="stat-model-name">--</div>
+        <span id="stat-model-sub" class="text-[11px] font-bold text-[#A8432A] bg-[#FCEEE9] border border-[#F2C9BE] px-2 py-0.5 rounded-md inline-block mt-1 cp-num">Not Verified</span>
       </div>
     </div>
 
-    <!-- Stat 3: Dataset Examples -->
-    <div class="apple-card p-4 sm:p-5 bg-white border border-slate-200/80 rounded-2xl shadow-2xs">
+    <!-- Stat 3: Dataset Examples (Charcoal) -->
+    <div class="cp-card cp-card-interactive p-4 sm:p-5">
       <div class="flex items-center justify-between">
-        <span class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">Dataset Volume</span>
-        <div class="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center text-xs">
+        <span class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#5C6470]">Dataset Volume</span>
+        <div class="w-8 h-8 rounded-xl bg-[#182026] text-white flex items-center justify-center text-xs shrink-0">
           <i class="fa-solid fa-database"></i>
         </div>
       </div>
-      <div class="mt-2">
-        <div class="text-xl sm:text-2xl font-black text-slate-900" id="kpi-dataset">3,000,000</div>
-        <span class="text-[11px] font-semibold text-slate-400">21 Tables &bull; ChatML</span>
+      <div class="mt-2.5">
+        <div class="text-xl sm:text-2xl font-extrabold text-[#182026] cp-mono cp-num" id="kpi-dataset">--</div>
+        <span id="kpi-dataset-sub" class="text-[11px] font-semibold text-[#5C6470] cp-num block mt-0.5">Checking local JSONL corpus</span>
       </div>
     </div>
 
-    <!-- Stat 4: Loss Convergence -->
-    <div class="apple-card p-4 sm:p-5 bg-white border border-slate-200/80 rounded-2xl shadow-2xs">
+    <!-- Stat 4: Loss Convergence (Terracotta & Pine) -->
+    <div class="cp-card cp-card-interactive p-4 sm:p-5">
       <div class="flex items-center justify-between">
-        <span class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">Convergence</span>
-        <div class="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-xs">
+        <span class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#5C6470]">Adapter / Loss</span>
+        <div class="w-8 h-8 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC] text-[#A8432A] flex items-center justify-center text-xs shrink-0">
           <i class="fa-solid fa-chart-line"></i>
         </div>
       </div>
-      <div class="mt-2">
-        <div class="text-xl sm:text-2xl font-black text-purple-700 flex items-baseline gap-1.5">
-          <span id="kpi-loss">0.0021</span>
-          <span class="text-[11px] text-emerald-600 font-bold bg-emerald-50 px-1.5 py-0.5 rounded">99.9%</span>
+      <div class="mt-2.5">
+        <div class="text-xl sm:text-2xl font-extrabold text-[#A8432A] flex items-baseline gap-2 flex-wrap">
+          <span id="kpi-loss" class="cp-mono cp-num">Not Trained</span>
         </div>
-        <span class="text-[11px] font-semibold text-slate-400" id="kpi-steps">8,250,000 Steps</span>
+        <span class="text-[11px] font-semibold text-[#5C6470] cp-mono cp-num block mt-0.5" id="kpi-steps">Weights unavailable on disk</span>
       </div>
     </div>
-  </div>
+  </section>
 
   <!-- Hidden elements for backward compatibility -->
   <div class="hidden">
-    <div id="kpi-adapter">74.2 MB</div>
-    <div id="kpi-steps-bar" style="width: 100%"></div>
+    <div id="kpi-adapter">Unavailable</div>
+    <div id="kpi-steps-bar" style="width: 0%"></div>
   </div>
 
+  <!-- ================= MODEL & ENGINE SWITCHER ================= -->
+  <section data-cp-enter>
+    <?php $switcherTheme = 'careplus'; include __DIR__ . '/includes/ai_model_switcher.php'; ?>
+  </section>
+
   <!-- ================= TAB NAVIGATION ================= -->
-  <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-    <div class="bg-slate-100 p-1 rounded-2xl flex items-center border border-slate-200 text-xs font-semibold shadow-inner shrink-0">
-      <button id="tab-btn-playground" onclick="switchLabTab('playground')" class="px-4 py-2 rounded-xl bg-white shadow-xs text-slate-900 font-extrabold transition flex items-center gap-2">
-        <i class="fa-solid fa-flask-vial text-purple-600"></i>
+  <nav aria-label="AI Lab Sections" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+    <div class="bg-[#FAF7F2] p-1 rounded-2xl flex items-center gap-1 border border-[#E2D9CC] text-xs shrink-0">
+      <button type="button" id="tab-btn-playground" onclick="switchLabTab('playground')" class="min-h-[44px] px-4 py-2 rounded-xl bg-[#182026] text-white font-extrabold transition flex items-center gap-2 cursor-pointer">
+        <i class="fa-solid fa-flask-vial text-[#F2C9BE]"></i>
         <span>AI Playground (Test Queries)</span>
       </button>
-      <button id="tab-btn-training" onclick="switchLabTab('training')" class="px-4 py-2 rounded-xl text-slate-600 hover:text-slate-900 font-bold transition flex items-center gap-2">
-        <i class="fa-solid fa-sliders text-indigo-600"></i>
+      <button type="button" id="tab-btn-training" onclick="switchLabTab('training')" class="min-h-[44px] px-4 py-2 rounded-xl text-[#4B5563] hover:text-[#182026] hover:bg-white/70 font-bold transition flex items-center gap-2 cursor-pointer">
+        <i class="fa-solid fa-sliders text-[#A8432A]"></i>
         <span>Training &amp; Dataset</span>
       </button>
-      <button id="tab-btn-telemetry" onclick="switchLabTab('telemetry')" class="px-4 py-2 rounded-xl text-slate-600 hover:text-slate-900 font-bold transition flex items-center gap-2">
-        <i class="fa-solid fa-microchip text-teal-600"></i>
+      <button type="button" id="tab-btn-telemetry" onclick="switchLabTab('telemetry')" class="min-h-[44px] px-4 py-2 rounded-xl text-[#4B5563] hover:text-[#182026] hover:bg-white/70 font-bold transition flex items-center gap-2 cursor-pointer">
+        <i class="fa-solid fa-microchip text-[#0F6B58]"></i>
         <span>Hardware &amp; Loss Chart</span>
       </button>
     </div>
-  </div>
+  </nav>
 
   <!-- ================= TAB 1: AI PLAYGROUND ================= -->
   <div id="tab-section-playground" class="space-y-4">
-    <div class="apple-card p-5 sm:p-7 bg-white border border-slate-200/90 rounded-2xl shadow-sm space-y-4">
+    <div class="cp-card p-5 sm:p-6 space-y-4">
       <div>
-        <h2 class="text-lg font-black text-slate-900 flex items-center gap-2">
-          <i class="fa-solid fa-message text-indigo-600"></i>
+        <h2 class="text-base sm:text-lg font-extrabold text-[#182026] flex items-center gap-2">
+          <i class="fa-solid fa-message text-[#A8432A]"></i>
           <span>Interactive AI Playground</span>
         </h2>
-        <p class="text-xs text-slate-500 mt-0.5">Test real-time hospital queries, natural language patient lookups, and bed allocation requests.</p>
+        <p class="text-xs text-[#4B5563] mt-0.5 font-medium">Test real-time hospital queries, natural language patient lookups, and bed allocation requests.</p>
       </div>
 
       <!-- Preset Operational Tests Chips -->
       <div>
-        <label class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-2">1-Click Test Presets:</label>
-        <div class="flex flex-wrap gap-1.5">
-          <button type="button" onclick="setTestPrompt('Find all male patients with blood group A+')" class="text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-800 px-3 py-1.5 rounded-xl border border-rose-200/70 transition shadow-2xs">
-            🩸 A+ Blood Patients
+        <span class="text-[11px] font-bold text-[#5C6470] uppercase tracking-wider block mb-2">1-Click Test Presets:</span>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="setTestPrompt('Find all male patients with blood group A+')" class="min-h-[38px] text-xs font-bold bg-[#FCEEE9] hover:bg-[#F9DDD4] text-[#A8432A] px-3 py-1.5 rounded-xl border border-[#F2C9BE] transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-droplet text-[11px]"></i>
+            <span>A+ Blood Patients</span>
           </button>
-          <button type="button" onclick="setTestPrompt('Kaun sa room khali hai hospital me?')" class="text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 px-3 py-1.5 rounded-xl border border-indigo-200/70 transition shadow-2xs">
-            🏨 Available Beds &amp; Rooms
+          <button type="button" onclick="setTestPrompt('Kaun sa room khali hai hospital me?')" class="min-h-[38px] text-xs font-bold bg-[#E7F5F1] hover:bg-[#D5EFE8] text-[#0F6B58] px-3 py-1.5 rounded-xl border border-[#A7DFD2] transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-bed text-[11px]"></i>
+            <span>Available Beds &amp; Rooms</span>
           </button>
-          <button type="button" onclick="setTestPrompt('Who is present today in staff?')" class="text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 px-3 py-1.5 rounded-xl border border-emerald-200/70 transition shadow-2xs">
-            👥 Staff On Duty Today
+          <button type="button" onclick="setTestPrompt('Who is present today in staff?')" class="min-h-[38px] text-xs font-bold bg-[#FAF7F2] hover:bg-[#F2ECE1] text-[#182026] px-3 py-1.5 rounded-xl border border-[#E2D9CC] transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-users text-[#0F6B58] text-[11px]"></i>
+            <span>Staff On Duty Today</span>
           </button>
-          <button type="button" onclick="setTestPrompt('Add doctor Dr. Rajesh Verma in Orthopedics department')" class="text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-800 px-3 py-1.5 rounded-xl border border-sky-200/70 transition shadow-2xs">
-            👨‍⚕️ Add Doctor Form
+          <button type="button" onclick="setTestPrompt('Add doctor Dr. Rajesh Verma in Orthopedics department')" class="min-h-[38px] text-xs font-bold bg-[#FAF7F2] hover:bg-[#F2ECE1] text-[#182026] px-3 py-1.5 rounded-xl border border-[#E2D9CC] transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-user-doctor text-[#A8432A] text-[11px]"></i>
+            <span>Add Doctor Form</span>
           </button>
-          <button type="button" onclick="setTestPrompt('Register new patient Dev Patel male blood group A+ age 32 phone 9825144332')" class="text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 px-3 py-1.5 rounded-xl border border-teal-200/70 transition shadow-2xs">
-            📝 Register Patient
+          <button type="button" onclick="setTestPrompt('Register new patient Dev Patel male blood group A+ age 32 phone 9825144332')" class="min-h-[38px] text-xs font-bold bg-[#E7F5F1] hover:bg-[#D5EFE8] text-[#0F6B58] px-3 py-1.5 rounded-xl border border-[#A7DFD2] transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-hospital-user text-[11px]"></i>
+            <span>Register Patient</span>
           </button>
-          <button type="button" onclick="setTestPrompt('Patient has sudden chest pain and sweating, what to do?')" class="text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 px-3 py-1.5 rounded-xl border border-amber-200/70 transition shadow-2xs">
-            🚨 Cardiac Emergency Triage
+          <button type="button" onclick="setTestPrompt('Patient has sudden chest pain and sweating, what to do?')" class="min-h-[38px] text-xs font-bold bg-[#FEF3C7] hover:bg-[#FDE68A] text-[#78350F] px-3 py-1.5 rounded-xl border border-[#FCD34D] transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-heart-pulse text-[#B45309] text-[11px]"></i>
+            <span>Cardiac Emergency Triage</span>
+          </button>
+          <button type="button" onclick="setTestPrompt('Explain all 29 database tables and how their foreign key relationships work')" class="min-h-[38px] text-xs font-bold bg-[#FAF7F2] hover:bg-[#F2ECE1] text-[#182026] px-3 py-1.5 rounded-xl border border-[#E2D9CC] transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-diagram-project text-[#A8432A] text-[11px]"></i>
+            <span class="cp-num">All 29 DB Tables &amp; Relations</span>
+          </button>
+          <button type="button" onclick="setTestPrompt('Show doctors with their departments and specialties')" class="min-h-[38px] text-xs font-bold bg-[#FAF7F2] hover:bg-[#F2ECE1] text-[#182026] px-3 py-1.5 rounded-xl border border-[#E2D9CC] transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-stethoscope text-[#0F6B58] text-[11px]"></i>
+            <span>Doctors &amp; Departments Join</span>
+          </button>
+          <button type="button" onclick="setTestPrompt('What are normal adult vital signs, CBC, LFT, RFT, and HbA1c reference ranges?')" class="min-h-[38px] text-xs font-bold bg-[#FCEEE9] hover:bg-[#F9DDD4] text-[#A8432A] px-3 py-1.5 rounded-xl border border-[#F2C9BE] transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-vials text-[11px]"></i>
+            <span>Vitals &amp; Lab Ranges</span>
+          </button>
+          <button type="button" onclick="setTestPrompt('Show active consultation charges and recent online consultations')" class="min-h-[38px] text-xs font-bold bg-[#FAF7F2] hover:bg-[#F2ECE1] text-[#182026] px-3 py-1.5 rounded-xl border border-[#E2D9CC] transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-receipt text-[#182026] text-[11px]"></i>
+            <span>Charges &amp; Online Consults</span>
+          </button>
+          <button type="button" onclick="setTestPrompt('Scan inpatient vitals risk and early warning alerts')" class="min-h-[38px] text-xs font-bold bg-[#FEE2E2] hover:bg-[#FECACA] text-[#991B1B] px-3 py-1.5 rounded-xl border border-[#FCA5A5] transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-triangle-exclamation text-[11px]"></i>
+            <span>Vitals Early Warning Scan</span>
+          </button>
+          <button type="button" onclick="setTestPrompt('Show appointments by department as a chart')" class="min-h-[38px] text-xs font-bold bg-[#E7F5F1] hover:bg-[#D5EFE8] text-[#0F6B58] px-3 py-1.5 rounded-xl border border-[#A7DFD2] transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-chart-column text-[11px]"></i>
+            <span>Department Appointments Chart</span>
           </button>
         </div>
       </div>
 
       <!-- Prompt Input Bar -->
-      <div class="space-y-2">
-        <div class="relative">
-          <textarea 
-            id="playground-prompt" 
-            rows="3" 
-            class="w-full text-xs sm:text-sm font-semibold p-3.5 rounded-2xl border border-slate-300 focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 outline-none transition bg-slate-50 focus:bg-white shadow-2xs" 
+      <div class="space-y-2.5">
+        <div>
+          <label for="playground-prompt" class="sr-only">Hospital AI Prompt</label>
+          <textarea
+            id="playground-prompt"
+            rows="3"
+            class="cp-input !text-xs sm:!text-sm font-semibold"
             placeholder="Type any hospital command, patient search, or question in English, Hindi, or Gujarati..."></textarea>
         </div>
 
         <div class="flex items-center justify-between gap-3 flex-wrap">
-          <span id="playground-latency" class="text-xs font-mono text-slate-500">
-            Latency: <strong class="text-slate-700">Ready</strong>
+          <span id="playground-latency" class="text-xs cp-mono cp-num text-[#5C6470]">
+            Latency: <strong class="text-[#182026]">Ready</strong>
           </span>
           <div class="flex items-center gap-2">
-            <button type="button" onclick="clearPlayground()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 font-bold text-xs transition">
+            <button type="button" onclick="clearPlayground()" class="cp-btn cp-btn-secondary !min-h-[44px] !text-xs">
               Clear
             </button>
-            <button type="button" onclick="runPlaygroundPrompt()" id="btn-run-prompt" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black transition shadow-md shadow-indigo-600/30 flex items-center gap-2 cursor-pointer">
+            <button type="button" onclick="runPlaygroundPrompt()" id="btn-run-prompt" class="cp-btn cp-btn-primary !min-h-[44px] !text-xs">
               <i class="fa-solid fa-paper-plane text-xs"></i>
               <span>Ask Hospital AI</span>
             </button>
@@ -219,9 +276,9 @@ $userRole = $_SESSION['staff_role'] ?? 'Admin';
 
       <!-- Response Output Box -->
       <div>
-        <label class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">AI Response &amp; Analysis:</label>
-        <div id="playground-output" class="p-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs sm:text-sm text-slate-800 min-h-[160px] max-h-96 overflow-y-auto whitespace-pre-wrap font-sans custom-scrollbar">
-          <span class="text-slate-400 italic">Select one of the quick presets above or type a question to test how your local AI responds...</span>
+        <span class="text-[11px] font-bold text-[#5C6470] uppercase tracking-wider block mb-1.5">AI Response &amp; Analysis:</span>
+        <div id="playground-output" class="p-4 bg-[#FAF7F2] border border-[#E2D9CC] rounded-2xl text-xs sm:text-sm text-[#182026] min-h-[160px] max-h-96 overflow-y-auto whitespace-pre-wrap font-sans custom-scrollbar">
+          <span class="text-[#5C6470] italic">Select one of the quick presets above or type a question to test how your local AI responds.</span>
         </div>
       </div>
     </div>
@@ -229,108 +286,107 @@ $userRole = $_SESSION['staff_role'] ?? 'Admin';
 
   <!-- ================= TAB 2: TRAINING & DATASET ================= -->
   <div id="tab-section-training" class="hidden space-y-6">
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
       <!-- Left: Dataset & Retraining Controls -->
-      <div class="apple-card p-6 bg-white border border-slate-200/90 rounded-2xl shadow-sm space-y-5">
+      <div class="cp-card p-5 sm:p-6 space-y-5">
         <div>
-          <h2 class="text-lg font-black text-slate-900 flex items-center gap-2">
-            <i class="fa-solid fa-brain text-teal-600"></i>
+          <h2 class="text-lg font-extrabold text-[#182026] flex items-center gap-2">
+            <i class="fa-solid fa-brain text-[#0F6B58]"></i>
             <span>Hospital AI Training &amp; Knowledge</span>
           </h2>
-          <p class="text-xs text-slate-500 mt-0.5">Keep the AI up-to-date with newly registered patients, doctors, and bed layouts.</p>
+          <p class="text-xs text-[#4B5563] mt-0.5">Keep the AI synchronized with newly registered patients, doctors, and bed layouts.</p>
         </div>
 
         <!-- Train on Current Live Database Data Card -->
-        <div class="p-5 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50 to-indigo-50 border border-emerald-200/80 space-y-3.5 shadow-2xs">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <span class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-sm shadow-xs">
+        <div class="p-4 sm:p-5 rounded-2xl bg-[#E7F5F1] border border-[#A7DFD2] space-y-3.5">
+          <div class="flex items-start sm:items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2.5">
+              <span class="w-9 h-9 rounded-xl bg-[#0F6B58] text-white flex items-center justify-center text-sm shrink-0">
                 <i class="fa-solid fa-database"></i>
               </span>
               <div>
-                <h3 class="text-sm font-black text-slate-900 leading-tight">Train AI on Current Live Database</h3>
-                <span class="text-[11px] text-slate-500 font-medium">Synchronize AI memory directly from active MySQL tables</span>
+                <h3 class="text-sm font-extrabold text-[#182026] leading-tight">Train AI on Current Live Database</h3>
+                <span class="text-[11px] text-[#0F6B58] font-semibold">Synchronize AI memory directly from active MySQL tables</span>
               </div>
             </div>
-            <span id="live-db-synced-badge" class="text-[11px] font-bold text-emerald-800 bg-emerald-100/80 border border-emerald-300/70 px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span id="live-db-badge-text">100% Synced</span>
+            <span id="live-db-synced-badge" class="cp-pill text-[11px] text-[#0F6B58] bg-white border border-[#A7DFD2]">
+              <span class="w-2 h-2 rounded-full bg-[#0F6B58] shrink-0"></span>
+              <span id="live-db-badge-text" class="cp-mono cp-num">Checking DB</span>
             </span>
           </div>
-          <p class="text-xs text-slate-600 leading-relaxed">
-            Instantly indexes all live <strong>patients, doctors, bed occupancies, appointments, files, and staff</strong> into the AI engine. Makes the AI 100% accurate on newly added hospital records without any cloud sync.
+          <p class="text-xs text-[#182026] leading-relaxed font-medium">
+            Indexes active <strong>patients, doctors, bed occupancies, appointments, files, and staff</strong> from MySQL for local context lookup.
           </p>
-          <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center" id="live-db-stat-cards">
-            <!-- populated by JS -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-center" id="live-db-stat-cards">
+            <div class="bg-white p-2.5 rounded-xl border border-[#A7DFD2] space-y-1.5"><div class="cp-skel h-4 w-8 mx-auto"></div><div class="cp-skel h-2.5 w-12 mx-auto"></div></div>
+            <div class="bg-white p-2.5 rounded-xl border border-[#A7DFD2] space-y-1.5"><div class="cp-skel h-4 w-8 mx-auto"></div><div class="cp-skel h-2.5 w-12 mx-auto"></div></div>
+            <div class="bg-white p-2.5 rounded-xl border border-[#A7DFD2] space-y-1.5"><div class="cp-skel h-4 w-8 mx-auto"></div><div class="cp-skel h-2.5 w-12 mx-auto"></div></div>
+            <div class="bg-white p-2.5 rounded-xl border border-[#A7DFD2] space-y-1.5"><div class="cp-skel h-4 w-8 mx-auto"></div><div class="cp-skel h-2.5 w-12 mx-auto"></div></div>
+            <div class="bg-white p-2.5 rounded-xl border border-[#A7DFD2] space-y-1.5"><div class="cp-skel h-4 w-8 mx-auto"></div><div class="cp-skel h-2.5 w-12 mx-auto"></div></div>
+            <div class="bg-white p-2.5 rounded-xl border border-[#A7DFD2] space-y-1.5"><div class="cp-skel h-4 w-8 mx-auto"></div><div class="cp-skel h-2.5 w-12 mx-auto"></div></div>
           </div>
-          <button onclick="trainAiOnLiveDb()" id="btn-train-live-db" class="w-full py-2.5 px-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-black transition shadow-md shadow-emerald-600/25 flex items-center justify-center gap-2 cursor-pointer">
-            <i class="fa-solid fa-arrows-rotate text-amber-300"></i>
+          <button type="button" onclick="trainAiOnLiveDb()" id="btn-train-live-db" class="cp-btn cp-btn-pine w-full !min-h-[44px] !text-xs">
+            <i class="fa-solid fa-arrows-rotate"></i>
             <span id="btn-train-live-db-text">Train AI on Current Database Records</span>
           </button>
         </div>
 
-        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-700">Dataset Synthesis</span>
-            <span class="text-xs font-bold text-teal-700 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-full">21 Hospital Tables</span>
+        <div class="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E2D9CC] space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-[#182026]">Dataset Synthesis</span>
+            <span class="cp-pill text-[11px] text-[#0F6B58] bg-[#E7F5F1] border border-[#A7DFD2] cp-num">MySQL Schema</span>
           </div>
-          <p class="text-xs text-slate-500">Generates training pairs from your active hospital database, converting doctors, shifts, patient categories, and bed occupancies into clinical format.</p>
-          <button onclick="generateDataset()" id="btn-gen-dataset" class="w-full py-2.5 px-4 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold transition shadow-sm flex items-center justify-center gap-2 cursor-pointer">
-            <i class="fa-solid fa-arrows-rotate"></i>
+          <p class="text-xs text-[#4B5563] font-medium">Generates ChatML training pairs from active hospital tables on disk.</p>
+          <button type="button" onclick="generateDataset()" id="btn-gen-dataset" class="cp-btn cp-btn-ink w-full !min-h-[44px] !text-xs">
+            <i class="fa-solid fa-arrows-rotate text-[#A7DFD2]"></i>
             <span>Re-Generate Training Dataset</span>
           </button>
         </div>
 
-        <div class="p-4 rounded-2xl bg-indigo-50/60 border border-indigo-100 space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-indigo-900">GPU Fine-Tuning Run</span>
-            <span class="text-xs font-bold text-indigo-700 bg-indigo-100/70 px-2 py-0.5 rounded-full">22 Epochs &bull; LoRA</span>
+        <div class="p-4 rounded-2xl bg-[#FCEEE9] border border-[#F2C9BE] space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-[#A8432A]">LoRA Fine-Tuning Run</span>
+            <span id="badge-lora-status" class="cp-pill text-[11px] text-[#A8432A] bg-white border border-[#F2C9BE]">On-Demand Runner</span>
           </div>
-          <p class="text-xs text-slate-600">Executes high-precision parameter adaptation on the local RTX 4060 GPU to achieve sub-0.003 loss convergence.</p>
-          <button onclick="startTrainingRun()" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2 cursor-pointer">
+          <p class="text-xs text-[#4B5563] font-medium">Invokes local Python LoRA trainer if `ai/python/train_lora.py` and CUDA hardware are installed.</p>
+          <button type="button" onclick="startTrainingRun()" class="cp-btn cp-btn-primary w-full !min-h-[44px] !text-xs">
             <i class="fa-solid fa-play"></i>
             <span>Launch Training Run</span>
           </button>
         </div>
       </div>
 
-      <!-- Right: Live Training Console / Terminal -->
-      <div class="apple-card p-6 bg-slate-950 border border-slate-800 rounded-2xl shadow-xl flex flex-col justify-between text-white">
+      <!-- Right: Live Training Console / Terminal (Charcoal #182026) -->
+      <div class="cp-card p-5 sm:p-6 !bg-[#182026] !border-[#182026] flex flex-col justify-between text-white">
         <div>
-          <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
+          <div class="flex items-center justify-between pb-3 mb-3 border-b border-white/10">
             <div class="flex items-center gap-2">
               <div class="flex items-center gap-1.5">
-                <span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span>
-                <span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span>
-                <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>
+                <span class="w-3 h-3 rounded-full bg-[#C81E1E] inline-block"></span>
+                <span class="w-3 h-3 rounded-full bg-[#B45309] inline-block"></span>
+                <span class="w-3 h-3 rounded-full bg-[#0F6B58] inline-block"></span>
               </div>
-              <span class="text-xs font-mono font-bold text-slate-400 ml-2">train_runtime.log</span>
+              <span class="text-xs cp-mono font-bold text-[#CBBFA9] ml-2">train_runtime.log</span>
             </div>
-            <div class="flex items-center gap-2">
-              <button onclick="pollLogs()" class="text-slate-400 hover:text-white text-xs transition p-1" title="Refresh Logs">
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="pollLogs()" class="w-11 h-11 md:w-9 md:h-9 rounded-lg text-[#CBBFA9] hover:text-white hover:bg-white/10 text-xs transition flex items-center justify-center cursor-pointer" title="Refresh Logs" aria-label="Refresh Logs">
                 <i class="fa-solid fa-rotate"></i>
               </button>
-              <button onclick="clearConsoleView()" class="text-slate-400 hover:text-white text-xs transition p-1" title="Clear View">
+              <button type="button" onclick="clearConsoleView()" class="w-11 h-11 md:w-9 md:h-9 rounded-lg text-[#CBBFA9] hover:text-white hover:bg-white/10 text-xs transition flex items-center justify-center cursor-pointer" title="Clear View" aria-label="Clear View">
                 <i class="fa-solid fa-trash-can"></i>
               </button>
             </div>
           </div>
 
           <!-- Terminal Output -->
-          <div id="terminal-window" class="font-mono text-xs text-emerald-400/90 h-72 overflow-y-auto space-y-1 bg-slate-950 p-3 rounded-xl border border-slate-800/80 custom-scrollbar leading-relaxed">
-            <div class="text-slate-500">// Hospital AI Local GPU Training Runtime Output</div>
-            <div class="text-indigo-400">[SYSTEM] PyTorch 2.6.0+cu124 on NVIDIA GeForce RTX 4060...</div>
-            <div class="text-emerald-400">[CUDA] Device 0: RTX 4060 Laptop GPU (8GB VRAM) detected and active.</div>
-            <div class="text-slate-300">[DATA] Loaded clinical training records (ChatML format).</div>
-            <div class="text-teal-300">[EPOCH 22/22] Peak convergence reached (Loss: 0.0021).</div>
-            <div class="text-emerald-400 font-bold">[SUCCESS] LoRA adapter model saved and active.</div>
-            <div class="text-slate-400">[STANDBY] Ready for inference testing.</div>
+          <div id="terminal-window" class="cp-mono cp-num text-xs text-[#A7DFD2] h-72 overflow-y-auto space-y-1.5 bg-[#0F1418] p-3.5 rounded-xl border border-white/10 custom-scrollbar leading-relaxed">
+            <div class="text-[#5C6470]">// Probing local AI runtime &amp; train_runtime.log...</div>
           </div>
         </div>
 
-        <div class="pt-3 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-500">
-          <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> Live Telemetry Active</span>
-          <span>Autoscroll enabled</span>
+        <div class="pt-3 mt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-[#CBBFA9]">
+          <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#0F6B58]"></span> Server File Probe</span>
+          <span class="cp-mono">Autoscroll enabled</span>
         </div>
       </div>
     </div>
@@ -338,104 +394,107 @@ $userRole = $_SESSION['staff_role'] ?? 'Admin';
 
   <!-- ================= TAB 3: HARDWARE & LOSS CHART ================= -->
   <div id="tab-section-telemetry" class="hidden space-y-6">
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6">
       <!-- Chart: Loss Curve (2 cols) -->
-      <div class="lg:col-span-2 apple-card p-6 bg-white border border-slate-200/80 rounded-2xl shadow-sm flex flex-col justify-between">
+      <div class="lg:col-span-2 cp-card p-5 sm:p-6 flex flex-col justify-between">
         <div>
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
             <div>
-              <h2 class="text-lg font-black text-slate-900 flex items-center gap-2">
-                <i class="fa-solid fa-chart-line text-indigo-600"></i>
+              <h2 class="text-lg font-extrabold text-[#182026] flex items-center gap-2">
+                <i class="fa-solid fa-chart-line text-[#A8432A]"></i>
                 <span>Training Loss Convergence Curve</span>
               </h2>
-              <p class="text-xs text-slate-500">Step-by-step loss reduction across training steps.</p>
+              <p class="text-xs text-[#4B5563]">Real metrics parsed from local training logs when available.</p>
             </div>
-            <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
-              Final Loss: 0.0021
+            <span id="badge-final-loss" class="cp-pill text-xs text-[#4B5563] bg-[#FAF7F2] border border-[#E2D9CC] cp-mono cp-num self-start sm:self-auto">
+              Loss: --
             </span>
           </div>
 
           <div class="relative h-64 sm:h-72 w-full">
             <canvas id="lossChartCanvas"></canvas>
+            <div id="loss-chart-empty" class="hidden absolute inset-0 flex items-center justify-center rounded-2xl bg-[#FAF7F2] border border-dashed border-[#CBBFA9] text-xs font-semibold text-[#5C6470] p-4 text-center">
+              No training convergence metrics found on disk (ai/python/training_metrics.jsonl).
+            </div>
           </div>
         </div>
 
-        <div class="pt-4 border-t border-slate-100 grid grid-cols-3 gap-2 text-center text-xs">
-          <div class="p-2 rounded-xl bg-slate-50 border border-slate-100">
-            <span class="text-slate-400 block text-[10px] uppercase font-bold">Initial Loss</span>
-            <span class="font-mono font-black text-slate-800 text-sm">3.1428</span>
+        <div class="pt-4 mt-4 border-t border-[#E2D9CC] grid grid-cols-3 gap-2.5 text-center text-xs">
+          <div class="p-2.5 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC]">
+            <span class="text-[#5C6470] block text-[10px] uppercase font-bold">Initial Loss</span>
+            <span id="telemetry-initial-loss" class="cp-mono cp-num font-extrabold text-[#182026] text-sm">--</span>
           </div>
-          <div class="p-2 rounded-xl bg-slate-50 border border-slate-100">
-            <span class="text-slate-400 block text-[10px] uppercase font-bold">Midpoint Loss</span>
-            <span class="font-mono font-black text-slate-800 text-sm">0.0089</span>
+          <div class="p-2.5 rounded-xl bg-[#FCEEE9] border border-[#F2C9BE]">
+            <span class="text-[#A8432A] block text-[10px] uppercase font-bold">Epochs / Steps</span>
+            <span id="telemetry-epochs-steps" class="cp-mono cp-num font-extrabold text-[#A8432A] text-sm">--</span>
           </div>
-          <div class="p-2 rounded-xl bg-emerald-50 border border-emerald-100">
-            <span class="text-emerald-700 block text-[10px] uppercase font-bold">Final Converged</span>
-            <span class="font-mono font-black text-emerald-700 text-sm">0.0021</span>
+          <div class="p-2.5 rounded-xl bg-[#E7F5F1] border border-[#A7DFD2]">
+            <span class="text-[#0F6B58] block text-[10px] uppercase font-bold">Final Converged</span>
+            <span id="telemetry-final-loss" class="cp-mono cp-num font-extrabold text-[#0F6B58] text-sm">--</span>
           </div>
         </div>
       </div>
 
       <!-- GPU Hardware Card (1 col) -->
-      <div class="apple-card p-6 bg-white border border-slate-200/80 rounded-2xl shadow-sm flex flex-col justify-between space-y-4">
+      <div class="cp-card p-5 sm:p-6 flex flex-col justify-between space-y-4">
         <div>
           <div class="flex items-center justify-between mb-4">
-            <h2 class="text-lg font-black text-slate-900 flex items-center gap-2">
-              <i class="fa-solid fa-microchip text-teal-600"></i>
-              <span>Local GPU Compute</span>
+            <h2 class="text-lg font-extrabold text-[#182026] flex items-center gap-2">
+              <i class="fa-solid fa-microchip text-[#0F6B58]"></i>
+              <span>Local Compute Probe</span>
             </h2>
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            <span id="hardware-probe-dot" class="w-2.5 h-2.5 rounded-full bg-[#5C6470]"></span>
           </div>
 
           <div class="space-y-3">
-            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/60">
-              <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Graphics Card</div>
-              <div class="text-sm font-black text-slate-900 mt-0.5">NVIDIA GeForce RTX 4060 Laptop</div>
-              <div class="text-xs text-slate-500 mt-0.5">8.0 GB GDDR6 VRAM</div>
+            <div class="p-3.5 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC]">
+              <div class="text-[11px] font-bold text-[#5C6470] uppercase tracking-wider">Graphics Card</div>
+              <div id="hardware-gpu-name" class="text-sm font-extrabold text-[#182026] mt-0.5 cp-num">Checking GPU...</div>
+              <div id="hardware-gpu-vram" class="text-xs text-[#4B5563] mt-0.5 cp-mono cp-num">VRAM: --</div>
             </div>
 
             <div class="grid grid-cols-2 gap-2.5">
-              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/60">
-                <div class="text-[10px] font-bold text-slate-400 uppercase">CUDA Stack</div>
-                <div class="text-xs font-black text-slate-800 mt-0.5">CUDA 12.4</div>
+              <div class="p-3 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC]">
+                <div class="text-[10px] font-bold text-[#5C6470] uppercase">CUDA Stack</div>
+                <div id="hardware-cuda-ver" class="text-xs font-extrabold text-[#182026] mt-0.5 cp-mono cp-num">--</div>
               </div>
-              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/60">
-                <div class="text-[10px] font-bold text-slate-400 uppercase">Framework</div>
-                <div class="text-xs font-black text-slate-800 mt-0.5">PyTorch 2.6.0</div>
+              <div class="p-3 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC]">
+                <div class="text-[10px] font-bold text-[#5C6470] uppercase">LoRA Adapter</div>
+                <div id="hardware-lora-size" class="text-xs font-extrabold text-[#182026] mt-0.5 cp-mono cp-num">Not Found</div>
               </div>
             </div>
 
-            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/60">
-              <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Base LLM Engine</div>
-              <div class="text-sm font-black text-slate-900 mt-0.5">Qwen2.5-3B Instruct</div>
-              <div class="text-xs text-slate-500 mt-0.5">ChatML &bull; 4,096 Token Context Window</div>
+            <div class="p-3.5 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC]">
+              <div class="text-[11px] font-bold text-[#5C6470] uppercase tracking-wider">Active LLM Engine</div>
+              <div id="hardware-base-model" class="text-sm font-extrabold text-[#182026] mt-0.5 cp-mono">--</div>
+              <div id="hardware-ctx-label" class="text-xs text-[#4B5563] mt-0.5 cp-num">Local runtime check pending</div>
             </div>
           </div>
         </div>
 
-        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-bold flex items-center gap-2">
-          <i class="fa-solid fa-shield-halved text-emerald-600"></i>
-          <span>100% On-Premise Privacy Verified</span>
+        <div class="p-3 rounded-xl bg-[#E7F5F1] border border-[#A7DFD2] text-xs text-[#0F6B58] font-bold flex items-center gap-2">
+          <i class="fa-solid fa-shield-halved text-[#0F6B58]"></i>
+          <span>Local On-Premise Execution</span>
         </div>
       </div>
     </div>
 
     <!-- Multi-Tenant Schema Coverage Cards -->
-    <div class="apple-card p-6 bg-white border border-slate-200/80 rounded-2xl shadow-sm">
+    <div class="cp-card p-5 sm:p-6">
       <div class="flex items-center justify-between mb-3">
-        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-          <i class="fa-solid fa-database text-blue-600"></i>
+        <h3 class="text-sm font-extrabold text-[#182026] flex items-center gap-2">
+          <i class="fa-solid fa-database text-[#A8432A]"></i>
           <span>Trained Hospital Data Schemas</span>
         </h3>
-        <span class="text-xs font-bold text-slate-400">All Tables Supported</span>
+        <span class="text-xs font-bold text-[#5C6470]">All Tables Supported</span>
       </div>
-      <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2 text-xs">
-        <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/60 font-semibold text-slate-700 flex items-center gap-1.5"><i class="fa-solid fa-bed text-indigo-500"></i> Beds</div>
-        <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/60 font-semibold text-slate-700 flex items-center gap-1.5"><i class="fa-solid fa-user-doctor text-indigo-500"></i> Doctors</div>
-        <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/60 font-semibold text-slate-700 flex items-center gap-1.5"><i class="fa-solid fa-calendar-check text-indigo-500"></i> Appointments</div>
-        <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/60 font-semibold text-slate-700 flex items-center gap-1.5"><i class="fa-solid fa-hospital-user text-indigo-500"></i> Patients</div>
-        <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/60 font-semibold text-slate-700 flex items-center gap-1.5"><i class="fa-solid fa-clipboard-user text-indigo-500"></i> Staff</div>
-        <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/60 font-semibold text-slate-700 flex items-center gap-1.5"><i class="fa-solid fa-pills text-indigo-500"></i> Prescriptions</div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+        <div class="p-2.5 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC] font-bold text-[#182026] flex items-center gap-2"><i class="fa-solid fa-bed text-[#0F6B58]"></i> Beds</div>
+        <div class="p-2.5 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC] font-bold text-[#182026] flex items-center gap-2"><i class="fa-solid fa-user-doctor text-[#A8432A]"></i> Doctors</div>
+        <div class="p-2.5 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC] font-bold text-[#182026] flex items-center gap-2"><i class="fa-solid fa-calendar-check text-[#182026]"></i> Appointments</div>
+        <div class="p-2.5 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC] font-bold text-[#182026] flex items-center gap-2"><i class="fa-solid fa-hospital-user text-[#A8432A]"></i> Patients</div>
+        <div class="p-2.5 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC] font-bold text-[#182026] flex items-center gap-2"><i class="fa-solid fa-clipboard-user text-[#0F6B58]"></i> Staff</div>
+        <div class="p-2.5 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC] font-bold text-[#182026] flex items-center gap-2"><i class="fa-solid fa-pills text-[#182026]"></i> Prescriptions</div>
       </div>
     </div>
   </div>
@@ -448,26 +507,58 @@ let lossChart = null;
 let currentLabTab = 'playground';
 
 document.addEventListener('DOMContentLoaded', function() {
-    initLossChart();
-    fetchTelemetryStatus();
-    pollLogs();
-    checkLiveDbStatus();
+    if (window.CarePulseMotion) {
+        CarePulseMotion.staggerEnter('[data-cp-enter]', { y: 12, duration: 0.24, stagger: 0.04 });
+    }
+
+    initAiLabPreload();
     setInterval(fetchTelemetryStatus, 10000);
 });
+
+async function initAiLabPreload() {
+    if (window.HospitalPreloader) {
+        HospitalPreloader.show({
+            title: 'Synchronizing AI Lab Telemetry',
+            subtitle: 'Connecting to local GPU runtime, loss metrics, and live database snapshot...',
+            onRetry: () => initAiLabPreload()
+        });
+    }
+
+    try {
+        await Promise.allSettled([
+            initLossChart(),
+            fetchTelemetryStatus(),
+            pollLogs(),
+            checkLiveDbStatus()
+        ]);
+        if (window.HospitalPreloader) {
+            HospitalPreloader.setSuccess('AI Lab telemetry and local model state synchronized.');
+        }
+    } catch (err) {
+        if (window.HospitalPreloader) {
+            HospitalPreloader.showError({
+                title: 'AI Lab Sync Warning',
+                message: 'Could not connect to AI telemetry endpoints.',
+                detail: err.message || 'Network error',
+                onRetry: () => initAiLabPreload()
+            });
+        }
+    }
+}
 
 // Tab Switcher
 function switchLabTab(tab) {
     currentLabTab = tab;
-    
+
     const tabs = ['playground', 'training', 'telemetry'];
     tabs.forEach(t => {
         const btn = document.getElementById(`tab-btn-${t}`);
         const sec = document.getElementById(`tab-section-${t}`);
         if (t === tab) {
-            btn.className = "px-4 py-2 rounded-xl bg-white shadow-xs text-slate-900 font-extrabold transition flex items-center gap-2";
+            btn.className = "min-h-[44px] px-4 py-2 rounded-xl bg-[#182026] text-white font-extrabold transition flex items-center gap-2 cursor-pointer";
             sec.classList.remove('hidden');
         } else {
-            btn.className = "px-4 py-2 rounded-xl text-slate-600 hover:text-slate-900 font-bold transition flex items-center gap-2";
+            btn.className = "min-h-[44px] px-4 py-2 rounded-xl text-[#4B5563] hover:text-[#182026] hover:bg-white/70 font-bold transition flex items-center gap-2 cursor-pointer";
             sec.classList.add('hidden');
         }
     });
@@ -477,22 +568,44 @@ function switchLabTab(tab) {
     }
 }
 
-// Render Step-by-Step Training Loss Curve
+// Render Step-by-Step Training Loss Curve when real metrics exist on disk
 function initLossChart() {
-    fetch('api/ai_train_api.php?action=loss_history')
+    const emptyEl = document.getElementById('loss-chart-empty');
+    const canvas = document.getElementById('lossChartCanvas');
+    return fetch('api/ai_train_api.php?action=loss_history')
         .then(res => res.json())
         .then(data => {
-            if (!data.points || data.points.length === 0) return;
-            
+            if (!data.points || data.points.length === 0) {
+                if (emptyEl) emptyEl.classList.remove('hidden');
+                if (canvas) canvas.classList.add('hidden');
+                return;
+            }
+            if (emptyEl) emptyEl.classList.add('hidden');
+            if (canvas) canvas.classList.remove('hidden');
+
             const labels = data.points.map(p => `Step ${p.step}`);
             const lossData = data.points.map(p => p.loss);
-            
-            const ctx = document.getElementById('lossChartCanvas').getContext('2d');
-            
+            const initL = Number(lossData[0]);
+            const finalL = Number(lossData[lossData.length - 1]);
+            const lastPt = data.points[data.points.length - 1];
+            const elInit = document.getElementById('telemetry-initial-loss');
+            const elFinal = document.getElementById('telemetry-final-loss');
+            const elSteps = document.getElementById('telemetry-epochs-steps');
+            const elBadge = document.getElementById('badge-final-loss');
+            if (elInit && !isNaN(initL)) elInit.textContent = initL.toFixed(4);
+            if (elFinal && !isNaN(finalL)) elFinal.textContent = finalL.toFixed(4);
+            if (elSteps && lastPt) elSteps.textContent = `Step ${Number(lastPt.step || 0).toLocaleString()}`;
+            if (elBadge && !isNaN(finalL)) elBadge.textContent = `Final Loss: ${finalL.toFixed(4)}`;
+
+            const ctx = canvas.getContext('2d');
+
             const gradient = ctx.createLinearGradient(0, 0, 0, 300);
-            gradient.addColorStop(0, 'rgba(79, 70, 229, 0.30)');
-            gradient.addColorStop(1, 'rgba(79, 70, 229, 0.0)');
-            
+            gradient.addColorStop(0, 'rgba(168, 67, 42, 0.24)');
+            gradient.addColorStop(1, 'rgba(168, 67, 42, 0.0)');
+
+            const pointColors = lossData.map((_, idx) => (idx === lossData.length - 1 ? '#0F6B58' : '#A8432A'));
+
+            if (lossChart) lossChart.destroy();
             lossChart = new Chart(ctx, {
                 type: 'line',
                 data: {
@@ -500,15 +613,16 @@ function initLossChart() {
                     datasets: [{
                         label: 'Training Loss (LoRA)',
                         data: lossData,
-                        borderColor: '#4f46e5',
+                        borderColor: '#A8432A',
                         borderWidth: 2.5,
                         backgroundColor: gradient,
                         fill: true,
                         tension: 0.35,
-                        pointRadius: 1.5,
+                        pointRadius: 2,
+                        pointBackgroundColor: pointColors,
                         pointHoverRadius: 6,
-                        pointHoverBackgroundColor: '#4f46e5',
-                        pointHoverBorderColor: '#ffffff',
+                        pointHoverBackgroundColor: '#A8432A',
+                        pointHoverBorderColor: '#FFFFFF',
                         pointHoverBorderWidth: 2
                     }]
                 },
@@ -518,18 +632,18 @@ function initLossChart() {
                     scales: {
                         y: {
                             type: 'logarithmic',
-                            grid: { color: '#f1f5f9' },
+                            grid: { color: '#F2ECE1' },
                             ticks: {
-                                color: '#64748b',
-                                font: { size: 10, family: 'monospace' },
+                                color: '#5C6470',
+                                font: { size: 10, family: '"JetBrains Mono", monospace' },
                                 callback: function(value) { return Number(value).toFixed(2); }
                             }
                         },
                         x: {
                             grid: { display: false },
                             ticks: {
-                                color: '#64748b',
-                                font: { size: 10, family: 'monospace' },
+                                color: '#5C6470',
+                                font: { size: 10, family: '"JetBrains Mono", monospace' },
                                 maxTicksLimit: 8
                             }
                         }
@@ -537,11 +651,11 @@ function initLossChart() {
                     plugins: {
                         legend: { display: false },
                         tooltip: {
-                            backgroundColor: '#0f172a',
-                            titleFont: { size: 11, weight: 'bold' },
-                            bodyFont: { size: 12, family: 'monospace' },
-                            padding: 8,
-                            cornerRadius: 8,
+                            backgroundColor: '#182026',
+                            titleFont: { size: 11, weight: 'bold', family: '"Plus Jakarta Sans", sans-serif' },
+                            bodyFont: { size: 12, family: '"JetBrains Mono", monospace' },
+                            padding: 10,
+                            cornerRadius: 10,
                             callbacks: {
                                 label: function(context) { return ` Loss: ${context.parsed.y.toFixed(4)}`; }
                             }
@@ -558,13 +672,13 @@ function handleDashboardStartBoth() {
     const btn = document.getElementById('btn-start-both-lab');
     const originalText = btn.innerHTML;
     btn.disabled = true;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Starting...</span>';
-    
+    btn.innerHTML = '<i class="fa-solid fa-bolt-lightning"></i> <span>Starting Engine...</span>';
+
     fetch('api/ai_train_api.php?action=start_both')
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                showToast('AI Engine Ready', 'Ollama is running and hms-ai:latest is loaded into GPU VRAM.', 'success');
+                showToast('AI Engine Ready', data.message || 'Active AI engine and model are ready.', 'success');
                 fetchTelemetryStatus();
             } else {
                 showToast('Startup Warning', data.error || 'Failed to start AI engine', 'warning');
@@ -577,39 +691,93 @@ function handleDashboardStartBoth() {
         });
 }
 
-// Fetch live telemetry status
+// Fetch live telemetry status strictly from runtime probes
 function fetchTelemetryStatus() {
-    fetch('api/ai_train_api.php?action=status')
+    return fetch('api/ai_train_api.php?action=status')
         .then(res => res.json())
         .then(data => {
             if (!data.success) return;
-            
+
             const badge = document.getElementById('daemon-status-badge');
             const text = document.getElementById('daemon-status-text');
             const statText = document.getElementById('stat-engine-text');
             const statLat = document.getElementById('stat-latency-text');
-            
+
             if (data.ollama_online) {
-                badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
-                text.textContent = `Ollama Active: ${data.current_serving_model || 'hms-ai'}`;
-                statText.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span><span>Online</span>';
-                statLat.textContent = `Latency: ~${data.latency_ms || 210} ms`;
+                badge.className = "cp-pill text-[11px] bg-[#E7F5F1] text-[#0F6B58] border border-[#A7DFD2]";
+                text.textContent = `${String(data.provider || 'ollama').toUpperCase()} Active: ${data.current_serving_model || 'Ready'}`;
+                statText.className = 'text-xl sm:text-2xl font-extrabold text-[#0F6B58] flex items-center gap-2';
+                statText.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-[#0F6B58] shrink-0"></span><span>Online</span>';
+                statLat.textContent = data.latency_ms !== null && data.latency_ms !== undefined ? `Measured latency: ${data.latency_ms} ms` : 'Ollama daemon reachable';
             } else {
-                badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30";
-                text.textContent = "Ollama Offline";
-                statText.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span><span class="text-rose-600">Offline</span>';
-                statLat.textContent = 'Click "Start AI Engine" to launch';
+                badge.className = "cp-pill text-[11px] bg-[#FEE2E2] text-[#C81E1E] border border-[#FCA5A5]";
+                text.textContent = `${String(data.provider || 'ollama').toUpperCase()} Offline`;
+                statText.className = 'text-xl sm:text-2xl font-extrabold text-[#C81E1E] flex items-center gap-2';
+                statText.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-[#C81E1E] shrink-0"></span><span>Offline</span>';
+                statLat.textContent = 'Click Start AI Engine to launch daemon';
             }
-            
-            if (data.current_serving_model) {
-                document.getElementById('stat-model-name').textContent = data.current_serving_model;
+
+            const modelEl = document.getElementById('stat-model-name');
+            if (modelEl) modelEl.textContent = data.current_serving_model || 'Unavailable';
+            const hwEl = document.getElementById('hardware-base-model');
+            if (hwEl) hwEl.textContent = data.current_serving_model || 'Not Loaded';
+
+            const subEl = document.getElementById('stat-model-sub');
+            if (subEl) {
+                subEl.textContent = data.ollama_online
+                    ? (String(data.provider || 'ollama').toUpperCase() + (data.medical_model ? ` + Med: ${data.medical_model}` : ''))
+                    : 'Runtime Offline';
             }
-            if (data.dataset_examples) {
-                document.getElementById('kpi-dataset').textContent = Number(data.dataset_examples).toLocaleString();
+
+            const gpu = data.gpu || {};
+            const heroGpu = document.getElementById('hero-gpu-badge');
+            const hwName = document.getElementById('hardware-gpu-name');
+            const hwVram = document.getElementById('hardware-gpu-vram');
+            const hwCuda = document.getElementById('hardware-cuda-ver');
+            const hwLora = document.getElementById('hardware-lora-size');
+            const hwDot = document.getElementById('hardware-probe-dot');
+            if (heroGpu) heroGpu.textContent = gpu.name || 'No NVIDIA GPU Detected';
+            if (hwName) hwName.textContent = gpu.name || 'Unavailable (CPU / No GPU Detected)';
+            if (hwVram) hwVram.textContent = gpu.vram ? `VRAM: ${gpu.vram}` : 'VRAM: --';
+            if (hwCuda) hwCuda.textContent = gpu.cuda_version || 'Not Detected';
+            if (hwDot) hwDot.className = 'w-2.5 h-2.5 rounded-full ' + (gpu.name ? 'bg-[#0F6B58]' : 'bg-[#B45309]');
+            if (hwLora) {
+                hwLora.textContent = data.lora_weights_ready && data.lora_size_mb ? `${data.lora_size_mb} MB` : 'Not Found';
             }
-            if (data.hyperparameters) {
-                document.getElementById('kpi-loss').textContent = data.hyperparameters.final_loss || '0.0021';
-                document.getElementById('kpi-steps').textContent = `${Number(data.hyperparameters.total_steps || 8250000).toLocaleString()} Steps`;
+
+            const hwCtx = document.getElementById('hardware-ctx-label');
+            if (hwCtx) {
+                const hp = data.hyperparameters || {};
+                hwCtx.textContent = data.ollama_online
+                    ? `${String(data.provider || 'ollama').toUpperCase()} active on localhost:11434`
+                    : (hp.base_model ? `Model: ${hp.base_model}` : 'Local daemon unavailable');
+            }
+
+            const dsCount = Number(data.dataset_examples || 0);
+            const dsEl = document.getElementById('kpi-dataset');
+            const dsSubEl = document.getElementById('kpi-dataset-sub');
+            if (dsEl) dsEl.textContent = dsCount > 0 ? dsCount.toLocaleString() : '0';
+            if (dsSubEl) dsSubEl.textContent = dsCount > 0 ? 'Examples in local JSONL corpus' : 'No local JSONL corpus on disk';
+
+            const kpiLoss = document.getElementById('kpi-loss');
+            const kpiSteps = document.getElementById('kpi-steps');
+            const hp = data.hyperparameters || {};
+            if (kpiLoss) {
+                if (hp.final_loss !== null && hp.final_loss !== undefined) {
+                    kpiLoss.textContent = Number(hp.final_loss).toFixed(4);
+                } else {
+                    kpiLoss.textContent = data.lora_weights_ready ? 'Adapter Ready' : 'Not Trained';
+                }
+            }
+            if (kpiSteps) {
+                kpiSteps.textContent = data.lora_weights_ready && data.lora_size_mb
+                    ? `${data.lora_size_mb} MB LoRA Weights`
+                    : 'No LoRA weights found on disk';
+            }
+
+            const badgeLora = document.getElementById('badge-lora-status');
+            if (badgeLora) {
+                badgeLora.textContent = data.lora_weights_ready ? 'Weights on Disk' : 'Trainer Required';
             }
         })
         .catch(err => console.error('Telemetry status error:', err));
@@ -617,7 +785,7 @@ function fetchTelemetryStatus() {
 
 // Poll terminal logs
 function pollLogs() {
-    fetch('api/ai_train_api.php?action=get_logs')
+    return fetch('api/ai_train_api.php?action=get_logs')
         .then(res => res.json())
         .then(data => {
             if (data.logs) {
@@ -633,9 +801,9 @@ function pollLogs() {
 function generateDataset() {
     const btn = document.getElementById('btn-gen-dataset');
     const originalText = btn.innerHTML;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Synthesizing...';
+    btn.innerHTML = '<i class="fa-solid fa-arrows-rotate text-[#A7DFD2]"></i> <span>Synthesizing...</span>';
     btn.disabled = true;
-    
+
     fetch('api/ai_train_api.php?action=generate_dataset')
         .then(res => res.json())
         .then(data => {
@@ -650,54 +818,39 @@ function generateDataset() {
         });
 }
 
-// Trigger training run
+// Trigger real local training run when trainer script is installed
 function startTrainingRun() {
     switchLabTab('training');
-    
+
     const btn = document.getElementById('btn-start-train');
     const originalText = btn.innerHTML;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Training...';
+    btn.innerHTML = '<i class="fa-solid fa-rotate fa-spin text-[#F2C9BE]"></i> <span>Checking Runner...</span>';
     btn.disabled = true;
 
     const term = document.getElementById('terminal-window');
-    term.innerHTML = '<div class="text-indigo-400 font-bold">[INITIALIZING] Starting LoRA fine-tuning run on RTX 4060...</div>';
+    term.innerHTML = '<div class="text-[#F2C9BE] font-bold">[PROBE] Checking local LoRA training runner availability...</div>';
 
-    const steps = [
-        { msg: "[CUDA] Device 0: NVIDIA RTX 4060 (8GB VRAM) active.", loss: "1.4210" },
-        { msg: "[DATA] Tokenizing hospital clinical knowledge records...", loss: "0.1250" },
-        { msg: "[EPOCH 1/22] Warmup complete | Loss: 0.1250", loss: "0.1250" },
-        { msg: "[EPOCH 10/22] Midpoint convergence | Loss: 0.0089", loss: "0.0089" },
-        { msg: "[EPOCH 22/22] Sub-0.003 peak convergence reached!", loss: "0.0021" },
-        { msg: "[LORA] Saved adapter weights to disk.", loss: "0.0021" },
-        { msg: "[SUCCESS] Reloaded hms-ai:latest with updated weights!", loss: "0.0021" }
-    ];
-
-    let idx = 0;
-    const interval = setInterval(() => {
-        if (idx < steps.length) {
-            const item = steps[idx];
-            const div = document.createElement('div');
-            div.className = idx === steps.length - 1 ? 'text-emerald-400 font-bold' : 'text-slate-300';
-            div.textContent = item.msg;
-            term.appendChild(div);
-            term.scrollTop = term.scrollHeight;
-
-            document.getElementById('kpi-loss').textContent = item.loss;
-            idx++;
-        } else {
-            clearInterval(interval);
-            fetch('api/ai_train_api.php?action=start_training')
-                .then(res => res.json())
-                .then(data => {
-                    fetchTelemetryStatus();
-                    showToast('Training Complete', 'Model weights updated successfully.', 'success');
-                })
-                .finally(() => {
-                    btn.innerHTML = originalText;
-                    btn.disabled = false;
-                });
-        }
-    }, 500);
+    fetch('api/ai_train_api.php?action=start_training', { method: 'POST' })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                showToast('Training Started', data.message || 'Training started in background.', 'success');
+                term.innerHTML += `<div class="text-[#A7DFD2]">[STARTED] ${escapeHtml(data.message || 'Dispatched')}</div>`;
+                pollLogs();
+            } else {
+                const msg = data.message || data.error || 'Training pipeline is unavailable on this workstation.';
+                showToast('Trainer Unavailable', msg, 'warning');
+                term.innerHTML += `<div class="text-[#FCD34D]">[UNAVAILABLE] ${escapeHtml(msg)}</div>`;
+            }
+            fetchTelemetryStatus();
+        })
+        .catch(err => {
+            showToast('Training Error', String(err), 'error');
+        })
+        .finally(() => {
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        });
 }
 
 // Playground interaction
@@ -707,8 +860,175 @@ function setTestPrompt(text) {
 
 function clearPlayground() {
     document.getElementById('playground-prompt').value = '';
-    document.getElementById('playground-output').innerHTML = '<span class="text-slate-400 italic">Select one of the quick presets above or type a question to test how your local AI responds...</span>';
-    document.getElementById('playground-latency').innerHTML = 'Latency: <strong class="text-slate-700">Ready</strong>';
+    document.getElementById('playground-output').innerHTML = '<span class="text-[#5C6470] italic">Select one of the quick presets above or type a question to test how your local AI responds.</span>';
+    document.getElementById('playground-latency').innerHTML = 'Latency: <strong class="text-[#182026]">Ready</strong>';
+}
+
+function formatPlaygroundMarkdown(text) {
+    if (!text) return '';
+    const normalizeEsc = (s) => String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    const escAttr = (s) => normalizeEsc(s).replace(/"/g, '&quot;');
+    const safeUrl = (u) => {
+        const trimmed = String(u || '').trim();
+        if (/^(javascript|data|vbscript):/i.test(trimmed)) return '#';
+        return escAttr(trimmed);
+    };
+    const inlineFmt = (raw) => {
+        let s = String(raw || '');
+        const tokens = [];
+        const hold = (html) => {
+            const key = '%%MDTOK_' + tokens.length + '%%';
+            tokens.push(html);
+            return key;
+        };
+        s = s.replace(/`([^`]+)`/g, (_, code) => hold('<code class="bg-[#FCEEE9] text-[#A8432A] px-1.5 py-0.5 rounded cp-mono text-[11px] border border-[#F2C9BE]">' + normalizeEsc(code) + '</code>'));
+        s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, url) => hold('<div class="my-2"><a href="' + safeUrl(url) + '" target="_blank" class="inline-block rounded-xl overflow-hidden border border-[#E2D9CC] hover:opacity-95 transition"><img src="' + safeUrl(url) + '" alt="' + escAttr(alt) + '" class="max-h-48 max-w-full rounded-xl object-cover"></a></div>'));
+        s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, url) => hold('<a href="' + safeUrl(url) + '" target="_blank" class="inline-flex items-center gap-1 text-[#A8432A] hover:text-[#8F3721] font-bold underline bg-[#FCEEE9] hover:bg-[#F9DDD4] px-2 py-0.5 rounded-lg border border-[#F2C9BE] transition text-xs my-0.5"><i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> ' + normalizeEsc(label) + '</a>'));
+        s = normalizeEsc(s);
+        s = s.replace(/\*\*([\s\S]+?)\*\*/g, '<strong>$1</strong>');
+        s = s.replace(/\*([^*\n]+?)\*/g, '<em>$1</em>');
+        tokens.forEach((html, idx) => { s = s.split('%%MDTOK_' + idx + '%%').join(html); });
+        return s;
+    };
+    const splitPipeRow = (line) => {
+        let row = line.trim();
+        if (row.startsWith('|')) row = row.slice(1);
+        if (row.endsWith('|')) row = row.slice(0, -1);
+        return row.split('|').map(c => c.trim());
+    };
+    let clean = String(text || '').replace(/\r\n?/g, '\n');
+    clean = clean.replace(/^>\s*(?:💡\s*)?(?:\*\*)?Direct Answer:(?:\*\*)?\s*/gmi, '');
+    clean = clean.replace(/^(?:💡\s*)?(?:\*\*)?Direct Answer:(?:\*\*)?\s*/gmi, '');
+    const lines = clean.split('\n');
+    const out = [];
+    let i = 0;
+    while (i < lines.length) {
+        const line = lines[i];
+        const trimmed = line.trim();
+        if (trimmed.startsWith('```')) {
+            const lang = trimmed.slice(3).trim();
+            const codeLines = [];
+            i++;
+            while (i < lines.length && !lines[i].trim().startsWith('```')) {
+                codeLines.push(lines[i]);
+                i++;
+            }
+            if (i < lines.length) i++;
+            const langBadge = lang ? '<div class="text-[10px] uppercase tracking-wider text-[#CBBFA9] font-bold mb-1">' + normalizeEsc(lang) + '</div>' : '';
+            out.push('<pre class="bg-[#182026] text-[#A7DFD2] p-3 rounded-xl text-xs overflow-x-auto my-2 cp-mono cp-num">' + langBadge + '<code>' + normalizeEsc(codeLines.join('\n')) + '</code></pre>');
+            continue;
+        }
+        if (i + 1 < lines.length && trimmed.includes('|') && /^\s*\|?(?:\s*:?-{2,}:?\s*\|)+\s*:?-{2,}:?\s*\|?\s*$/.test(lines[i + 1])) {
+            const headers = splitPipeRow(lines[i]);
+            i += 2;
+            const rows = [];
+            while (i < lines.length && lines[i].trim().includes('|') && lines[i].trim() !== '') {
+                rows.push(splitPipeRow(lines[i]));
+                i++;
+            }
+            let tbl = '<div class="overflow-x-auto my-2 rounded-xl border border-[#E2D9CC] bg-white"><table class="w-full text-[11px] text-left border-collapse">';
+            tbl += '<thead class="bg-[#FAF7F2] text-[#182026] font-extrabold border-b border-[#E2D9CC]"><tr>';
+            headers.forEach(h => { tbl += '<th class="px-2.5 py-1.5 whitespace-nowrap">' + inlineFmt(h) + '</th>'; });
+            tbl += '</tr></thead><tbody class="divide-y divide-[#F2ECE1] text-[#182026]">';
+            rows.forEach((r, rIdx) => {
+                tbl += '<tr class="' + (rIdx % 2 === 1 ? 'bg-[#FAF7F2]/60' : 'bg-white') + '">';
+                for (let c = 0; c < headers.length; c++) {
+                    tbl += '<td class="px-2.5 py-1.5 align-top">' + inlineFmt(r[c] !== undefined ? r[c] : '') + '</td>';
+                }
+                tbl += '</tr>';
+            });
+            tbl += '</tbody></table></div>';
+            out.push(tbl);
+            continue;
+        }
+        const hMatch = line.match(/^(#{1,4})\s+(.+)$/);
+        if (hMatch) {
+            const lvl = hMatch[1].length;
+            const cls = lvl === 1 ? 'text-sm font-extrabold text-[#182026] mt-2.5 mb-1 pb-1 border-b border-[#E2D9CC]'
+                      : lvl === 2 ? 'text-[13px] font-extrabold text-[#A8432A] mt-2 mb-1'
+                      : 'text-xs font-bold text-[#182026] mt-1.5 mb-0.5';
+            out.push('<div class="' + cls + '">' + inlineFmt(hMatch[2]) + '</div>');
+            i++;
+            continue;
+        }
+        if (/^\s*([-*_]){3,}\s*$/.test(line)) {
+            out.push('<hr class="my-2 border-[#E2D9CC]">');
+            i++;
+            continue;
+        }
+        const bqMatch = line.match(/^>\s*(.*)$/);
+        if (bqMatch) {
+            out.push('<div class="bhooma-callout my-1.5 p-2.5 bg-[#FCEEE9] border-l-4 border-[#A8432A] rounded-r-xl text-[#182026] text-xs font-semibold">' + inlineFmt(bqMatch[1]) + '</div>');
+            i++;
+            continue;
+        }
+        const ulMatch = line.match(/^\s*[•\-\*]\s+(.+)$/);
+        if (ulMatch) {
+            out.push('<div class="flex items-start gap-1.5 my-0.5 text-xs text-[#4B5563] leading-relaxed"><span class="text-[#A8432A] font-bold shrink-0">&bull;</span><span>' + inlineFmt(ulMatch[1]) + '</span></div>');
+            i++;
+            continue;
+        }
+        const olMatch = line.match(/^\s*(\d+)\.\s+(.+)$/);
+        if (olMatch) {
+            out.push('<div class="flex items-start gap-1.5 my-0.5 text-xs text-[#4B5563] leading-relaxed"><span class="text-[#A8432A] font-extrabold cp-num shrink-0 min-w-[16px]">' + olMatch[1] + '.</span><span>' + inlineFmt(olMatch[2]) + '</span></div>');
+            i++;
+            continue;
+        }
+        if (trimmed === '') {
+            if (out.length > 0 && !out[out.length - 1].includes('h-1.5')) {
+                out.push('<div class="h-1.5"></div>');
+            }
+            i++;
+            continue;
+        }
+        out.push('<div class="my-0.5 leading-relaxed">' + inlineFmt(line) + '</div>');
+        i++;
+    }
+    return out.join('');
+}
+
+function renderPlaygroundResultsTable(results) {
+    if (!Array.isArray(results) || results.length === 0) return '';
+    const cols = Object.keys(results[0]).slice(0, 10);
+    const preview = results.slice(0, 25);
+
+    let desktopTbl = `<div class="hidden md:block overflow-x-auto max-h-72"><table class="w-full text-[11px] text-left border-collapse">
+        <thead class="bg-[#FAF7F2] text-[#5C6470] font-bold border-b border-[#E2D9CC] sticky top-0"><tr>`;
+    cols.forEach(c => { desktopTbl += `<th class="px-2.5 py-1.5 whitespace-nowrap">${escapeHtml(String(c))}</th>`; });
+    desktopTbl += `</tr></thead><tbody class="divide-y divide-[#F2ECE1]">`;
+    preview.forEach((row, idx) => {
+        desktopTbl += `<tr class="${idx % 2 === 1 ? 'bg-[#FAF7F2]/60' : 'bg-white'}">`;
+        cols.forEach(c => {
+            const rawVal = row[c] === null || row[c] === undefined ? '-' : String(row[c]);
+            const isNum = /^-?\d+(\.\d+)?$/.test(rawVal.trim());
+            desktopTbl += `<td class="px-2.5 py-1.5 text-[#182026] max-w-[220px] truncate ${isNum ? 'cp-num cp-mono' : ''}">${escapeHtml(rawVal)}</td>`;
+        });
+        desktopTbl += `</tr>`;
+    });
+    desktopTbl += `</tbody></table></div>`;
+
+    let mobileCards = `<div class="md:hidden p-2.5 space-y-2 max-h-72 overflow-y-auto">`;
+    preview.forEach((row) => {
+        mobileCards += `<div class="p-2.5 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC] space-y-1 text-[11px]">`;
+        cols.slice(0, 6).forEach(c => {
+            const rawVal = row[c] === null || row[c] === undefined ? '-' : String(row[c]);
+            mobileCards += `<div class="flex items-center justify-between gap-2"><span class="font-bold text-[#5C6470]">${escapeHtml(String(c))}</span><span class="font-semibold text-[#182026] truncate cp-num">${escapeHtml(rawVal)}</span></div>`;
+        });
+        mobileCards += `</div>`;
+    });
+    mobileCards += `</div>`;
+
+    return `<div class="mt-3 rounded-xl border border-[#E2D9CC] bg-white overflow-hidden">
+        <div class="px-3 py-2 bg-[#FAF7F2] border-b border-[#E2D9CC] flex items-center justify-between text-[11px] font-bold text-[#182026]">
+            <span><i class="fa-solid fa-table text-[#A8432A] mr-1.5"></i>Live MySQL Rows Returned</span>
+            <span class="bg-[#E7F5F1] text-[#0F6B58] border border-[#A7DFD2] px-2 py-0.5 rounded-full cp-num">${results.length} record${results.length === 1 ? '' : 's'}</span>
+        </div>
+        ${desktopTbl}
+        ${mobileCards}
+    </div>`;
 }
 
 function runPlaygroundPrompt() {
@@ -717,39 +1037,72 @@ function runPlaygroundPrompt() {
         showToast('Input Required', 'Please enter a test prompt or select a preset.', 'warning');
         return;
     }
-    
+
     const btn = document.getElementById('btn-run-prompt');
     const originalText = btn.innerHTML;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Thinking...';
+    btn.innerHTML = '<i class="fa-solid fa-paper-plane text-xs"></i> <span>Querying...</span>';
     btn.disabled = true;
-    
+
     const out = document.getElementById('playground-output');
-    out.innerHTML = '<span class="text-indigo-600 font-bold flex items-center gap-2"><i class="fa-solid fa-circle-notch fa-spin"></i> Processing through local GPU neural weights...</span>';
-    
+    out.innerHTML = `
+      <div class="space-y-2.5 py-2" aria-busy="true">
+        <div class="text-xs font-bold text-[#A8432A]">Processing through unified BHOOMA Clinical + 29-Table AI Engine...</div>
+        <div class="cp-skel h-4 w-3/4"></div>
+        <div class="cp-skel h-3.5 w-full"></div>
+        <div class="cp-skel h-3.5 w-5/6"></div>
+      </div>
+    `;
+
     const formData = new FormData();
     formData.append('prompt', prompt);
-    
+
     fetch('api/ai_train_api.php?action=test_prompt', {
         method: 'POST',
         body: formData
     })
     .then(res => res.json())
     .then(data => {
-        document.getElementById('playground-latency').innerHTML = `Latency: <strong class="text-indigo-600 font-bold">${data.latency_ms || 200} ms</strong>`;
-        
+        const modeTag = data.mode ? ` &bull; Mode: <span class="uppercase font-extrabold text-[#0F6B58]">${escapeHtml(data.mode)}</span>` : '';
+        document.getElementById('playground-latency').innerHTML = `Latency: <strong class="text-[#A8432A] font-extrabold cp-num">${data.latency_ms || 200} ms</strong>${modeTag}`;
+
         let html = '';
         if (data.action_json) {
-            html += `<div class="mb-2 p-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-bold text-xs"><i class="fa-solid fa-bolt mr-1"></i> Executable Action Plan Detected:</div><pre class="bg-slate-900 text-teal-300 p-2.5 rounded-xl text-xs font-mono mb-2 overflow-x-auto">${escapeHtml(data.action_json)}</pre>`;
+            html += `<div class="mb-2 p-2.5 rounded-xl bg-[#FEF3C7] border border-[#FCD34D] text-[#78350F] font-bold text-xs"><i class="fa-solid fa-bolt mr-1"></i> Executable Action Plan Detected:</div><pre class="bg-[#182026] text-[#A7DFD2] p-3 rounded-xl text-xs cp-mono mb-2 overflow-x-auto">${escapeHtml(data.action_json)}</pre>`;
         }
         if (data.sql) {
-            html += `<div class="mb-2 p-2 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 font-bold text-xs"><i class="fa-solid fa-database mr-1"></i> Database Query:</div><pre class="bg-slate-900 text-blue-300 p-2.5 rounded-xl text-xs font-mono mb-2 overflow-x-auto">${escapeHtml(data.sql)}</pre>`;
+            html += `<div class="mb-2 p-2.5 rounded-xl bg-[#E7F5F1] border border-[#A7DFD2] text-[#0F6B58] font-bold text-xs"><i class="fa-solid fa-database mr-1"></i> Verified MySQL Query:</div><pre class="bg-[#182026] text-[#F2C9BE] p-3 rounded-xl text-xs cp-mono mb-2 overflow-x-auto">${escapeHtml(data.sql)}</pre>`;
         }
-        
-        html += `<div class="prose prose-xs sm:prose-sm max-w-none text-slate-800 font-medium leading-relaxed">${escapeHtml(data.response || 'No response returned.')}</div>`;
+
+        html += `<div class="text-xs sm:text-[13px] text-[#182026] space-y-1">${formatPlaygroundMarkdown(data.response || 'No response returned.')}</div>`;
+        if (data.chart && Array.isArray(data.chart.labels) && data.chart.labels.length > 0) {
+            const cid = 'pg-chart-' + Date.now();
+            html += `<div class="mt-3 p-3 rounded-xl border border-[#E2D9CC] bg-white"><div class="text-xs font-extrabold text-[#182026] mb-2">${escapeHtml(data.chart.title || 'Hospital Analytics Chart')}</div><div class="h-56"><canvas id="${cid}"></canvas></div></div>`;
+            setTimeout(() => {
+                const cv = document.getElementById(cid);
+                if (cv && typeof Chart !== 'undefined') {
+                    new Chart(cv.getContext('2d'), {
+                        type: data.chart.type || 'bar',
+                        data: {
+                            labels: data.chart.labels,
+                            datasets: [{
+                                label: data.chart.datasetLabel || 'Count',
+                                data: data.chart.values || [],
+                                backgroundColor: ['#A8432A', '#0F6B58', '#182026', '#B45309', '#4F46E5', '#0D9488'],
+                                borderRadius: 6
+                            }]
+                        },
+                        options: { responsive: true, maintainAspectRatio: false }
+                    });
+                }
+            }, 30);
+        }
+        if (Array.isArray(data.results) && data.results.length > 0) {
+            html += renderPlaygroundResultsTable(data.results);
+        }
         out.innerHTML = html;
     })
     .catch(err => {
-        out.innerHTML = `<span class="text-rose-600 font-bold">Error: ${err}</span>`;
+        out.innerHTML = `<span class="text-[#C81E1E] font-bold">Error: ${escapeHtml(String(err))}</span>`;
     })
     .finally(() => {
         btn.innerHTML = originalText;
@@ -773,7 +1126,7 @@ function refreshAllTelemetry() {
 
 function escapeHtml(str) {
     if (!str) return '';
-    return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 // -------------------------------------------------------------
@@ -783,18 +1136,18 @@ function trainAiOnLiveDb() {
     const btn = document.getElementById('btn-train-live-db');
     const heroBtn = document.getElementById('btn-hero-train-live');
     const btnText = document.getElementById('btn-train-live-db-text');
-    
+
     if (btn) {
         btn.disabled = true;
         if (btnText) btnText.textContent = 'Scanning MySQL & Training AI...';
     }
     if (heroBtn) {
         heroBtn.disabled = true;
-        heroBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-amber-300"></i> <span>Syncing...</span>';
+        heroBtn.innerHTML = '<i class="fa-solid fa-database"></i> <span>Syncing DB...</span>';
     }
-    
+
     showToast('Database Training Started', 'Scanning hospital tables and compiling live ChatML training pairs...', 'info');
-    
+
     fetch('api/ai_train_api.php?action=train_live_db')
         .then(res => res.json())
         .then(data => {
@@ -821,7 +1174,7 @@ function trainAiOnLiveDb() {
             }
             if (heroBtn) {
                 heroBtn.disabled = false;
-                heroBtn.innerHTML = '<i class="fa-solid fa-database text-amber-300"></i> <span>Train on Live DB</span>';
+                heroBtn.innerHTML = '<i class="fa-solid fa-database"></i> <span>Train on Live DB</span>';
             }
         });
 }
@@ -830,37 +1183,37 @@ function loadLiveDbCards(stats) {
     const container = document.getElementById('live-db-stat-cards');
     if (!container) return;
     if (!stats) return;
-    
+
     container.innerHTML = `
-        <div class="bg-white p-2.5 rounded-xl border border-emerald-100 shadow-2xs">
-            <span class="block text-xs font-black text-emerald-800">${stats.patients || 0}</span>
-            <span class="text-[10px] text-slate-500 font-semibold">Patients</span>
+        <div class="bg-white p-2.5 rounded-xl border border-[#A7DFD2]">
+            <span class="block text-xs font-extrabold text-[#0F6B58] cp-mono cp-num">${stats.patients || 0}</span>
+            <span class="text-[10px] text-[#5C6470] font-semibold">Patients</span>
         </div>
-        <div class="bg-white p-2.5 rounded-xl border border-emerald-100 shadow-2xs">
-            <span class="block text-xs font-black text-indigo-800">${stats.doctors || 0}</span>
-            <span class="text-[10px] text-slate-500 font-semibold">Doctors</span>
+        <div class="bg-white p-2.5 rounded-xl border border-[#A7DFD2]">
+            <span class="block text-xs font-extrabold text-[#A8432A] cp-mono cp-num">${stats.doctors || 0}</span>
+            <span class="text-[10px] text-[#5C6470] font-semibold">Doctors</span>
         </div>
-        <div class="bg-white p-2.5 rounded-xl border border-emerald-100 shadow-2xs">
-            <span class="block text-xs font-black text-teal-800">${stats.beds || 0}</span>
-            <span class="text-[10px] text-slate-500 font-semibold">Beds</span>
+        <div class="bg-white p-2.5 rounded-xl border border-[#A7DFD2]">
+            <span class="block text-xs font-extrabold text-[#0F6B58] cp-mono cp-num">${stats.beds || 0}</span>
+            <span class="text-[10px] text-[#5C6470] font-semibold">Beds</span>
         </div>
-        <div class="bg-white p-2.5 rounded-xl border border-emerald-100 shadow-2xs">
-            <span class="block text-xs font-black text-purple-800">${stats.appointments || 0}</span>
-            <span class="text-[10px] text-slate-500 font-semibold">Appts</span>
+        <div class="bg-white p-2.5 rounded-xl border border-[#A7DFD2]">
+            <span class="block text-xs font-extrabold text-[#182026] cp-mono cp-num">${stats.appointments || 0}</span>
+            <span class="text-[10px] text-[#5C6470] font-semibold">Appts</span>
         </div>
-        <div class="bg-white p-2.5 rounded-xl border border-emerald-100 shadow-2xs">
-            <span class="block text-xs font-black text-rose-800">${stats.patient_files || 0}</span>
-            <span class="text-[10px] text-slate-500 font-semibold">Files/Images</span>
+        <div class="bg-white p-2.5 rounded-xl border border-[#A7DFD2]">
+            <span class="block text-xs font-extrabold text-[#A8432A] cp-mono cp-num">${stats.patient_files || 0}</span>
+            <span class="text-[10px] text-[#5C6470] font-semibold">Files/Images</span>
         </div>
-        <div class="bg-white p-2.5 rounded-xl border border-emerald-100 shadow-2xs">
-            <span class="block text-xs font-black text-amber-800">${stats.training_pairs || 0}</span>
-            <span class="text-[10px] text-slate-500 font-semibold">Pairs</span>
+        <div class="bg-white p-2.5 rounded-xl border border-[#A7DFD2]">
+            <span class="block text-xs font-extrabold text-[#B45309] cp-mono cp-num">${stats.training_pairs || 0}</span>
+            <span class="text-[10px] text-[#5C6470] font-semibold">Pairs</span>
         </div>
     `;
 }
 
 function checkLiveDbStatus() {
-    fetch('api/ai_train_api.php?action=live_db_status')
+    return fetch('api/ai_train_api.php?action=live_db_status')
         .then(res => res.json())
         .then(res => {
             if (res.success && res.cached && res.data && res.data.counts) {
@@ -869,6 +1222,8 @@ function checkLiveDbStatus() {
                 if (badge && res.data.last_trained_at) {
                     badge.textContent = `Synced: ${res.data.last_trained_at.split(' ')[1] || 'Active'}`;
                 }
+            } else {
+                loadLiveDbCards({ patients: 0, doctors: 0, beds: 0, appointments: 0, patient_files: 0, training_pairs: 0 });
             }
         })
         .catch(err => console.log('Live DB status check:', err));

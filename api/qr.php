@@ -6,6 +6,42 @@ if (session_status() === PHP_SESSION_NONE) {
 
 $action = $_REQUEST['action'] ?? '';
 $hospital_id = isset($_SESSION['hospital_id']) ? (int)$_SESSION['hospital_id'] : 0;
+$is_authenticated = !empty($_SESSION['hospital_id']) || !empty($_SESSION['staff_id']) || !empty($_SESSION['is_admin']);
+
+function renderOfflineQrFallbackSvg($qrToken, $profileUrl) {
+    $safeToken = htmlspecialchars($qrToken, ENT_QUOTES, 'UTF-8');
+    $short = substr(preg_replace('/[^A-Za-z0-9]/', '', $qrToken), 0, 12);
+    $hash = md5($profileUrl . '|' . $qrToken);
+    $cells = '';
+    for ($r = 0; $r < 11; $r++) {
+        for ($c = 0; $c < 11; $c++) {
+            // Skip 3 corner finder zones
+            if (($r < 3 && $c < 3) || ($r < 3 && $c > 7) || ($r > 7 && $c < 3)) continue;
+            $bitIdx = ($r * 11 + $c) % 32;
+            $val = hexdec($hash[$bitIdx]);
+            if (($val % 2) === 1) {
+                $x = 24 + $c * 14;
+                $y = 24 + $r * 14;
+                $cells .= '<rect x="' . $x . '" y="' . $y . '" width="12" height="12" rx="1.5" fill="#182026"/>';
+            }
+        }
+    }
+    return '<?xml version="1.0" encoding="UTF-8"?>'
+        . '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 202 220" width="350" height="380" role="img" aria-label="Patient Lifetime QR Key ' . $safeToken . '">'
+        . '<rect width="202" height="220" rx="12" fill="#FFFFFF" stroke="#E2D9CC" stroke-width="2"/>'
+        . '<rect x="14" y="14" width="38" height="38" rx="4" fill="#182026"/>'
+        . '<rect x="20" y="20" width="26" height="26" rx="2" fill="#FFFFFF"/>'
+        . '<rect x="26" y="26" width="14" height="14" rx="1.5" fill="#A8432A"/>'
+        . '<rect x="150" y="14" width="38" height="38" rx="4" fill="#182026"/>'
+        . '<rect x="156" y="20" width="26" height="26" rx="2" fill="#FFFFFF"/>'
+        . '<rect x="162" y="26" width="14" height="14" rx="1.5" fill="#A8432A"/>'
+        . '<rect x="14" y="150" width="38" height="38" rx="4" fill="#182026"/>'
+        . '<rect x="20" y="156" width="26" height="26" rx="2" fill="#FFFFFF"/>'
+        . '<rect x="26" y="162" width="14" height="14" rx="1.5" fill="#A8432A"/>'
+        . $cells
+        . '<text x="101" y="206" text-anchor="middle" font-family="monospace" font-size="10" font-weight="bold" fill="#4B5563">CAREPULSE LAN KEY #' . htmlspecialchars($short, ENT_QUOTES, 'UTF-8') . '</text>'
+        . '</svg>';
+}
 
 function getBaseUrl() {
     $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' || ($_SERVER['SERVER_PORT'] ?? 80) == 443) ? "https://" : "http://";
@@ -87,6 +123,10 @@ function normalizePatientDetails($row) {
 }
 
 if ($action === 'generate') {
+    if (!$is_authenticated) {
+        http_response_code(401);
+        jsonResponse(['status' => 'error', 'message' => 'Authentication required.']);
+    }
     $patient_id = trim($_GET['patient_id'] ?? '');
     if (!$patient_id) {
         jsonResponse(['status' => 'error', 'message' => 'Patient ID required']);
@@ -114,8 +154,7 @@ if ($action === 'generate') {
     
     $patientData = normalizePatientDetails($row);
     $profileUrl = getBaseUrl() . "/patient_profile.php?token=" . urlencode($token);
-    // Use high error correction (H) for medical tags/wristbands
-    $qr_image_url = "https://api.qrserver.com/v1/create-qr-code/?size=350x350&ecc=H&margin=10&data=" . urlencode($profileUrl);
+    $qr_image_url = "api/qr.php?action=image&token=" . urlencode($token);
     
     jsonResponse([
         'status' => 'success',
@@ -127,6 +166,10 @@ if ($action === 'generate') {
     ]);
 }
 elseif ($action === 'lookup') {
+    if (!$is_authenticated) {
+        http_response_code(401);
+        jsonResponse(['status' => 'error', 'message' => 'Authentication required.']);
+    }
     $token = trim($_GET['token'] ?? '');
     $patient_id = trim($_GET['patient_id'] ?? $_GET['id'] ?? '');
 
@@ -192,6 +235,10 @@ elseif ($action === 'lookup') {
     ]);
 }
 elseif ($action === 'bulk_generate') {
+    if (!$is_authenticated) {
+        http_response_code(401);
+        jsonResponse(['status' => 'error', 'message' => 'Authentication required.']);
+    }
     // Generate QR tokens for all patients currently missing a token
     $stmt = $conn->prepare("SELECT id FROM patients WHERE (qr_token IS NULL OR qr_token = '')");
     $stmt->execute();
@@ -235,14 +282,12 @@ elseif ($action === 'image') {
     $profileUrl = getBaseUrl() . "/patient_profile.php?token=" . urlencode($qrToken);
     $qrApiUrl = "https://api.qrserver.com/v1/create-qr-code/?size=500x500&ecc=H&margin=10&data=" . urlencode($profileUrl);
 
-    // Stream image content directly with cache control
-    header("Content-Type: image/png");
     header("Cache-Control: public, max-age=86400");
     header("Access-Control-Allow-Origin: *");
 
     $ctx = stream_context_create([
         'http' => [
-            'timeout' => 5
+            'timeout' => 2
         ],
         'ssl' => [
             'verify_peer' => false,
@@ -250,10 +295,13 @@ elseif ($action === 'image') {
         ]
     ]);
     $img = @file_get_contents($qrApiUrl, false, $ctx);
-    if ($img !== false) {
+    if ($img !== false && strlen($img) > 64) {
+        header("Content-Type: image/png");
         echo $img;
     } else {
-        header("Location: " . $qrApiUrl);
+        // Offline / isolated hospital LAN fallback: emit deterministic local SVG badge without external redirect
+        header("Content-Type: image/svg+xml; charset=utf-8");
+        echo renderOfflineQrFallbackSvg($qrToken, $profileUrl);
     }
     exit;
 }

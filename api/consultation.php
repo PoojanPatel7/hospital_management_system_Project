@@ -273,8 +273,8 @@ else if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $now = date('Y-m-d H:i:s');
 
                 // Prepare directories
-                $patientOrigDir = __DIR__ . "/../uploads/patients/{$patient_id}/originals";
-                $patientThumbDir = __DIR__ . "/../uploads/patients/{$patient_id}/thumbnails";
+                $patientOrigDir = __DIR__ . "/../uploads/patients/{$patient_id}/normal";
+                $patientThumbDir = "{$patientOrigDir}/thumbnails";
                 $prescDir = __DIR__ . "/../uploads/prescriptions";
                 if (!is_dir($patientOrigDir)) @mkdir($patientOrigDir, 0755, true);
                 if (!is_dir($patientThumbDir)) @mkdir($patientThumbDir, 0755, true);
@@ -307,7 +307,7 @@ else if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $uniquePrefix = $patient_id . "_" . uniqid();
                         $savedName = $uniquePrefix . "." . $ext;
                         $diskPath = $patientOrigDir . "/" . $savedName;
-                        $relPath = "uploads/patients/{$patient_id}/originals/{$savedName}";
+                        $relPath = "uploads/patients/{$patient_id}/normal/{$savedName}";
 
                         // Copy to root uploads & prescriptions for fast direct URL access
                         $rootUploadDest = __DIR__ . "/../uploads/" . $savedName;
@@ -319,7 +319,7 @@ else if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             // Generate thumbnail
                             $thumbName = "thumb_" . $uniquePrefix . ".jpg";
                             $thumbDiskPath = $patientThumbDir . "/" . $thumbName;
-                            $relThumbPath = "uploads/patients/{$patient_id}/thumbnails/{$thumbName}";
+                            $relThumbPath = "uploads/patients/{$patient_id}/normal/thumbnails/{$thumbName}";
 
                             $thumbCreated = createConsultThumb($diskPath, $thumbDiskPath, 300, 300);
                             if (!$thumbCreated) {

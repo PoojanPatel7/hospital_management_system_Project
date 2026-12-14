@@ -317,6 +317,48 @@ if ($action === 'save_staff') {
                 $attStmt->execute();
             }
 
+            // Auto-seed default staff permissions based on role
+            $allPerms = [
+                'can_upload' => 0, 'can_view_files' => 0, 'can_edit_files' => 0, 'can_delete_files' => 0,
+                'can_view_patients' => 0, 'can_edit_patients' => 0, 'can_manage_appointments' => 0,
+                'can_assign_tokens' => 0, 'can_generate_qr' => 0, 'can_download_pdf' => 0, 'can_consult_online' => 0
+            ];
+            $rLower = strtolower($role);
+            if (strpos($rLower, 'upload') !== false && strpos($rLower, 'view') === false) {
+                $allPerms['can_upload'] = 1;
+            } elseif (strpos($rLower, 'view') !== false && strpos($rLower, 'upload') === false) {
+                $allPerms['can_view_files'] = 1;
+                $allPerms['can_view_patients'] = 1;
+            } elseif (strpos($rLower, 'reception') !== false || strpos($rLower, 'front desk') !== false) {
+                $allPerms['can_upload'] = 1;
+                $allPerms['can_view_patients'] = 1;
+                $allPerms['can_manage_appointments'] = 1;
+                $allPerms['can_assign_tokens'] = 1;
+                $allPerms['can_generate_qr'] = 1;
+            } elseif (strpos($rLower, 'doctor') !== false || strpos($rLower, 'physician') !== false || strpos($rLower, 'rmo') !== false) {
+                $allPerms['can_upload'] = 1;
+                $allPerms['can_view_files'] = 1;
+                $allPerms['can_edit_files'] = 1;
+                $allPerms['can_delete_files'] = 1;
+                $allPerms['can_view_patients'] = 1;
+                $allPerms['can_download_pdf'] = 1;
+                $allPerms['can_consult_online'] = 1;
+            } elseif (strpos($rLower, 'admin') !== false) {
+                foreach ($allPerms as $k => $v) { $allPerms[$k] = 1; }
+            } else {
+                $allPerms['can_upload'] = 1;
+                $allPerms['can_view_files'] = 1;
+                $allPerms['can_view_patients'] = 1;
+            }
+            $permStmt = $conn->prepare("INSERT INTO staff_permissions (staff_id, permission_key, permission_value, granted_by, granted_at) VALUES (?, ?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE permission_value = VALUES(permission_value)");
+            if ($permStmt) {
+                $creatorId = isset($_SESSION['staff_id']) ? (int)$_SESSION['staff_id'] : 1;
+                foreach ($allPerms as $pkey => $pval) {
+                    $permStmt->bind_param("isii", $newId, $pkey, $pval, $creatorId);
+                    $permStmt->execute();
+                }
+            }
+
             jsonResponse(['status' => 'success', 'message' => "New staff member $first_name $last_name ($staff_code) registered successfully.", 'id' => $newId]);
         } else {
             jsonResponse(['status' => 'error', 'message' => 'Registration failed: ' . $conn->error]);
@@ -337,6 +379,13 @@ if ($action === 'delete_staff') {
     $delAtt = $conn->prepare("DELETE FROM staff_attendance WHERE staff_id = ? AND hospital_id = ?");
     $delAtt->bind_param("ii", $id, $hospitalId);
     $delAtt->execute();
+
+    // Delete staff permissions
+    $delPerms = $conn->prepare("DELETE FROM staff_permissions WHERE staff_id = ?");
+    if ($delPerms) {
+        $delPerms->bind_param("i", $id);
+        $delPerms->execute();
+    }
 
     // Delete staff
     $delStaff = $conn->prepare("DELETE FROM staff WHERE id = ? AND hospital_id = ?");

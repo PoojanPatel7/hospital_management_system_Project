@@ -20,6 +20,14 @@ function analyzeActionIntent($conn, $hospitalId, $message, $history = []) {
     $msg = trim($message);
     $lower = strtolower($msg);
 
+    // Guard: Informational, medical, or database-schema questions should NEVER trigger forms or mutations
+    if (preg_match('/^(?:how\s+(?:do|does|is|are|to|can)|what\s+(?:is|are|does|table|columns|happens)|why\s+|which\s+table|explain\s+|describe\s+|tell\s+me\s+(?:about|how)|show\s+(?:schema|tables|relations|relationships|structure))/i', $lower)) {
+        return null;
+    }
+    if (preg_match('/\b(database|tables?|foreign\s*key|schema|relationships?|er\s*diagram|workflow|stages?)\b/i', $lower) && !preg_match('/^(?:please\s+)?(delete|remove|cancel|discharge|update|edit|mark|book|admit|add|register|create)\b/i', $lower)) {
+        return null;
+    }
+
     // -------------------------------------------------------------
     // 1. DELETE / REMOVE DOCTOR INTENT (Multi-Turn & Pronoun Aware)
     // -------------------------------------------------------------
@@ -74,10 +82,10 @@ function analyzeActionIntent($conn, $hospitalId, $message, $history = []) {
     // -------------------------------------------------------------
     // 2. UPDATE / EDIT DOCTOR INTENT (PRE-FILLED IN-CHAT FORM)
     // -------------------------------------------------------------
-    $updateKeywords = ['update', 'edit', 'change', 'modify', 'badlo', 'sudharo', 'correct'];
+    $updateKeywords = ['update', 'updte', 'upadte', 'edit', 'edite', 'change', 'chnage', 'chang', 'modify', 'badlo', 'sudharo', 'correct', 'rename'];
     $isUpdateIntent = false;
     foreach ($updateKeywords as $uk) {
-        if (strpos($lower, $uk) !== false) {
+        if (preg_match('/\b' . preg_quote($uk, '/') . '\b/i', $lower)) {
             $isUpdateIntent = true;
             break;
         }
@@ -143,7 +151,7 @@ function analyzeActionIntent($conn, $hospitalId, $message, $history = []) {
     }
 
     // -------------------------------------------------------------
-    // 4. DELETE / UPDATE PATIENT INTENT
+    // 4. DELETE / UPDATE PATIENT INTENT (DIRECT SQL ACTION OR PREFILLED FORM)
     // -------------------------------------------------------------
     if ($isDeleteIntent && (strpos($lower, 'patient') !== false || strpos($lower, 'pateint') !== false || strpos($lower, 'mareez') !== false)) {
         $pat = resolvePatientFromMessageOrHistory($conn, $hospitalId, $msg, $history);
@@ -159,14 +167,92 @@ function analyzeActionIntent($conn, $hospitalId, $message, $history = []) {
                     'table' => 'patients',
                     'description' => "Permanently delete patient record: $patName ($patId) from hospital database",
                     'sql' => $sql,
-                    'params' => ['patient_id' => $patId, 'patient_name' => $patName]
+                    'params' => [
+                        'patient_id' => $patId,
+                        'patient_name' => $patName,
+                        'change_note' => "Permanently deletes patient record **$patName ($patId)** from the `patients` table."
+                    ]
                 ]
             ];
         }
     }
 
-    if ($isUpdateIntent && (strpos($lower, 'patient') !== false || strpos($lower, 'pateint') !== false)) {
-        $pat = resolvePatientFromMessageOrHistory($conn, $hospitalId, $msg, $history);
+    $patientFieldSpecs = [
+        ['regex' => '/\b(?:emergency\s*contact\s*phone|emergency\s*phone|emergency\s*number)\b/i', 'col' => 'emergency_contact_phone', 'label' => 'Emergency Contact Phone'],
+        ['regex' => '/\b(?:emergency\s*contact\s*name|emergency\s*contact|emergency\s*name)\b/i', 'col' => 'emergency_contact_name', 'label' => 'Emergency Contact Name'],
+        ['regex' => '/\b(?:father(?:\'?s)?\s*name|father\s*naam|father)\b/i', 'col' => 'father_name', 'label' => 'Father / Guardian Name'],
+        ['regex' => '/\b(?:blood\s*group|blood\s*type)\b/i', 'col' => 'blood_group', 'label' => 'Blood Group'],
+        ['regex' => '/\b(?:surname|last\s*name)\b/i', 'col' => 'surname', 'label' => 'Surname'],
+        ['regex' => '/\b(?:first\s*name|patient\s*name)\b/i', 'col' => 'name', 'label' => 'First Name'],
+        ['regex' => '/\b(?:phone|mobile|contact\s*no|contact\s*number)\b/i', 'col' => 'phone', 'label' => 'Phone Number'],
+        ['regex' => '/\bage\b/i', 'col' => 'age', 'label' => 'Age'],
+        ['regex' => '/\b(?:gender|sex)\b/i', 'col' => 'gender', 'label' => 'Gender'],
+        ['regex' => '/\bdemographics\b/i', 'col' => 'demographics', 'label' => 'Demographics']
+    ];
+
+    $matchedFieldSpec = null;
+    foreach ($patientFieldSpecs as $spec) {
+        if (preg_match($spec['regex'], $lower)) {
+            $matchedFieldSpec = $spec;
+            break;
+        }
+    }
+
+    $mentionsPatientExplicitly = (strpos($lower, 'patient') !== false || strpos($lower, 'pateint') !== false || strpos($lower, 'mareez') !== false);
+    $isOtherEntityUpdate = $isDoctorMentioned || strpos($lower, 'bed') !== false || strpos($lower, 'room') !== false || strpos($lower, 'staff') !== false || strpos($lower, 'charge') !== false || strpos($lower, 'fee') !== false;
+
+    if ($isUpdateIntent && ($mentionsPatientExplicitly || ($matchedFieldSpec !== null && !$isOtherEntityUpdate))) {
+        $msgForLookup = preg_replace('/\b(?:to|into|as)\s+[^,;]+$/i', '', $msg);
+        $pat = resolvePatientFromMessageOrHistory($conn, $hospitalId, $msgForLookup, $history);
+
+        if ($pat && $matchedFieldSpec !== null) {
+            $newVal = null;
+            if (preg_match('/\b(?:to|into|as|with|=|:)\s+([a-zA-Z0-9\+\-\.\s,@()]+?)(?:\s*$|\s+for\s+(?:patient|cp-\d+))/i', $msg, $vm)) {
+                $newVal = trim($vm[1], " \t\n\r\"'.");
+            }
+
+            if ($newVal !== null && $newVal !== '') {
+                $col = $matchedFieldSpec['col'];
+                $label = $matchedFieldSpec['label'];
+
+                if ($col === 'blood_group') {
+                    $newVal = strtoupper(str_replace(' ', '', $newVal));
+                } elseif ($col === 'gender') {
+                    $newVal = ucfirst(strtolower($newVal));
+                } elseif (in_array($col, ['name', 'surname', 'father_name', 'emergency_contact_name'], true)) {
+                    $newVal = ucwords(strtolower($newVal));
+                }
+
+                $patId = $pat['id'];
+                $patName = trim(($pat['name'] ?? '') . ' ' . ($pat['surname'] ?? ''));
+                $oldVal = trim((string)($pat[$col] ?? ''));
+                if ($oldVal === '') $oldVal = '(empty)';
+
+                $escPatId = $conn->real_escape_string($patId);
+                $escVal = $conn->real_escape_string($newVal);
+                $sql = "UPDATE patients SET `$col` = '$escVal' WHERE id = '$escPatId' AND hospital_id = $hospitalId";
+
+                return [
+                    'type' => 'action',
+                    'plan' => [
+                        'action_type' => 'UPDATE',
+                        'table' => 'patients',
+                        'description' => "Update $label for $patName ($patId): '$oldVal' -> '$newVal'",
+                        'sql' => $sql,
+                        'params' => [
+                            'patient_id' => $patId,
+                            'patient_name' => $patName,
+                            'field' => $col,
+                            'field_label' => $label,
+                            'old_value' => $oldVal,
+                            'new_value' => $newVal,
+                            'change_note' => "Updates **$label** (`patients.$col`) for patient **$patName** (`$patId`) from `$oldVal` to `$newVal` (1 row affected)."
+                        ]
+                    ]
+                ];
+            }
+        }
+
         if ($pat) {
             return [
                 'type' => 'form',
@@ -174,6 +260,12 @@ function analyzeActionIntent($conn, $hospitalId, $message, $history = []) {
                 'title' => 'Update Patient Records',
                 'message' => "Loaded patient record for **{$pat['name']} {$pat['surname']}** ({$pat['id']}). Please update the fields below:",
                 'prefill' => $pat
+            ];
+        } else {
+            return [
+                'type' => 'clarification',
+                'question' => "Which patient record would you like to update? Please provide the patient's name or MRN (e.g., `CP-2026-005`).",
+                'suggestions' => ['Find patient Raj Patel', 'Update patient CP-2026-005']
             ];
         }
     }
@@ -494,13 +586,13 @@ function resolveDoctorFromMessageOrHistory($conn, $hospitalId, $msg, $history = 
  * Resolves patient from message or conversation history.
  */
 function resolvePatientFromMessageOrHistory($conn, $hospitalId, $msg, $history = []) {
-    if (preg_match('/pat-\d+/i', $msg, $m)) {
-        $pid = strtoupper($m[0]);
-        $res = $conn->query("SELECT * FROM patients WHERE id = '$pid' AND hospital_id = $hospitalId LIMIT 1");
+    if (preg_match('/\b(CP-\d{4}-\d+|PAT-\d+)\b/i', $msg, $m)) {
+        $pid = $conn->real_escape_string(strtoupper($m[1]));
+        $res = $conn->query("SELECT * FROM patients WHERE UPPER(id) = '$pid' AND hospital_id = $hospitalId LIMIT 1");
         if ($res && $row = $res->fetch_assoc()) return $row;
     }
 
-    $res = $conn->query("SELECT id, name, surname, phone, blood_group, age, gender FROM patients WHERE hospital_id = $hospitalId LIMIT 50");
+    $res = $conn->query("SELECT id, name, surname, father_name, phone, demographics, emergency_contact_name, emergency_contact_phone, blood_group, age, gender FROM patients WHERE hospital_id = $hospitalId ORDER BY id DESC");
     $patients = [];
     if ($res) {
         while ($r = $res->fetch_assoc()) $patients[] = $r;
@@ -508,19 +600,35 @@ function resolvePatientFromMessageOrHistory($conn, $hospitalId, $msg, $history =
 
     $msgLower = strtolower($msg);
     foreach ($patients as $p) {
-        $fullName = strtolower($p['name'] . ' ' . ($p['surname'] ?? ''));
-        if (strpos($msgLower, strtolower($p['name'])) !== false || strpos($msgLower, $fullName) !== false) {
+        $fullName = strtolower(trim($p['name'] . ' ' . ($p['surname'] ?? '')));
+        if (strlen($fullName) >= 4 && strpos($msgLower, $fullName) !== false) {
+            return $p;
+        }
+    }
+    foreach ($patients as $p) {
+        $first = strtolower(trim($p['name']));
+        if (strlen($first) >= 3 && preg_match('/\b' . preg_quote($first, '/') . '\b/i', $msgLower)) {
             return $p;
         }
     }
 
-    // Scan history
+    // Scan history (check explicit CP-YYYY-XXX / PAT-ID first, then exact full/first names in reverse order)
     if (!empty($history)) {
         $rev = array_reverse($history);
         foreach ($rev as $h) {
-            $c = strtolower($h['content'] ?? '');
+            $c = $h['content'] ?? '';
+            $hSql = $h['sql_executed'] ?? '';
+            if (preg_match('/\b(CP-\d{4}-\d+|PAT-\d+)\b/i', $c . ' ' . $hSql, $hm)) {
+                $hid = $conn->real_escape_string(strtoupper($hm[1]));
+                $r2 = $conn->query("SELECT id, name, surname, father_name, phone, demographics, emergency_contact_name, emergency_contact_phone, blood_group, age, gender FROM patients WHERE UPPER(id) = '$hid' AND hospital_id = $hospitalId LIMIT 1");
+                if ($r2 && $row2 = $r2->fetch_assoc()) return $row2;
+            }
+            $cLower = strtolower($c);
             foreach ($patients as $p) {
-                if (strpos($c, strtolower($p['name'])) !== false || strpos($c, strtolower($p['id'])) !== false) {
+                $fullName = strtolower(trim($p['name'] . ' ' . ($p['surname'] ?? '')));
+                $first = strtolower(trim($p['name']));
+                if ((strlen($fullName) >= 4 && strpos($cLower, $fullName) !== false) ||
+                    (strlen($first) >= 3 && preg_match('/\b' . preg_quote($first, '/') . '\b/i', $cLower))) {
                     return $p;
                 }
             }
@@ -726,4 +834,129 @@ function getOccupiedBedSuggestions($conn, $hospitalId) {
         while ($r = $res->fetch_assoc()) $suggs[] = "Discharge {$r['bed_number']}";
     }
     return $suggs ?: ['View all beds'];
+}
+
+/**
+ * Converts native LLM tool calls into verified, parameterized confirmation actions or forms.
+ */
+function buildActionFromToolCall($conn, $hospitalId, $toolName, $args, $history = []) {
+    $hospitalId = (int)$hospitalId;
+    $args = is_array($args) ? $args : [];
+
+    switch ($toolName) {
+        case 'mark_attendance':
+            $scope = strtolower((string)($args['scope'] ?? 'single'));
+            $status = trim((string)($args['status'] ?? 'Present'));
+            $allowedStatuses = ['Present', 'Absent', 'Late', 'Half Day', 'On Leave'];
+            if (!in_array($status, $allowedStatuses, true)) $status = 'Present';
+            if ($scope === 'all') {
+                return buildBulkAttendanceAction($conn, $hospitalId, strtolower($status));
+            }
+            $staffHint = trim((string)($args['staff_name_or_code'] ?? ''));
+            if ($staffHint !== '') {
+                $resolved = resolveStaffFromMessage($conn, $hospitalId, $staffHint);
+                if ($resolved['status'] === 'found') {
+                    return buildIndividualAttendanceAction($conn, $hospitalId, $resolved['staff'], $status);
+                }
+                if ($resolved['status'] === 'multiple') {
+                    return [
+                        'type' => 'clarification',
+                        'question' => "I found multiple staff members matching '$staffHint':\n\n" . $resolved['list'] . "\n\nWhich one should be marked **$status**?",
+                        'suggestions' => $resolved['suggestions']
+                    ];
+                }
+            }
+            return [
+                'type' => 'clarification',
+                'question' => "Which staff member should be marked **$status** today? Please provide their name or staff code.",
+                'suggestions' => ['Mark all staff Present', 'Show today staff attendance']
+            ];
+
+        case 'discharge_bed':
+            $bedNum = trim((string)($args['bed_number'] ?? ''));
+            if ($bedNum !== '') {
+                return buildBedDischargeAction($conn, $hospitalId, $bedNum);
+            }
+            return [
+                'type' => 'clarification',
+                'question' => "Which bed number should be discharged?",
+                'suggestions' => getOccupiedBedSuggestions($conn, $hospitalId)
+            ];
+
+        case 'update_patient_field':
+            $patHint = trim((string)($args['patient_id_or_name'] ?? ''));
+            $field = trim((string)($args['field'] ?? ''));
+            $newVal = trim((string)($args['new_value'] ?? ''));
+            $allowedFields = [
+                'father_name' => 'Father / Guardian Name',
+                'surname' => 'Surname',
+                'name' => 'First Name',
+                'phone' => 'Phone Number',
+                'age' => 'Age',
+                'gender' => 'Gender',
+                'blood_group' => 'Blood Group',
+                'demographics' => 'Demographics',
+                'emergency_contact_name' => 'Emergency Contact Name',
+                'emergency_contact_phone' => 'Emergency Contact Phone'
+            ];
+            if (!isset($allowedFields[$field]) || $newVal === '') {
+                return null;
+            }
+            $pat = resolvePatientFromMessageOrHistory($conn, $hospitalId, $patHint, $history);
+            if (!$pat) {
+                return [
+                    'type' => 'clarification',
+                    'question' => "Which patient's **{$allowedFields[$field]}** should be updated to `$newVal`? Please share the patient's name or MRN.",
+                    'suggestions' => ['Find patient', 'List recent patients']
+                ];
+            }
+            if ($field === 'blood_group') $newVal = strtoupper(str_replace(' ', '', $newVal));
+            elseif ($field === 'gender') $newVal = ucfirst(strtolower($newVal));
+            elseif (in_array($field, ['name', 'surname', 'father_name', 'emergency_contact_name'], true)) $newVal = ucwords(strtolower($newVal));
+
+            $patId = $pat['id'];
+            $patName = trim(($pat['name'] ?? '') . ' ' . ($pat['surname'] ?? ''));
+            $oldVal = trim((string)($pat[$field] ?? '')) ?: '(empty)';
+            $escPatId = $conn->real_escape_string($patId);
+            $escVal = $conn->real_escape_string($newVal);
+            $sql = "UPDATE patients SET `$field` = '$escVal' WHERE id = '$escPatId' AND hospital_id = $hospitalId";
+
+            return [
+                'type' => 'action',
+                'plan' => [
+                    'action_type' => 'UPDATE',
+                    'table' => 'patients',
+                    'description' => "Update {$allowedFields[$field]} for $patName ($patId): '$oldVal' -> '$newVal'",
+                    'sql' => $sql,
+                    'params' => [
+                        'patient_id' => $patId,
+                        'patient_name' => $patName,
+                        'field' => $field,
+                        'old_value' => $oldVal,
+                        'new_value' => $newVal,
+                        'change_note' => "Updates **{$allowedFields[$field]}** (`patients.$field`) for **$patName** (`$patId`) from `$oldVal` to `$newVal`."
+                    ]
+                ]
+            ];
+
+        case 'open_hospital_form':
+            $formType = trim((string)($args['form_type'] ?? 'book_appointment'));
+            $validForms = [
+                'book_appointment' => ['title' => 'Book New Consultation', 'msg' => 'I have opened the consultation booking form below. Review details and confirm:'],
+                'admit_patient' => ['title' => 'Inpatient Bed Admission', 'msg' => 'I have opened the inpatient bed admission form below:'],
+                'add_patient' => ['title' => 'Register New Patient', 'msg' => 'I have prepared the patient registration form below:'],
+                'add_doctor' => ['title' => 'Onboard New Doctor', 'msg' => 'I have prepared the doctor onboarding form below:'],
+                'add_bed' => ['title' => 'Add New Hospital Bed', 'msg' => 'I have opened the bed creation form below:']
+            ];
+            if (!isset($validForms[$formType])) return null;
+            return [
+                'type' => 'form',
+                'form_type' => $formType,
+                'title' => $validForms[$formType]['title'],
+                'message' => $validForms[$formType]['msg'],
+                'prefill' => []
+            ];
+    }
+
+    return null;
 }

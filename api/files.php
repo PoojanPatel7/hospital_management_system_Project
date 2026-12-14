@@ -3,7 +3,10 @@ require_once __DIR__ . '/../db.php';
 if (session_status() === PHP_SESSION_NONE) session_start();
 
 $action = $_REQUEST['action'] ?? '';
-$is_admin = $_SESSION['is_admin'] ?? false;
+$is_admin = (!empty($_SESSION['is_admin']) 
+    || (isset($_SESSION['user_type']) && $_SESSION['user_type'] === 'admin') 
+    || (!empty($_SESSION['hospital_id']) && empty($_SESSION['staff_id']))
+    || (isset($_SESSION['staff_role']) && (strtolower($_SESSION['staff_role']) === 'system administrator' || strpos(strtolower($_SESSION['staff_role']), 'admin') !== false)));
 $staff_id = $_SESSION['staff_id'] ?? 0;
 $staff_name = $_SESSION['staff_name'] ?? ($_SESSION['username'] ?? ($is_admin ? 'System Administrator' : 'Staff Member'));
 $hospital_id = $_SESSION['hospital_id'] ?? 1;
@@ -71,15 +74,11 @@ if ($action === 'upload' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         jsonResponse(['status' => 'error', 'message' => 'Permission denied: Your staff account is not authorized to upload patient medical files.']);
     }
 
-    $patient_id = $_POST['patient_id'] ?? '';
+    $patient_id = trim($_POST['patient_id'] ?? '');
     $appointment_id = !empty($_POST['appointment_id']) ? (int)$_POST['appointment_id'] : null;
     
     if (!$patient_id) {
         jsonResponse(['status' => 'error', 'message' => 'Patient ID required']);
-    }
-
-    if (!isset($_FILES['files']) || empty($_FILES['files']['name'][0])) {
-        jsonResponse(['status' => 'error', 'message' => 'No files uploaded']);
     }
 
     $titles = $_POST['titles'] ?? [];
@@ -89,77 +88,170 @@ if ($action === 'upload' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $record_dates = $_POST['record_dates'] ?? [];
     $tags = $_POST['tags'] ?? [];
 
-    $allowedExts = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'bmp'];
-    
-    $origDir = __DIR__ . "/../uploads/patients/{$patient_id}/originals";
-    $thumbDir = __DIR__ . "/../uploads/patients/{$patient_id}/thumbnails";
-    
-    if (!is_dir($origDir)) mkdir($origDir, 0755, true);
-    if (!is_dir($thumbDir)) mkdir($thumbDir, 0755, true);
+    $isBedTime = (isset($_POST['is_bed_time']) && ($_POST['is_bed_time'] === '1' || $_POST['is_bed_time'] === 'true'))
+        || (isset($_POST['category']) && in_array($_POST['category'], ['Admission Monitor', 'Hourly Bed Monitor', 'Bed Observation']));
 
+    // Directory organization per patient:
+    // 1. uploads/patients/{patient_id}/normal/ (for normal files, scans, reports)
+    // 2. uploads/patients/{patient_id}/bed_time/admission_{id}/ (for inpatient bed stay reports)
+    if ($isBedTime) {
+        $admId = !empty($_POST['admission_id']) ? (int)$_POST['admission_id'] : ($appointment_id ?: 'active');
+        $destDir = __DIR__ . "/../uploads/patients/{$patient_id}/bed_time/admission_{$admId}";
+        $dbBase = "uploads/patients/{$patient_id}/bed_time/admission_{$admId}";
+    } else {
+        $destDir = __DIR__ . "/../uploads/patients/{$patient_id}/normal";
+        $dbBase = "uploads/patients/{$patient_id}/normal";
+    }
+    $thumbDir = "{$destDir}/thumbnails";
+    $dbThumbBase = "{$dbBase}/thumbnails";
+
+    if (!is_dir($destDir)) @mkdir($destDir, 0755, true);
+    if (!is_dir($thumbDir)) @mkdir($thumbDir, 0755, true);
+
+    $allowedExts = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'bmp'];
     $uploadedIds = [];
-    
+
+    // Collect all uploaded items (multipart files, single file, and base64 strings from camera)
+    $fileItems = [];
+    if (isset($_FILES['files']) && is_array($_FILES['files']['name'])) {
+        for ($i = 0; $i < count($_FILES['files']['name']); $i++) {
+            if ($_FILES['files']['error'][$i] === UPLOAD_ERR_OK) {
+                $fileItems[] = [
+                    'name' => $_FILES['files']['name'][$i],
+                    'tmp_name' => $_FILES['files']['tmp_name'][$i],
+                    'size' => $_FILES['files']['size'][$i],
+                    'type' => $_FILES['files']['type'][$i] ?? '',
+                    'is_base64' => false
+                ];
+            }
+        }
+    } elseif (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
+        $fileItems[] = [
+            'name' => $_FILES['image']['name'],
+            'tmp_name' => $_FILES['image']['tmp_name'],
+            'size' => $_FILES['image']['size'],
+            'type' => $_FILES['image']['type'] ?? '',
+            'is_base64' => false
+        ];
+    }
+
+    // Also collect base64 images from camera if provided
+    $b64Inputs = [];
+    if (!empty($_POST['images_base64'])) {
+        if (is_array($_POST['images_base64'])) {
+            $b64Inputs = $_POST['images_base64'];
+        } else {
+            $dec = json_decode($_POST['images_base64'], true);
+            $b64Inputs = is_array($dec) ? $dec : [$_POST['images_base64']];
+        }
+    } elseif (!empty($_POST['image_base64'])) {
+        $b64Inputs = [$_POST['image_base64']];
+    }
+
+    foreach ($b64Inputs as $b64Str) {
+        if (empty($b64Str)) continue;
+        $b64Ext = 'jpg';
+        if (preg_match('/^data:image\/(\w+);base64,/', $b64Str, $m)) {
+            $b64Ext = strtolower($m[1]);
+            if ($b64Ext === 'jpeg') $b64Ext = 'jpg';
+            $b64Str = substr($b64Str, strpos($b64Str, ',') + 1);
+        }
+        $rawBin = base64_decode($b64Str);
+        if ($rawBin) {
+            $b64Name = "camera_snap_" . date('Ymd_His') . "_" . uniqid() . ".{$b64Ext}";
+            $b64TmpPath = "{$destDir}/{$b64Name}";
+            file_put_contents($b64TmpPath, $rawBin);
+            $fileItems[] = [
+                'name' => $b64Name,
+                'tmp_name' => $b64TmpPath,
+                'size' => strlen($rawBin),
+                'type' => 'image/jpeg',
+                'is_base64' => true,
+                'direct_file' => $b64Name
+            ];
+        }
+    }
+
+    if (empty($fileItems)) {
+        jsonResponse(['status' => 'error', 'message' => 'No files or camera snapshots provided for upload.']);
+    }
+
     $stmt = $conn->prepare("INSERT INTO patient_files (patient_id, appointment_id, title, category, highlight, description, record_date, tags, file_name, file_path, thumbnail_path, mime_type, file_size, file_data, uploaded_by_id, uploaded_by_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
 
-    for ($i = 0; $i < count($_FILES['files']['name']); $i++) {
-        if ($_FILES['files']['error'][$i] !== UPLOAD_ERR_OK) continue;
+    foreach ($fileItems as $idx => $fItem) {
+        $origName = basename($fItem['name']);
+        $size = $fItem['size'];
+        if ($size > 25 * 1024 * 1024) continue; // 25MB limit
 
-        $tmpName = $_FILES['files']['tmp_name'][$i];
-        $origName = basename($_FILES['files']['name'][$i]);
-        $size = $_FILES['files']['size'][$i];
-        
-        if ($size > 10 * 1024 * 1024) continue; // 10MB limit
-        
         $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
-        if (!in_array($ext, $allowedExts)) continue;
-        
-        $mime = mime_content_type($tmpName);
+        if (!in_array($ext, $allowedExts)) $ext = 'jpg';
+
         $sanitizedName = preg_replace('/[^a-zA-Z0-9.\-_]/', '_', $origName);
         $uniqueName = uniqid() . "_{$sanitizedName}";
-        
-        $origPath = "{$origDir}/{$uniqueName}";
-        $dbOrigPath = "uploads/patients/{$patient_id}/originals/{$uniqueName}";
-        
-        if (move_uploaded_file($tmpName, $origPath)) {
+
+        $origPath = "{$destDir}/{$uniqueName}";
+        $dbOrigPath = "{$dbBase}/{$uniqueName}";
+
+        $successMove = false;
+        if (!empty($fItem['is_base64'])) {
+            $oldTmp = $fItem['tmp_name'];
+            if (rename($oldTmp, $origPath) || file_exists($origPath)) {
+                $successMove = true;
+            } else {
+                $successMove = (bool)file_put_contents($origPath, file_get_contents($oldTmp));
+                @unlink($oldTmp);
+            }
+        } else {
+            $tmpPath = $fItem['tmp_name'];
+            $successMove = move_uploaded_file($tmpPath, $origPath) || (php_sapi_name() === 'cli' && copy($tmpPath, $origPath));
+        }
+
+        if ($successMove && file_exists($origPath)) {
+            $mime = @mime_content_type($origPath) ?: ($fItem['type'] ?: 'image/jpeg');
             $dbThumbPath = $dbOrigPath;
             if (in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'])) {
                 $thumbName = "thumb_{$uniqueName}";
                 $thumbPath = "{$thumbDir}/{$thumbName}";
-                if (createThumbnail($origPath, $thumbPath)) {
-                    $dbThumbPath = "uploads/patients/{$patient_id}/thumbnails/{$thumbName}";
+                if (createThumbnail($origPath, $thumbPath, 400, 300)) {
+                    $dbThumbPath = "{$dbThumbBase}/{$thumbName}";
                 }
             }
-            
-            $fileBinary = file_get_contents($origPath);
-            
-            $title = $titles[$i] ?? ($_POST['title'] ?? $origName);
-            $cat = $categories[$i] ?? ($_POST['category'] ?? 'Other');
-            $hl = $highlights[$i] ?? ($_POST['highlight'] ?? '');
-            $desc = $descriptions[$i] ?? ($_POST['description'] ?? '');
-            $rawDate = $record_dates[$i] ?? ($_POST['record_date'] ?? date('Y-m-d H:i:s'));
+
+            $fileBinary = @file_get_contents($origPath);
+
+            // Simple direct defaults: title auto-named if empty, category defaults to 'Scan Report'
+            $rawTitle = trim($titles[$idx] ?? ($_POST['title'] ?? ''));
+            if ($rawTitle === '') {
+                $rawTitle = 'Scan Report - ' . date('d M Y, h:i A');
+            }
+            $cat = trim($categories[$idx] ?? ($_POST['category'] ?? ($isBedTime ? 'Admission Monitor' : 'Scan Report')));
+            if ($cat === '') $cat = 'Scan Report';
+            $hl = trim($highlights[$idx] ?? ($_POST['highlight'] ?? ''));
+            $desc = trim($descriptions[$idx] ?? ($_POST['description'] ?? ''));
+            $rawDate = $record_dates[$idx] ?? ($_POST['record_date'] ?? date('Y-m-d H:i:s'));
             $date = !empty($rawDate) ? date('Y-m-d H:i:s', strtotime(str_replace('T', ' ', $rawDate))) : date('Y-m-d H:i:s');
-            $tag = $tags[$i] ?? ($_POST['tag'] ?? '');
-            
+            $tag = trim($tags[$idx] ?? ($_POST['tag'] ?? ($isBedTime ? 'Bed Time' : 'Normal File')));
+
             $stmt->bind_param("sisssssssssssiss", 
-                $patient_id, $appointment_id, $title, $cat, $hl, $desc, $date, $tag,
+                $patient_id, $appointment_id, $rawTitle, $cat, $hl, $desc, $date, $tag,
                 $origName, $dbOrigPath, $dbThumbPath, $mime, $size, $fileBinary, $staff_id, $staff_name
             );
-            
+
             if ($stmt->execute()) {
                 $fileId = $stmt->insert_id;
                 $uploadedIds[] = $fileId;
-                
+
                 $ip = $_SERVER['REMOTE_ADDR'] ?? '';
                 $conn->query("INSERT INTO file_audit_log (hospital_id, patient_id, file_id, action, staff_id, staff_name, ip_address) VALUES ({$hospital_id}, '{$conn->real_escape_string($patient_id)}', {$fileId}, 'upload', {$staff_id}, '{$conn->real_escape_string($staff_name)}', '{$conn->real_escape_string($ip)}')");
             }
         }
     }
-    
-    jsonResponse(['status' => 'success', 'uploaded_ids' => $uploadedIds, 'message' => 'Files uploaded successfully']);
+
+    jsonResponse(['status' => 'success', 'uploaded_ids' => $uploadedIds, 'message' => count($uploadedIds) . ' file(s) uploaded successfully']);
 }
 elseif ($action === 'get_files' && $_SERVER['REQUEST_METHOD'] === 'GET') {
-    if (!$is_admin && !checkStaffPermission($conn, $staff_id, 'can_view_files') && !checkStaffPermission($conn, $staff_id, 'can_upload') && !checkStaffPermission($conn, $staff_id, 'can_upload_files')) {
-        jsonResponse(['status' => 'error', 'message' => 'Permission denied: Viewing medical archive files is restricted for your account.']);
+    if (!$is_admin && !checkStaffPermission($conn, $staff_id, 'can_view_files')) {
+        jsonResponse(['status' => 'error', 'message' => 'Permission denied: Viewing medical archive files is restricted for your account. (Upload-Only authorization)']);
     }
 
     $patient_id = $_GET['patient_id'] ?? '';
@@ -229,8 +321,8 @@ elseif ($action === 'get_files' && $_SERVER['REQUEST_METHOD'] === 'GET') {
     jsonResponse(['status' => 'success', 'data' => $files]);
 }
 elseif ($action === 'get_file_detail' && $_SERVER['REQUEST_METHOD'] === 'GET') {
-    if (!$is_admin && !checkStaffPermission($conn, $staff_id, 'can_view_files') && !checkStaffPermission($conn, $staff_id, 'can_upload') && !checkStaffPermission($conn, $staff_id, 'can_upload_files')) {
-        jsonResponse(['status' => 'error', 'message' => 'Permission denied: Viewing medical archive files is restricted for your account.']);
+    if (!$is_admin && !checkStaffPermission($conn, $staff_id, 'can_view_files')) {
+        jsonResponse(['status' => 'error', 'message' => 'Permission denied: Viewing medical archive files is restricted for your account. (Upload-Only authorization)']);
     }
 
     $file_id = (int)($_GET['file_id'] ?? 0);

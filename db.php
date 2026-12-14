@@ -1,4 +1,6 @@
 <?php
+// Global Timezone: Indian Standard Time (IST +05:30)
+date_default_timezone_set('Asia/Kolkata');
 // Auto-detect environment: Localhost (XAMPP) vs InfinityFree Live Server
 $httpHost = $_SERVER['HTTP_HOST'] ?? '';
 $hostClean = explode(':', $httpHost)[0];
@@ -48,11 +50,31 @@ if ($conn->connect_error) {
         'message' => 'Database connection failed: ' . $conn->connect_error
     ]));
 }
+@$conn->query("SET time_zone = '+05:30'");
 
 $conn->set_charset("utf8mb4");
 
-// Auto start session if not started
+// Auto start session if not started with persistent mobile-friendly cookie parameters
 if (session_status() === PHP_SESSION_NONE) {
+    ini_set('session.gc_maxlifetime', 60 * 60 * 24 * 30); // 30 days
+    ini_set('session.cookie_lifetime', 60 * 60 * 24 * 30); // 30 days
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') 
+        || (isset($_SERVER['SERVER_PORT']) && $_SERVER['SERVER_PORT'] == 443) 
+        || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
+    
+    // Explicit session cookie params for mobile app / browser persistence
+    if (PHP_VERSION_ID >= 70300) {
+        session_set_cookie_params([
+            'lifetime' => 60 * 60 * 24 * 30,
+            'path' => '/',
+            'domain' => '',
+            'secure' => $isHttps,
+            'httponly' => true,
+            'samesite' => 'Lax'
+        ]);
+    } else {
+        session_set_cookie_params(60 * 60 * 24 * 30, '/; samesite=Lax', '', $isHttps, true);
+    }
     session_start();
 }
 
@@ -306,17 +328,26 @@ $conn->query("CREATE TABLE IF NOT EXISTS ai_config (
     id INT AUTO_INCREMENT PRIMARY KEY,
     hospital_id INT NOT NULL UNIQUE,
     enabled TINYINT(1) DEFAULT 1,
-    model_name VARCHAR(100) DEFAULT 'qwen3:4b',
+    provider VARCHAR(32) DEFAULT 'ollama',
+    model_name VARCHAR(100) DEFAULT 'hms-ai:latest',
+    medical_model VARCHAR(100) DEFAULT NULL,
     ollama_url VARCHAR(255) DEFAULT 'http://localhost:11434',
-    max_tokens INT DEFAULT 2048,
-    temperature DECIMAL(3,2) DEFAULT 0.30,
-    context_window INT DEFAULT 8192,
+    api_key TEXT DEFAULT NULL,
+    hybrid_privacy_mode TINYINT(1) DEFAULT 1,
+    max_tokens INT DEFAULT 1200,
+    temperature DECIMAL(3,2) DEFAULT 0.20,
+    context_window INT DEFAULT 4096,
     rate_limit_per_minute INT DEFAULT 30,
     allowed_tables TEXT DEFAULT NULL,
     system_prompt_override TEXT DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+addColSafe($conn, 'ai_config', 'provider', "VARCHAR(32) DEFAULT 'ollama'");
+addColSafe($conn, 'ai_config', 'medical_model', 'VARCHAR(100) DEFAULT NULL');
+addColSafe($conn, 'ai_config', 'api_key', 'TEXT DEFAULT NULL');
+addColSafe($conn, 'ai_config', 'hybrid_privacy_mode', 'TINYINT(1) DEFAULT 1');
 
 // --- START OF NEW SCHEMA ADDITIONS ---
 
@@ -606,11 +637,36 @@ function jsonResponse($data) {
 function checkStaffPermission($conn, $staffId, $permissionKey) {
     if (!$staffId) return false;
     $stmt = $conn->prepare("SELECT permission_value FROM staff_permissions WHERE staff_id = ? AND permission_key = ?");
+    if (!$stmt) return false;
     $stmt->bind_param("is", $staffId, $permissionKey);
     $stmt->execute();
     $row = $stmt->get_result()->fetch_assoc();
-    if (!$row) return false;
-    return (bool)$row['permission_value'];
+    if ($row !== null) {
+        return (bool)$row['permission_value'];
+    }
+
+    // Smart fallback if staff permissions have not been saved yet in database:
+    $stfRes = $conn->query("SELECT role FROM staff WHERE id = " . (int)$staffId);
+    if ($stfRes && $sData = $stfRes->fetch_assoc()) {
+        $roleLower = strtolower($sData['role'] ?? '');
+        if (strpos($roleLower, 'upload') !== false) {
+            return in_array($permissionKey, ['can_upload']);
+        }
+        if (strpos($roleLower, 'view') !== false && strpos($roleLower, 'upload') === false) {
+            return in_array($permissionKey, ['can_view_files', 'can_view_patients']);
+        }
+        if (strpos($roleLower, 'reception') !== false || strpos($roleLower, 'front desk') !== false) {
+            return in_array($permissionKey, ['can_upload', 'can_view_patients', 'can_manage_appointments', 'can_assign_tokens', 'can_generate_qr']);
+        }
+        if (strpos($roleLower, 'doctor') !== false || strpos($roleLower, 'physician') !== false || strpos($roleLower, 'rmo') !== false) {
+            return in_array($permissionKey, ['can_upload', 'can_view_files', 'can_edit_files', 'can_delete_files', 'can_view_patients', 'can_download_pdf', 'can_consult_online']);
+        }
+        if (strpos($roleLower, 'lab') !== false || strpos($roleLower, 'tech') !== false || strpos($roleLower, 'radiolog') !== false) {
+            return in_array($permissionKey, ['can_upload', 'can_view_files']);
+        }
+        return in_array($permissionKey, ['can_upload', 'can_view_files', 'can_view_patients']);
+    }
+    return false;
 }
 
 function generateUUIDv4() {

@@ -1,18 +1,18 @@
-<!-- DOCTOR'S DOSSIER MODAL -->
-<div id="modal-dossier" class="hidden fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-4 bg-slate-900/70 backdrop-blur-sm overflow-y-auto">
-  <div class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-slate-200 relative my-auto sm:my-8 flex flex-col max-h-[92vh]">
+<!-- DOCTOR'S DOSSIER MODAL (Bhooma Terracotta & Slate) -->
+<div id="modal-dossier" class="hidden fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-4 bg-[#182026]/70 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="dossier-name">
+  <div class="cp-card bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-[#E2D9CC] relative my-auto sm:my-8 flex flex-col max-h-[92vh]">
     <!-- Close button -->
-    <button onclick="closeDossierModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 bg-slate-100 hover:bg-slate-200 w-8 h-8 rounded-full flex items-center justify-center transition z-10">
+    <button type="button" onclick="closeDossierModal()" aria-label="Close patient dossier" class="absolute top-4 right-4 text-[#5C6470] hover:text-[#182026] bg-[#FAF7F2] hover:bg-[#F2ECE1] border border-[#E2D9CC] w-11 h-11 md:w-9 md:h-9 rounded-full flex items-center justify-center transition z-10 cursor-pointer">
       <i class="fa-solid fa-xmark"></i>
     </button>
 
     <!-- Header Section -->
-    <div class="p-4 sm:p-6 md:p-8 border-b border-slate-200 bg-slate-50/50 rounded-t-2xl shrink-0">
+    <div class="p-4 sm:p-6 md:p-8 border-b border-[#E2D9CC] bg-[#FAF7F2] rounded-t-2xl shrink-0">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <div class="flex items-center gap-3 mb-1">
-            <span id="dossier-status" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">Loading...</span>
-            <span class="text-xs text-slate-500 font-mono flex items-center gap-1"><i class="fa-solid fa-hashtag text-slate-300"></i> <span id="dossier-mrn">MRN-000</span></span>
+            <span id="dossier-status" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-white border border-[#E2D9CC] text-[#182026]">Loading...</span>
+            <span class="text-xs text-[#5C6470] cp-mono flex items-center gap-1"><i class="fa-solid fa-hashtag text-[#A8432A]"></i> <span id="dossier-mrn">--</span></span>
           </div>
           <h3 id="dossier-name" class="text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900">Patient Name</h3>
           <p class="text-xs sm:text-sm text-slate-600 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -61,15 +61,18 @@
 
   function switchDossierTab(tabId) {
     document.querySelectorAll('.dossier-tab').forEach(el => {
-      el.classList.remove('text-blue-600', 'border-blue-600', 'bg-blue-50');
-      el.classList.add('text-slate-500', 'border-transparent');
+      el.classList.remove('text-[#A8432A]', 'border-[#A8432A]', 'bg-[#FCEEE9]');
+      el.classList.add('text-[#5C6470]', 'border-transparent');
     });
     document.querySelectorAll('.dossier-content').forEach(el => el.classList.add('hidden'));
 
     const btn = document.getElementById(`tab-btn-${tabId}`);
-    btn.classList.add('text-blue-600', 'border-blue-600');
-    btn.classList.remove('text-slate-500', 'border-transparent');
-    document.getElementById(`tab-content-${tabId}`).classList.remove('hidden');
+    if (btn) {
+      btn.classList.add('text-[#A8432A]', 'border-[#A8432A]');
+      btn.classList.remove('text-[#5C6470]', 'border-transparent');
+    }
+    const target = document.getElementById(`tab-content-${tabId}`);
+    if (target) target.classList.remove('hidden');
   }
 
   async function openPatientDossier(patient_id) {

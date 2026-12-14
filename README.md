@@ -2,21 +2,21 @@
   <img src="images/Logo.png" alt="Hospital Management System Logo" width="120"/>
 </p>
 
-<h1 align="center">🏥 Hospital Management System</h1>
-<h3 align="center">Version 3.0 Enterprise — AI-Powered · Paperless · Biometric · On-Premises Clinical Healthcare Platform</h3>
+<h1 align="center">🏥 Hospital Management System — CarePulse OS</h1>
+<h3 align="center">Version 3.5 Enterprise — CarePulse OS · PWA · Multi-Provider Clinical AI · Biometric · On-Premises Healthcare Platform</h3>
 
 <p align="center">
-  <strong>A production-grade, full-stack Hospital Management System built with PHP 8.2+, MariaDB 10.4+, Tailwind CSS 3.x, face-api.js neural face recognition, and BHOOMA AI — a locally fine-tuned clinical LLM running on NVIDIA RTX 4060 GPU via Ollama.</strong>
+  <strong>A production-grade, installable PWA Hospital Management System built with PHP 8.2+, MariaDB 10.4+, Tailwind CSS 3.x, GSAP, face-api.js neural face recognition, and BHOOMA AI — supporting local Ollama GPU inference, OpenAI-compatible 70B APIs (with Hybrid Privacy Mode), and AirLLM local 70B streaming.</strong>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-3.0_Enterprise-0070F3?style=for-the-badge&logo=rocket&logoColor=white" alt="Version"/>
+  <img src="https://img.shields.io/badge/Version-3.5_CarePulse_OS-A8432A?style=for-the-badge&logo=rocket&logoColor=white" alt="Version"/>
+  <img src="https://img.shields.io/badge/PWA-Installable_Offline-0F6B58?style=for-the-badge&logo=pwa&logoColor=white" alt="PWA"/>
   <img src="https://img.shields.io/badge/PHP-8.2+-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP"/>
   <img src="https://img.shields.io/badge/MariaDB-10.4+-003545?style=for-the-badge&logo=mariadb&logoColor=white" alt="MariaDB"/>
   <img src="https://img.shields.io/badge/Tailwind_CSS-3.x-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white" alt="Tailwind CSS"/>
   <img src="https://img.shields.io/badge/JavaScript-ES6+-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black" alt="JavaScript"/>
-  <img src="https://img.shields.io/badge/XAMPP-Apache-FB7A24?style=for-the-badge&logo=xampp&logoColor=white" alt="XAMPP"/>
-  <img src="https://img.shields.io/badge/Ollama-BHOOMA_AI-000000?style=for-the-badge&logo=ollama&logoColor=white" alt="Ollama"/>
+  <img src="https://img.shields.io/badge/BHOOMA_AI-Ollama_%7C_70B_API_%7C_AirLLM-000000?style=for-the-badge&logo=ollama&logoColor=white" alt="BHOOMA AI"/>
   <img src="https://img.shields.io/badge/NVIDIA_RTX_4060-GPU_Trained-76B900?style=for-the-badge&logo=nvidia&logoColor=white" alt="NVIDIA"/>
   <img src="https://img.shields.io/badge/face--api.js-SSD_MobileNet-FF6F61?style=for-the-badge&logo=tensorflow&logoColor=white" alt="Face API"/>
   <img src="https://img.shields.io/badge/Chart.js-Analytics-FF6384?style=for-the-badge&logo=chartdotjs&logoColor=white" alt="Chart.js"/>
@@ -32,20 +32,20 @@
 |---|---|---|
 | 1 | [Executive Overview](#1--executive-overview) | Project vision, core tenets, and transformation goals |
 | 2 | [What Makes This Unique](#2--what-makes-this-project-unique) | Side-by-side comparison with typical HMS projects |
-| 3 | [What's New in V3.0](#3--whats-new-in-version-30-october-2026) | Full changelog of every major upgrade |
+| 3 | [What's New in V3.5 (CarePulse OS & AI Upgrade)](#3--whats-new-in-version-35-december-2026) | Full changelog of CarePulse OS, PWA, Dual Mode, and AI upgrades |
 | 4 | [System Architecture](#4--system-architecture--data-flow) | Full-stack architecture diagram, tech stack breakdown |
-| 5 | [Complete Feature List (30+ Modules)](#5--complete-feature-list-30-modules) | Every page, modal, and module with file references |
+| 5 | [Complete Feature List (35+ Modules)](#5--complete-feature-list-35-modules) | Every page, modal, PWA asset, and AI module with file references |
 | 6 | [Inpatient Bed Ward & Bedside Monitor Workstation](#6--inpatient-bed-ward--bedside-monitor-workstation) | ICU/ward management, hourly vitals, camera monitor capture |
 | 7 | [Smart AI Face Attendance Kiosk](#7--smart-ai-face-attendance-kiosk) | Touchless biometric terminal, neural network pipeline |
-| 8 | [BHOOMA AI Chatbot & NL-to-SQL Engine](#8--bhooma-ai-chatbot--nl-to-sql-engine) | On-premises LLM, clinical dossier synthesis, GPU training |
+| 8 | [BHOOMA AI Engine, Clinical Intelligence & Model Switcher](#8--bhooma-ai-engine-clinical-intelligence--model-switcher) | Multi-provider LLM, clinical features, hybrid RAG, GPU training |
 | 9 | [Lifetime Patient QR Health Pass](#9--lifetime-patient-qr-health-pass) | UUID QR identity, LAN IP auto-resolve, dual security views |
 | 10 | [4-Stage Hospital Queue Pipeline](#10--4-stage-hospital-queue-pipeline-kanban) | Real-time Kanban board, mobile swipe, priority tokens |
 | 11 | [Doctor Consultation & Prescription Capture](#11--doctor-consultation--prescription-capture) | 4-step clinical workflow, diagnosis, disposition |
 | 12 | [Appointment Booking & Doctor Slots](#12--appointment-booking--doctor-slots) | 3-step booking, weekly slot deck, public self-booking |
-| 13 | [Staff Management & 11+ Permission Keys](#13--staff-management--11-granular-permission-keys) | RBAC matrix, role presets, multi-view directory |
+| 13 | [Staff Management & 11+ Permission Keys](#13--staff-management--11-granular-permission-keys) | RBAC matrix, real-time live access sync, role presets |
 | 14 | [Security Architecture & Data Protection](#14--security-architecture--data-protection) | Zero-Trust, SQL injection defense, BLOB security, audit trails |
-| 15 | [Database Schema (25+ Tables)](#15--database-schema-25-tables) | Full ER diagram and table index |
-| 16 | [REST API Reference (25+ Endpoints)](#16--rest-api-reference-25-endpoints) | Complete endpoint specs with JSON schemas |
+| 15 | [Database Schema (29 Tables)](#15--database-schema-29-tables) | Full ER diagram and complete 29-table index |
+| 16 | [REST API Reference (23+ Endpoints)](#16--rest-api-reference-23-endpoints) | Complete endpoint specs with JSON schemas |
 | 17 | [Hospital Deployment Master Plan (9 Phases)](#17--hospital-deployment--implementation-master-plan-9-phases) | Full setup roadmap from site survey to go-live |
 | 18 | [Hardware & Network Infrastructure](#18--hardware--network-infrastructure) | VLAN topology, server specs, kiosk cameras, printers |
 | 19 | [Hardware Terminal Setup (Kiosks, Scanners, TVs)](#19--hospital-hardware-terminal-setup) | Detailed per-location hardware deployment guide |
@@ -56,7 +56,7 @@
 | 24 | [Disaster Recovery & 3-2-1 Backup Plan](#24--disaster-recovery--3-2-1-automated-backup-plan) | Backup script, RTO/RPO targets |
 | 25 | [NABH / HIPAA & Data Sovereignty Compliance](#25--nabh--hipaa--data-sovereignty-compliance) | Regulatory compliance matrix |
 | 26 | [Project File Structure](#26--project-file-structure) | Complete directory tree |
-| 27 | [Quick Start Installation](#27--quick-start-installation-guide) | 3-step setup guide |
+| 27 | [Quick Start Installation](#27--quick-start-installation-guide) | 1-click Control Panel & 3-step manual setup |
 | 28 | [Future Roadmap & Flutter App Plan](#28--future-roadmap--flutter-app-plan) | Upcoming features and mobile app |
 | 29 | [License & Author](#29--license--author) | Credits and licensing |
 
@@ -95,42 +95,66 @@ flowchart LR
 
 ## 2 · What Makes This Project Unique
 
-| Feature | Most HMS Projects | This Project |
-|---------|------------------|--------------|
-| AI Chatbot | ❌ None | ✅ Fine-tuned LLM with natural language → SQL, voice input, action engine, clinical dossier synthesis |
+| Feature | Most HMS Projects | This Project (CarePulse OS) |
+|---------|------------------|-----------------------------|
+| AI Chatbot & Clinical CDS | ❌ None | ✅ Multi-provider LLM (`Ollama`, `70B OpenAI API` with Hybrid Privacy Mode, `AirLLM 70B`), NL-to-SQL over 29 tables, drug allergy guard, vitals EWS scanner, vision report analysis, conversational charts |
 | Staff Attendance | ❌ Basic checkbox | ✅ Selfie + face-api.js SSD MobileNet face recognition + GPS geofencing + voice greetings |
-| Patient ID | ❌ Manual search | ✅ Lifetime UUIDv4 QR code → instant scan-to-queue check-in |
-| Queue Management | ❌ Simple list | ✅ 4-stage real-time Kanban board with slider/stack views, mobile swipe, priority badges |
-| Inpatient Monitoring | ❌ Paper ICU charts | ✅ Fullscreen Bedside Workstation with hourly vital telemetry & camera monitor snapshots saved as MySQL BLOBs |
+| Patient ID & Privacy | ❌ Manual search | ✅ Lifetime UUIDv4 QR code → instant scan-to-queue check-in + 1-click **Front-Desk Privacy Mode** |
+| Queue Management | ❌ Simple list | ✅ Real-time Kanban board with slider/stack views, mobile swipe triage cards, priority badges |
+| Inpatient Monitoring | ❌ Paper ICU charts | ✅ Fullscreen Bedside Workstation with IEC 60601-1-8 alarm discipline, Night Polarity mode, hourly telemetry & camera monitor snapshots |
 | Online Consultation | ❌ Not included | ✅ Full remote consultation with diagnosis, prescription photo, file upload |
-| File Storage | ❌ Filesystem (unsafe) | ✅ Binary BLOB in MySQL (immune to disk corruption, directory traversal attacks) |
-| Permissions | ❌ Basic admin/user | ✅ 11+ granular per-staff permission keys with 1-click role presets |
-| AI Training | ❌ Cloud API dependency | ✅ Local NVIDIA RTX 4060 GPU fine-tuning dashboard with real-time loss curves & 3M-scale dataset generator |
-| Dashboard | ❌ Static counters | ✅ GSAP-animated cards, Chart.js graphs, live queue stats, revenue tracking |
-| Navigation | ❌ Basic sidebar | ✅ Responsive header with desktop mega-menu, mobile bottom tab bar, QR fab button |
+| File Hub & Storage | ❌ Filesystem (unsafe) | ✅ Dedicated `patient_file.php` vault + binary BLOB in MariaDB + `file_audit_log` HIPAA trail |
+| Permissions & Live Sync | ❌ Basic admin/user | ✅ 11+ granular per-staff permission keys with `live_access_sync.js` real-time enforcement across open devices |
+| PWA & Resilience | ❌ Desktop-only web | ✅ Installable PWA (`manifest.json` + Network-First `sw.js` + `offline.html`), non-blocking inline skeletons, 30-day persistent mobile sessions |
+| Dual System Mode | ❌ Single UI | ✅ Toggle between **Hospital Client Mode** (clean daily ops) and **College AI Project Mode** (full AI Lab & Face Kiosk) |
+| Navigation & UX | ❌ Basic sidebar | ✅ Two-shell UX (Public Portal + CarePulse OS), flexible PC Sidebar/Header switcher, `Ctrl+K` Command Palette, mobile bottom tab bar |
 | Data Isolation | ❌ Single tenant | ✅ Multi-hospital support with `hospital_id` tenant isolation on every query |
 
 ---
 
-## 3 · What's New in Version 3.0 (October 2026)
+## 3 · What's New in Version 3.5 (December 2026)
+
+### 🎨 CarePulse OS Design System & UX Overhaul (`PRODUCT.md`, `assets/`)
+- **"Bhooma Terracotta & Slate" Design Tokens (`assets/css/carepulse-theme.css`):** Unified bone-white/sandstone clinical palette (`#F6F2EB` ground, `#A8432A` terracotta, `#0F6B58` clinical pine, `#182026` slate ink), Plus Jakarta Sans + JetBrains Mono `tabular-nums`, WCAG AA contrast, and `44px+` mobile touch targets.
+- **Two-Shell Architecture:** Calm **Public Patient Portal Shell** (`includes/public_header.php`, `includes/public_footer.php`, `patient_book.php`, `about.php`) separated cleanly from the clinical **CarePulse OS Staff Cockpit** (`includes/header.php`) with centralized hospital metadata (`includes/hospital_config.php`).
+- **Non-Blocking Inline Preloader (`js/data-loader.js`):** Replaced viewport-blocking modal loaders with a 3px top progress trace, embedded `aria-live="polite"` status strip, geometry-matched skeletons, slow-Wi-Fi warnings, offline detection, and Retry/Reload controls.
+- **Clinical Productivity Tools (`assets/js/carepulse-motion.js`):** Global **`Ctrl+K` / `Cmd+K` Command Palette**, **Front-Desk Privacy Mode** (masks patient names on shared displays), flexible PC **Sidebar vs. Top Header** layout switcher, GPU-composited GSAP staggers with `prefers-reduced-motion: reduce` support, and Night Polarity + IEC 60601-1-8 alarm color restraint in `beds.php`.
+
+### 📱 Installable Progressive Web App (PWA) & Offline Support
+- Added `manifest.json` (app shortcuts for Dashboard, Beds, Queue, Appointments; maskable & standard icons in `images/icons/`), `favicon.ico`, `includes/pwa_meta.php`, and `includes/pwa_ui.php` (Android/Desktop install banner, HTTPS notice, and iOS Add-to-Home-Screen guide).
+- Added Network-First Service Worker (`sw.js`, cache `bhooma-hms-v1.0.2`) with branded `offline.html` fallback and 30-day mobile-friendly persistent sessions (`db.php`, `logout.php`).
+
+### 🎛️ Dual System Mode, Medical Files Hub & Live RBAC Sync
+- **Dual System Mode (`includes/system_mode.php`, `api/system_mode.php`):** Live toggle between **Client Mode** (streamlined hospital operations without AI/academic UI) and **College Mode** (full BHOOMA AI Assistant, Face Attendance Kiosk, Face Lab, AI Training Lab, and AI Chat Logs).
+- **Patient Medical Files Hub (`patient_file.php`):** Dedicated clinical archive hub with universal live search (Name, MRN, Phone, Blood Group), active inpatient case cards, QR scanner trigger, and `Upload-Only` vs `Full Archive` permission enforcement.
+- **Real-Time RBAC Live Access Sync (`js/live_access_sync.js`, `api/auth.php?action=check_access_status`):** Polls active staff permissions and account status in real time — updating nav/file visibility immediately and redirecting revoked/blocked sessions without requiring a manual page reload.
+
+### 🤖 BHOOMA AI Multi-Provider Engine & 6 Clinical Intelligence Modules
+- **Live AI Engine & Model Switcher (`includes/ai_model_switcher.php`, `ai/config.php`, `ai/ollama_client.php`):** Switch live without editing code between:
+  1. **Local / Remote Ollama GPU** (`hms-ai:latest`, `qwen3:4b`, `qwen2.5-coder:7b`, `qwen3:8b`, `llama3.1:8b`)
+  2. **OpenAI-Compatible 70B APIs** (Groq, Together AI, OpenRouter, vLLM) with **Hybrid Privacy Mode** (keeps patient PHI strictly local in PHP)
+  3. **AirLLM Local 70B Bridge (`ai/python/airllm_server.py`):** Persistent HTTP bridge on `127.0.0.1:11435` streaming 70B layers from NVMe SSD (`D:\huggingface`)
+  4. **Dual-Route Clinical/Vision Model:** Dedicated medical/vision routing (e.g., `medgemma1.5:4b`, `medgemma:4b`)
+- **6 Clinical Decision Support Modules (`ai/clinical_features.php`, `ai/intelligence_engine.php`, `ai/rag_engine.php`):**
+  - Proactive **Drug Allergy & Contraindication Guard** (Penicillin, Sulfa, NSAID, Dengue thrombocytopenia, Warfarin interactions)
+  - **Automated Inpatient Vitals Early Warning Scanner** (`qSOFA`, BP, SpO₂, HR, Temp, RR risk scoring)
+  - **One-Click Discharge Summary & Shift Handover Builder**
+  - **Symptom-to-Doctor Smart Triage & Pre-Filled Booking/Admission Routing**
+  - **Medical Image & Lab Report Vision Analyzer** (direct chat image upload & `patient_files` inspection)
+  - **Conversational Chart.js Analytics Generator** + **Hybrid RAG** (`nomic-embed-text` embeddings + 0ms deterministic clinical reference fallback) + **50-Case Offline Evaluation Suite (`ai/python/test_offline_eval.py`)**.
+
+<details>
+<summary><strong>📦 Previous Major Release: Version 3.0 (October 2026) Summary</strong></summary>
 
 | Module | Major Upgrades |
 |--------|---------------|
-| 🛏️ **Inpatient Bed Ward & Monitor Deck** | Fullscreen Bedside Workstation · Dual views (Station + Table) · Hourly vitals telemetry (BP, Pulse, SpO₂, Temp, Resp) · Camera capture of ventilator/monitor screens into MySQL BLOB · Bed Add/Edit/Delete inventory · Discharge with permanent archiving of all monitor photos |
-| 📸 **Smart AI Face Attendance Kiosk** | New standalone kiosk page (`face_attendance.php`) · Sub-500ms neural recognition · Scan beam animation · Voice audio greeting (Web Speech API, muted by default) · Live punch ticker feed · Camera flip + fullscreen kiosk mode |
-| 🤖 **BHOOMA AI Chatbot** | Complete clinical dossier synthesis (demographics + bed + appointments + diagnoses + prescriptions + vitals + files) · Empathetic natural tone (no robotic headers) · Clickable `[View File]` links · Patient vitals query mode · Live GPU training API (`api/ai_train_api.php`) with Ollama status/start/stop |
-| 📅 **Appointment Booking** | Redesigned 3-step booking flow (`book.php`) · Custom doctor dropdown with specialization, fee, and avatar preview · Shareable public patient self-booking link button |
-| ⏰ **Doctor Slots** | Complete weekly slot management deck (`doctor_slots.php`) · Slot duration picker · Unsaved changes badge |
-| 📱 **Patient QR Health Pass** | Automatic LAN IP resolution for mobile Wi-Fi scanning · WhatsApp/Telegram Open Graph rich preview cards · Dual-mode security (public health pass vs authenticated EHR workstation) |
-| 👥 **Staff & Permissions** | 11+ granular capability keys with interactive permission modal · Fast role presets · Multi-view directory (Cards + Table + Live Attendance Roster) · Face enrollment + kiosk link from staff page |
-| 📊 **Dashboard** | Enhanced GSAP-animated stat cards · Additional Chart.js analytics · Quick-action tiles for common workflows |
+| 🛏️ **Inpatient Bed Ward & Monitor Deck** | Fullscreen Bedside Workstation · Dual views (Station + Table) · Hourly vitals telemetry (BP, Pulse, SpO₂, Temp, Resp) · Camera capture of ventilator/monitor screens · Bed Add/Edit/Delete inventory · Discharge with permanent archiving |
+| 📸 **Smart AI Face Attendance Kiosk** | Standalone kiosk page (`face_attendance.php`) · Sub-500ms neural recognition · Scan beam animation · Voice greeting (Web Speech API) · Live punch ticker feed · Camera flip + fullscreen kiosk mode |
+| 🤖 **BHOOMA AI Chatbot (v3.0)** | Clinical dossier synthesis · Clickable `[View File]` links · Patient vitals query mode · Live GPU training API (`api/ai_train_api.php`) |
+| 📅 **Booking & Doctor Slots** | 3-step booking flow (`book.php`), weekly slot deck (`doctor_slots.php`), public self-booking (`patient_book.php`) |
+| 🌐 **1-Click Control Panel & Tunnels** | `START_CONTROL_PANEL.bat`, `ControlPanel/` (`localhost:8585`), Ngrok & Cloudflare Tunnel pipeline (`DEPLOYMENT_PIPELINE.md`) |
 
-### Code Impact Summary
-
-```
-53 files changed, 14,857 insertions(+), 5,187 deletions(-)
-17 new files added (including face_attendance.php, 7 docs/, 4 poster assets, 3 HTML posters)
-```
+</details>
 
 ---
 
@@ -138,35 +162,36 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-    subgraph CLIENT["🌐 Client Tier — Browsers & Terminals"]
-        UI["Tailwind CSS 3.x<br/>Responsive UI"]
-        JS["JavaScript ES6+<br/>Controller"]
+    subgraph CLIENT["🌐 Client Tier — CarePulse OS & PWA Terminals"]
+        UI["Tailwind CSS 3.x + CarePulse Theme<br/>(Terracotta & Slate Two-Shell UI)"]
+        PWA["PWA Manifest + Service Worker<br/>(sw.js Network-First + offline.html)"]
+        JS["ES6+ Controllers & Live RBAC Sync<br/>(data-loader.js, live_access_sync.js, Ctrl+K)"]
         QR_SCAN["jsQR Camera<br/>Scanner"]
         FACE_NN["face-api.js Neural Network<br/>(SSD MobileNet V1)"]
         VOICE["Web Speech API<br/>Voice Dictation & Synthesis"]
-        CHARTS["Chart.js<br/>Analytics Engine"]
-        GSAP_A["GSAP<br/>Animations"]
+        CHARTS["Chart.js & GSAP<br/>Analytics & Reduced-Motion Engine"]
     end
 
     subgraph SERVER["⚙️ Application Tier — PHP 8.2+ Backend"]
-        AUTH["auth.php<br/>Session & Tenancy Guard"]
-        SCHEMA["db.php<br/>Auto Schema Manager"]
-        MODULES["30+ Functional<br/>Hospital Modules"]
-        REST_API["REST API Layer<br/>(25+ Endpoints)"]
-        PERM_GUARD["11+ Key RBAC<br/>Permission Guard"]
+        AUTH["auth.php<br/>Session, Tenancy & Live RBAC"]
+        MODE["system_mode.php<br/>Client vs College Mode Guard"]
+        SCHEMA["db.php<br/>29-Table Auto Schema Manager"]
+        MODULES["40+ PHP Views & Modals"]
+        REST_API["REST API Layer<br/>(23 Endpoints)"]
     end
 
     subgraph DATA["💾 Storage Tier — MariaDB"]
-        RELATIONAL["25+ Relational Tables"]
-        BLOB_STORE["LONGBLOB Medical File<br/>& Image Storage"]
-        AUDIT_LOGS["Immutable Timeline<br/>& Audit Logs"]
+        RELATIONAL["29 Relational Tables"]
+        BLOB_STORE["LONGBLOB Medical File<br/>& Monitor Image Vault"]
+        AUDIT_LOGS["Immutable Timeline<br/>& HIPAA File Audit Logs"]
     end
 
-    subgraph AI["🤖 On-Premises AI Tier"]
-        OLLAMA["Ollama Local<br/>Inference Runtime"]
-        BHOOMA["BHOOMA AI<br/>Fine-Tuned Model"]
-        GPU["NVIDIA RTX 4060<br/>GPU Accelerator"]
-        SANITIZER["4-Layer AST<br/>SQL Sanitizer"]
+    subgraph AI["🤖 Multi-Provider Clinical AI Tier (ai/)"]
+        ENGINE["intelligence_engine.php<br/>clinical_features.php + rag_engine.php"]
+        OLLAMA["Local / Remote Ollama<br/>(hms-ai, qwen3, medgemma)"]
+        API70B["OpenAI-Compatible 70B API<br/>(Hybrid Privacy Mode)"]
+        AIRLLM["AirLLM Local 70B Bridge<br/>(airllm_server.py :11435)"]
+        SANITIZER["4-Layer AST<br/>SQL Sanitizer & Domain Guard"]
     end
 
     CLIENT --> SERVER
@@ -175,92 +200,99 @@ flowchart TB
     FACE_NN --> REST_API
     QR_SCAN --> REST_API
     VOICE --> REST_API
+    ENGINE --> OLLAMA
+    ENGINE --> API70B
+    ENGINE --> AIRLLM
 ```
 
 ### Technology Stack
 
 | Layer | Technologies |
 |-------|-------------|
-| **Frontend** | Tailwind CSS 3.x · JavaScript ES6+ · Chart.js · GSAP · face-api.js (TensorFlow.js) · jsQR · Web Speech API · html2canvas |
-| **Backend** | PHP 8.2+ · Apache 2.4+ (XAMPP) · RESTful JSON API |
-| **Database** | MariaDB 10.4+ / MySQL 8.0+ · LONGBLOB binary storage · Auto schema migration |
-| **AI Engine** | Ollama · LLaMA-3 / Qwen-2.5 / Mistral base models · QLoRA fine-tuning · NVIDIA CUDA |
-| **Training** | Python 3.10+ · Hugging Face Transformers · PEFT · bitsandbytes · Custom ChatML dataset generator |
+| **Frontend & PWA** | Tailwind CSS 3.x · `assets/css/carepulse-theme.css` · JavaScript ES6+ · PWA (`manifest.json`, `sw.js`) · Chart.js · GSAP 3.12.5 · face-api.js (TensorFlow.js) · jsQR · Web Speech API · html2canvas |
+| **Backend** | PHP 8.2+ · Apache 2.4+ (XAMPP) · 23 RESTful JSON API endpoints · Dual System Mode |
+| **Database** | MariaDB 10.4+ / MySQL 8.0+ · 29 relational tables · LONGBLOB binary storage · Auto schema migration |
+| **AI Engine** | Multi-Provider (`Ollama`, `OpenAI-Compatible 70B API`, `AirLLM Local 70B Bridge`) · Hybrid RAG · Vision Triage (`medgemma1.5:4b`) · NVIDIA RTX 4060 QLoRA |
+| **Training & Eval** | Python 3.12 · Hugging Face Transformers · PEFT · TRL · bitsandbytes · ChatML/Alpaca dataset generator · 50-case offline evaluator |
 
 ---
 
-## 5 · Complete Feature List (30+ Modules)
+## 5 · Complete Feature List (35+ Modules)
 
-### 🏠 Core Hospital Operations
+### 🏠 Core Hospital Operations & Shell
 | Module | File | Description |
 |--------|------|-------------|
-| **Login & Authentication** | `login.php`, `auth.php` | Secure session-based login with hospital code verification, auto-redirect |
+| **Login, Logout & Auth** | `login.php`, `logout.php`, `auth.php` | Secure session-based login (30-day persistent cookies), hospital code check, live staff status validation |
 | **Hospital Registration** | `register_hospital.php` | New hospital onboarding with unique code generation, admin account creation |
-| **Dashboard** | `dashboard.php` | GSAP-animated statistics, Chart.js graphs (revenue, patients, beds), quick-action tiles, live queue mini-stats |
-| **Reception Hub** | `includes/reception_hub.php` | Quick-access launchpad for desk staff — QR scan, queue view, patient registration |
+| **Dashboard** | `dashboard.php` | CarePulse OS KPI cockpit, Chart.js analytics, inpatient ward mini-summary, staff attendance roster, quick actions |
+| **Reception Hub** | `index.php`, `includes/reception_hub.php` | Walk-in registration, returning lookup, recent walk-ins, printable QR slips |
+| **Public Hospital Portal** | `about.php`, `patient_book.php`, `includes/public_header.php`, `includes/public_footer.php` | Calm public shell with live DB counts (`includes/hospital_config.php`), helpline links, public booking |
+| **PWA & Offline Shell** | `manifest.json`, `sw.js`, `offline.html`, `includes/pwa_meta.php`, `includes/pwa_ui.php` | Installable Android/iOS/Desktop PWA, Network-First caching, offline fallback screen |
+| **Dual System Mode** | `includes/system_mode.php`, `api/system_mode.php` | Toggle cleanly between `client` (Hospital Ops) and `college` (Full AI & Biometrics Suite) |
 
-### 👤 Patient Management
+### 👤 Patient Management & Medical Files
 | Module | File | Description |
 |--------|------|-------------|
 | **Patient Directory** | `patients.php`, `api/patients.php` | Full CRUD — name, father name, age, gender, blood group, phone, demographics, emergency contact |
-| **Patient Profile** | `patient_profile.php` | Comprehensive single-patient view with medical history, files, appointment timeline |
-| **Patient QR Card** | `patient_profile_qr.php` | Lifetime QR code cards with Open Graph social previews and dual-mode security |
-| **Online Patient Booking** | `patient_book.php` | Public-facing appointment booking — select doctor, pick time slot, enter symptoms |
+| **Patient Profile & QR Pass** | `patient_profile.php`, `patient_profile_qr.php` | Single-patient clinical dossier, medical files, appointment timeline, dual-mode QR health card |
+| **Patient Medical Files Hub** | `patient_file.php`, `patient_file_view.php` | Dedicated clinical records hub with live search (MRN/Name/Phone/Blood Group), active inpatient files, secure viewer |
+| **Online Patient Booking** | `patient_book.php` | Public 4-step self-booking — phone verification, doctor & slot selection, symptoms, instant reference |
 
 ### 🏥 Queue & Appointment Pipeline
 | Module | File | Description |
 |--------|------|-------------|
-| **Hospital Queue (Kanban)** | `queue.php` | 4-stage pipeline: Checked-In → Arrived → Waiting Lounge → Consultation. Kanban and Table views, slider/stack cards, mobile swipe, department & doctor filters |
+| **Hospital Queue (Kanban)** | `queue.php`, `api/queue.php` | Multi-stage pipeline: Checked-In → Arrived → Waiting Lounge → Consultation. Desktop Kanban/Table + mobile triage swipe cards |
 | **Pre-Booked Appointments** | `appointments.php` | View, filter (Today / Upcoming / Custom Date), check-in, undo, edit, delete |
-| **QR Scanner Check-In** | `js/qr-scanner.js` | Browser-based camera QR scanner for instant patient check-in |
-| **Booking Modal** | `includes/booking_modal.php` | Walk-in booking form — patient select, doctor assign, priority, symptoms |
-| **Direct Book Popup** | `includes/book_popup.php` | Quick appointment scheduling with doctor selection, date/time slot picker |
+| **QR Scanner Check-In** | `js/qr-scanner.js`, `includes/qr_scanner_modal.php` | Browser-based camera QR scanner for instant patient check-in |
+| **Booking Modals** | `includes/booking_modal.php`, `includes/book_popup.php` | Walk-in booking form & quick slot appointment scheduler |
 
 ### 👨‍⚕️ Doctor & Consultation
 | Module | File | Description |
 |--------|------|-------------|
-| **Doctor Management** | `doctors.php`, `api/doctors.php` | Add/edit doctors, assign specialization categories, manage availability |
-| **Doctor Consultation** | `queue.php` (modal) | 4-step workflow: Clinical Diagnosis → Prescription Photo → Disposition → Doctor Notes |
-| **Online Consultation** | `online_consult.php` | Remote telemedicine consultation page |
-| **Doctor Time Slots** | `doctor_slots.php` | Weekly slot schedules with duration picker per doctor per day |
+| **Doctor Management** | `doctors.php`, `api/doctors.php` | Add/edit doctors, assign specialization categories via `doctor_categories`, manage availability |
+| **Doctor Consultation** | `queue.php`, `api/consultation.php` | 4-step workflow: Clinical Diagnosis → Prescription Photo → Digital Rx → Disposition |
+| **Online Consultation** | `online_consult.php`, `api/online_consultation.php` | Remote telemedicine consultation desk |
+| **Doctor Time Slots** | `doctor_slots.php` | Weekly slot schedules (`doctor_day_schedules`) with duration picker and break windows |
 | **Patient Dossier** | `includes/dossier_modal.php` | Full clinical record popup — history, files, past consultations, test results |
 
 ### 🛏️ Bed & Ward Management
 | Module | File | Description |
 |--------|------|-------------|
-| **Inpatient Bed Deck** | `beds.php`, `api/beds.php` | Real-time floor dashboard — Station View + Table Registry, admit/discharge/transfer, hourly observations |
-| **Bedside Workstation** | `beds.php` (fullscreen modal) | Dedicated bedside terminal with vitals gauges, monitor gallery, prescription review |
-| **Bed Inventory** | `api/beds.php` | Add/Edit/Delete beds, ward types (ICU, General, Private), wing/floor locations |
+| **Inpatient Bed Deck** | `beds.php`, `api/beds.php` | Ward census (Station + Slider + Table views), IEC 60601-1-8 alarm badges, Night Polarity drawer, hourly vitals |
+| **Bedside Workstation** | `beds.php` (drawer & modal) | Dedicated bedside terminal with vitals gauges, monitor camera capture, transfer & discharge archiving |
+| **Bed Inventory** | `api/beds.php` | Add/Edit/Delete beds, ward types (`ICU`, `HDU`, `OPD`, `General`, `Private`), wing/floor locations |
 
-### 👥 Staff & HR
+### 👥 Staff, Biometrics & Live RBAC
 | Module | File | Description |
 |--------|------|-------------|
-| **Staff Management** | `staff.php`, `api/staff.php` | Full CRUD — name, phone, role, salary, joining date, status, multi-view directory |
-| **Staff Permissions** | `staff_permissions.php` | 11+ granular permission keys per staff member with role presets |
-| **Face Attendance Kiosk** | `face_attendance.php` | Standalone touchless AI biometric terminal with voice, scan beam, live ticker |
-| **Selfie Attendance** | `selfie_attendance.php` | Mark attendance via webcam selfie with GPS geofencing |
+| **Staff Management** | `staff.php`, `api/staff.php` | Full CRUD — profile, role, salary, shift, joining date, multi-view directory, live attendance roster |
+| **Staff Permissions & Live Sync** | `staff_permissions.php`, `api/permissions.php`, `js/live_access_sync.js` | 11+ granular permission keys, role presets, real-time cross-device permission & block enforcement |
+| **Face Attendance Kiosk** | `face_attendance.php`, `staff_face_test.php` | Standalone touchless AI biometric terminal with voice, scan beam, live ticker, and testing lab |
+| **Selfie Attendance** | `selfie_attendance.php`, `api/attendance_selfie.php` | Mark attendance via webcam selfie with GPS campus geofencing |
 | **Face Registration** | `includes/face_register_modal.php`, `api/staff_face.php` | Register 128-D face descriptors for recognition-based attendance |
 
 ### 💰 Finance & Billing
 | Module | File | Description |
 |--------|------|-------------|
-| **Charges & Billing** | `charges.php`, `api/charges.php` | Track consultation fees, bed charges, procedure costs, itemized bills |
-| **Revenue Analytics** | `dashboard.php` | Chart.js revenue charts — daily, weekly, monthly trends |
+| **Charges & Billing** | `charges.php`, `api/charges.php` | Consultation fees, bed charges, procedure tariffs (`consultation_charges`), itemized bills |
+| **Revenue Analytics** | `dashboard.php` | Chart.js revenue and census analytics — daily, weekly, monthly trends |
 
-### 🤖 AI & Intelligence
+### 🤖 BHOOMA AI & Clinical Intelligence
 | Module | File | Description |
 |--------|------|-------------|
-| **BHOOMA AI Chatbot** | `includes/chatbot_widget.php`, `api/chatbot.php` | NL-to-SQL, clinical dossier, voice dictation, action engine, sound effects |
-| **AI Training Dashboard** | `ai_training_dashboard.php` | GPU training controls, live loss curves, dataset generation triggers |
-| **AI Training API** | `api/ai_train_api.php` | Real-time training status/start/stop, Ollama model management, dataset generation |
-| **AI Logs Viewer** | `ai_logs.php` | View executed SQL queries, response times, error traces |
+| **BHOOMA AI Chatbot** | `includes/chatbot_widget.php`, `api/chatbot.php` | Multi-provider NL-to-SQL, clinical dossier synthesis, voice dictation, image upload, action cards, charts |
+| **Intelligence & Clinical Engine** | `ai/intelligence_engine.php`, `ai/clinical_features.php`, `ai/rag_engine.php` | 29-table pipeline, drug allergy guard, vitals EWS scanner, discharge/handover builder, triage routing, vision analyzer, hybrid RAG |
+| **AI Model Switcher** | `includes/ai_model_switcher.php`, `ai/config.php`, `ai/ollama_client.php` | Live switching between Ollama, OpenAI-Compatible 70B API (Hybrid Privacy Mode), AirLLM 70B Bridge (`ai/python/airllm_server.py`), and Vision models |
+| **AI Training Dashboard & API** | `ai_training_dashboard.php`, `api/ai_train_api.php`, `includes/ai_dashboard_control.php` | GPU training controls, live loss curves, dataset generation, Ollama & AirLLM process control, 50-case evaluator (`ai/python/test_offline_eval.py`) |
+| **AI Logs Viewer** | `ai_logs.php` | View executed SQL queries, response times, action logs, and error traces |
 
-### 🔧 System & Utilities
+### 🔧 System, Control Panel & Utilities
 | Module | File | Description |
 |--------|------|-------------|
-| **Backup & Restore** | `backup.php`, `restore.php` | Built-in backup with schema validation, animated progress, one-click restore |
-| **Database Manager** | `db.php` | Auto-migration engine creating 25+ tables with seed data on first run |
-| **Patient History** | `history.php`, `api/history.php` | Complete patient visit timeline, event tracking |
+| **Backup & Restore** | `backup.php`, `restore.php`, `api/backup.php` | Built-in backup with schema validation, animated progress, one-click restore |
+| **Database & Inline Loader** | `db.php`, `js/data-loader.js` | 29-table auto-migration engine + non-blocking inline skeleton & network sync strip |
+| **Patient History & Guide** | `history.php`, `api/history.php`, `guide.php` | Complete patient visit timeline + interactive system user guide |
+| **Master Control Panel & Tunnels** | `START_CONTROL_PANEL.bat`, `ControlPanel/`, `DEPLOYMENT_PIPELINE.md` | 1-click XAMPP/MySQL/Ngrok/Cloudflare launcher dashboard (`http://localhost:8585/`) |
 
 ---
 
@@ -443,68 +475,80 @@ flowchart TD
 
 ---
 
-## 8 · BHOOMA AI Chatbot & NL-to-SQL Engine
+## 8 · BHOOMA AI Engine, Clinical Intelligence & Model Switcher
 
-### Privacy-First Architecture
+### Multi-Provider & Privacy-First Architecture
 
-BHOOMA AI runs **100% on-premises** via Ollama. No patient names, phone numbers, diagnoses, or financial data ever leaves the hospital network.
+BHOOMA AI runs **100% on-premises by default** via Ollama (`hms-ai:latest` / `qwen3:4b`), and supports **live provider switching** in the AI Model Switcher (`includes/ai_model_switcher.php`) without modifying PHP code:
+
+1. **Local / Remote Ollama (Fast GPU):** Local RTX 4060 inference (`http://localhost:11434`) with optional Dual-Route Clinical/Vision model (`medgemma1.5:4b`, `medgemma:4b`, `qwen3:8b`).
+2. **OpenAI-Compatible 70B API (Groq / Together AI / OpenRouter / vLLM):** Cloud or remote 70B inference with **Hybrid Privacy Mode** enabled by default — keeping patient PHI (names, phones, MRNs, dossiers) local in PHP while routing anonymized schemas and clinical queries.
+3. **AirLLM Local 70B Bridge (`ai/python/airllm_server.py`):** Persistent local HTTP bridge on `127.0.0.1:11435` that streams 70B layers from NVMe SSD (`D:\huggingface`) for offline lab testing.
 
 ```mermaid
 flowchart TD
-    User["Doctor / Admin Query<br/>(Text or Voice Dictation)"]
-    User --> Guard["Layer 1: Security Guard<br/>(ai/security_guard.php)<br/>Blocks prompt injections"]
-    Guard --> Context["Layer 2: Context Builder<br/>(ai/context_builder.php)<br/>Pronoun resolution, entity tracking"]
+    User["Doctor / Admin Query<br/>(Text, Voice Dictation, or Medical Image)"]
+    User --> Guard["Layer 1: Domain & Security Guard<br/>(ai/security_guard.php + intelligence_engine.php)<br/>Blocks prompt injections & off-topic queries"]
+    Guard --> Context["Layer 2: Context & Hybrid RAG<br/>(ai/context_builder.php + rag_engine.php)<br/>Pronoun resolution + clinical reference chunks"]
     Context --> Router{"Query Classification"}
     
-    Router -->|"Data Query"| SQL["Layer 3: LLM generates SQL"]
-    SQL --> Sanitizer["Layer 4: SQL Sanitizer<br/>(ai/sql_sanitizer.php)<br/>SELECT-only enforcement"]
-    Sanitizer --> DB[(MariaDB)]
-    DB --> Synth["Clinical Dossier Synthesizer<br/>(api/chatbot.php)<br/>Warm, structured summary"]
+    Router -->|"Data / Chart Query"| SQL["Layer 3: LLM generates SELECT SQL<br/>or Conversational Chart.js Payload"]
+    SQL --> Sanitizer["Layer 4: SQL Sanitizer<br/>(ai/sql_sanitizer.php)<br/>SELECT-only AST enforcement"]
+    Sanitizer --> DB[(MariaDB 29 Tables)]
+    DB --> Synth["Clinical Dossier & Summary Synthesizer<br/>(ai/intelligence_engine.php)"]
     
-    Router -->|"Hospital Action"| Action["Action Card Engine<br/>Requires explicit Confirm click"]
-    
-    Router -->|"Medical Knowledge"| Med["Clinical Advisory<br/>& Emergency Protocols"]
+    Router -->|"Vitals EWS / Allergy / Triage"| Clinical["Clinical Intelligence Modules<br/>(ai/clinical_features.php)"]
+    Router -->|"Vision / Lab Scan"| Vision["Dual-Route Vision Analyzer<br/>(medgemma1.5:4b)"]
+    Router -->|"Hospital Action / Form"| Action["Action Card Engine & Pre-Filled Forms<br/>Requires explicit Confirm click"]
     
     Synth --> Chat["Interactive Chat Widget"]
+    Clinical --> Chat
+    Vision --> Chat
     Action --> Chat
-    Med --> Chat
 ```
 
 ### 4-Layer Security & SQL Guard
 
 | Layer | File | Function |
 |-------|------|----------|
-| **1. Prompt Injection Guard** | `ai/security_guard.php` | Blocks "Ignore previous instructions", "Drop database", "Show passwords" |
-| **2. Entity & Scope Isolation** | `ai/context_builder.php` | Forces strict `WHERE hospital_id = ?` tenancy on every query |
+| **1. Prompt Injection & Domain Guard** | `ai/security_guard.php`, `ai/intelligence_engine.php` | Blocks "Ignore previous instructions", "Drop database", password/biometric leaks, and non-medical off-topic requests |
+| **2. Entity & Scope Isolation** | `ai/context_builder.php` | Forces strict `WHERE hospital_id = ?` tenancy on every query (including joins for child tables without `hospital_id`) |
 | **3. SQL AST Validator** | `ai/sql_sanitizer.php` | Enforces SELECT-only. Blocks INSERT, UPDATE, DELETE, ALTER, DROP, TRUNCATE, UNION |
-| **4. Output Redaction** | `api/chatbot.php` | Masks password hashes, salt keys, and sensitive financial credentials |
+| **4. Output Redaction** | `api/chatbot.php`, `ai/schema_provider.php` | Excludes `password`, `plain_password`, `face_descriptor`, `file_data`, `image_data` from schema context and redacts sensitive output |
+
+### 6 Clinical Decision Support Modules (`ai/clinical_features.php`)
+
+1. **Proactive Drug Allergy & Contraindication Guard:** Cross-checks patient allergies and diagnoses against prescribed/queried medications (Penicillin, Sulfa, NSAID/Aspirin, Dengue thrombocytopenia, Warfarin interactions).
+2. **Inpatient Vitals Early Warning Scanner (`qSOFA`):** Scans latest `bed_observations` across admitted beds for hypertensive crisis, hypotension, hypoxemia (`SpO₂ < 90%`), critical HR, fever/hypothermia, tachypnea (`RR >= 22`), and `qSOFA >= 2` sepsis flags.
+3. **Discharge Summary & Shift Handover Builder:** Synthesizes demographics, bed status, allergies, diagnoses, prescriptions, vitals trends, and `timeline_events`.
+4. **Symptom-to-Doctor Smart Triage:** Routes acute presentations (e.g., ACS chest pain, FAST stroke, anaphylaxis, sepsis, trauma) to matching specialists (`doctor_categories`) and available beds with pre-filled booking/admission forms.
+5. **Medical Image & Lab Report Vision Analyzer:** Inspects directly uploaded images or `patient_files` / `images` records via `medgemma1.5:4b` (respecting Hybrid Privacy Mode for patient-bound files).
+6. **Conversational Chart.js Analytics:** Generates live `bar`, `doughnut`, and `line` charts from natural language queries (bed occupancy, blood groups, attendance breakdown, department appointments).
 
 ### Clinical Dossier Synthesis
 
-When a doctor queries a specific patient, BHOOMA AI aggregates data across **7 tables** and delivers a comprehensive clinical summary:
+When a doctor queries a specific patient, BHOOMA AI aggregates data across **7 clinical sources** and delivers a comprehensive summary:
 
 | Data Source | Information |
 |-------------|-------------|
 | `patients` | Demographics (name, age, gender, blood group), contact info |
 | `beds` | Active bed admission, ward wing, bed type |
 | `appointments` | Full appointment timeline with doctors, statuses, dates |
-| `diagnoses` | Recorded clinical diagnoses (ICD codes) |
+| `diagnoses` | Recorded clinical diagnoses |
 | `prescriptions` | Active medications with dosages, frequencies, durations |
-| `bed_hourly_observations` | Recent vital signs (BP, SpO₂, Pulse, Temp, Resp) |
+| `bed_observations` | Recent vital signs (BP, SpO₂, Pulse, Temp, Resp) |
 | `patient_files` | Uploaded reports/images with clickable `[View File](api/file.php?id=...)` links |
 
-### GPU Training Pipeline (RTX 4060)
+### GPU Training & Offline Evaluation Pipeline (`ai/python/`)
 
 | Parameter | Value |
 |-----------|-------|
-| **Base Model** | LLaMA-3 (8B) / Qwen-2.5 (7B) / Mistral (7B) |
-| **Fine-Tuning Method** | QLoRA (4-bit NF4 quantization via bitsandbytes) |
-| **VRAM During Training** | ~6.2 GB with gradient checkpointing |
-| **Training Speed** | ~35 tokens/sec on RTX 4060 |
-| **LoRA Rank** | r=16, alpha=32, dropout=0.05 |
-| **Target Modules** | q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj |
-| **Learning Rate** | 2e-4 with warmup |
-| **Dataset Scale** | Up to 3,000,000 ChatML examples via `ai/python/dataset_generator.py` |
+| **Default Base Model** | `Qwen/Qwen2.5-3B-Instruct` (supports LLaMA-3 8B / Qwen-2.5 7B / Mistral 7B) |
+| **Fine-Tuning Method** | `trl.SFTTrainer` + PEFT LoRA (`fine_tune_local.py`, optional 4-bit NF4 QLoRA via `bitsandbytes`) |
+| **Cache Protection** | Forces `HF_HOME`, `PIP_CACHE_DIR`, and `TEMP` to `D:\` drive to protect `C:\` |
+| **Dataset Generator** | `ai/python/dataset_generator.py` generating ChatML (`hms_training_chatml.jsonl`) & Alpaca (`hms_training_alpaca.json`) datasets |
+| **Live DB Sync** | `ai/python/extract_hospital_db_schema.py` → `hms_master_schema.json` & `live_hospital_dataset.jsonl` |
+| **Offline Eval Suite** | `ai/python/test_offline_eval.py` — 50-case end-to-end benchmark testing security, schema, SQL joins, charts, EWS vitals, medical triage, and forms |
 
 ### ChatML Dataset Format
 
@@ -526,21 +570,15 @@ When a doctor queries a specific patient, BHOOMA AI aggregates data across **7 t
 5. **Staff Attendance & HR** — presence records, leave tracking, shift summaries
 6. **Emergency Protocols** — Code Blue (cardiac arrest), Code Red (fire), Code Pink (infant abduction)
 
-### Ollama Modelfile
+### Ollama Modelfile (`ai/python/Modelfile`)
 
 ```dockerfile
-FROM ./bhooma_q4_k_m.gguf
+FROM qwen2.5:3b
 
-TEMPLATE """<|im_start|>system
-{{ .System }}<|im_end|>
-<|im_start|>user
-{{ .Prompt }}<|im_end|>
-<|im_start|>assistant
-"""
-
-PARAMETER temperature 0.2
+PARAMETER num_ctx 8192
+PARAMETER temperature 0.15
 PARAMETER top_p 0.9
-PARAMETER stop "<|im_end|>"
+PARAMETER repeat_penalty 1.08
 ```
 
 ### Performance Benchmarks
@@ -692,34 +730,27 @@ sequenceDiagram
 
 ---
 
-## 13 · Staff Management & 11+ Granular Permission Keys
+## 13 · Staff Management & 11 Granular Permission Keys
 
-### The 11+ Capability Keys
+### The 11 Capability Keys (`staff_permissions`)
 
 | Permission Key | Display Name | Controls |
 |---|---|---|
+| `can_upload` | Upload Files | Upload prescriptions, lab scans, and clinical photos |
+| `can_view_files` | View Medical Files | Browse `patient_file.php`, `history.php`, and `patient_file_view.php` |
+| `can_edit_files` | Edit File Metadata | Update file titles, categories, highlights, and clinical tags |
+| `can_delete_files` | Delete Medical Files | Remove uploaded clinical records from patient dossier |
 | `can_view_patients` | View Patients | Browse directories, search demographics, view health passes |
 | `can_edit_patients` | Edit / Create Patients | Register new patients, edit addresses, update contacts |
-| `can_delete_patients` | Delete Patients | Permanently remove patient records (Super Admins only) |
-| `can_view_queue` | Access Queue | View the 4-stage live Kanban pipeline |
-| `can_manage_queue` | Manage Queue | Check-in patients, change stages, call tokens |
-| `can_consult_patients` | Doctor Consultation | Open consultation modals, record diagnoses, issue prescriptions |
-| `can_manage_beds` | Bed Ward Management | Admit to beds, log vitals, capture monitors, discharge |
-| `can_view_billing` | View Billing & Charges | Review fee invoices, patient bills, daily totals |
-| `can_manage_billing` | Manage Billing | Add items, apply discounts, issue receipts |
-| `can_manage_staff` | Staff Management | Create profiles, assign roles, manage passwords, enroll faces |
-| `can_access_ai_admin` | AI & System Logs | Access AI training dashboard, view SQL queries, fine-tune models |
+| `can_manage_appointments` | Manage Appointments | Schedule, check-in, update, or cancel appointments |
+| `can_assign_tokens` | Assign Queue Tokens | Assign OPD queue tokens and advance patient stages |
+| `can_generate_qr` | Generate QR Cards | Generate and print lifetime Patient QR health cards |
+| `can_download_pdf` | Download Clinical PDFs | Export dossiers, prescriptions, and summary PDFs |
+| `can_consult_online` | Online Telemedicine | Conduct remote consultations in `online_consult.php` |
 
-### RBAC Role Matrix
-
-| Role | Dashboard | Patients | Queue | Consult | Beds | Billing | Staff Admin | AI Admin |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **Super Admin** | ✅ | ✅ Full | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Doctor** | ✅ | ✅ Read | ✅ | ✅ Full | ✅ Read | ❌ | ❌ | ❌ |
-| **Nurse** | ✅ | ✅ Read | ✅ | ❌ | ✅ Full | ❌ | ❌ | ❌ |
-| **Receptionist** | ✅ | ✅ Full | ✅ Full | ❌ | ✅ Read | ✅ Cashier | ❌ | ❌ |
-| **Accountant** | ✅ | ✅ Read | ❌ | ❌ | ✅ Read | ✅ Full | ❌ | ❌ |
-| **IT Admin** | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
+### Real-Time RBAC & Role Presets (`js/live_access_sync.js`)
+- Staff roles (`Full Admin`, `Doctor`, `Receptionist`, `Lab Tech`, `Upload-Only`, etc.) auto-seed defaults on staff creation (`api/staff.php`).
+- `js/live_access_sync.js` polls `api/auth.php?action=check_access_status` across open devices so role updates, `Upload-Only` restrictions, or account blocks/suspensions enforce immediately without waiting for manual page reload.
 
 ---
 
@@ -727,25 +758,24 @@ sequenceDiagram
 
 ### Zero-Trust Access Model
 - Authenticated sessions are scoped to `hospital_id` tenant
-- Staff capabilities governed by individual togglable permission keys (not just broad roles)
-- Every sensitive page checks session validity + permission keys before rendering
+- Staff capabilities governed by individual togglable permission keys (`staff_permissions`) and live `account_status` (`Active`, `Suspended`, `Blocked`)
+- Every sensitive page and API endpoint checks session validity + permission keys before rendering or streaming data
 
 ### SQL Injection Prevention
 - 100% of user inputs use `mysqli_prepare()` parameterized bound queries
-- AI-generated SQL passes through AST analysis blocking INSERT/UPDATE/DELETE/DROP/UNION
+- AI-generated SQL passes through AST analysis (`ai/sql_sanitizer.php`) blocking `INSERT`, `UPDATE`, `DELETE`, `ALTER`, `DROP`, `TRUNCATE`, `UNION`, and sensitive credential/biometric columns
 
 ### Binary BLOB Medical File Security
 - Patient files stored as `LONGBLOB` inside MariaDB — cannot be downloaded without authenticating through `api/file.php`
-- Each request validates hospital tenancy + permission keys before streaming binary data
+- Every file access (`upload`, `view`, `edit`, `delete`, `download`) validates hospital tenancy + permission keys and writes an entry to `file_audit_log`
 - Immune to directory traversal attacks (`../../uploads/secret.pdf`)
 
-### Session Hardening (`auth.php`)
-- HTTP-Only & SameSite=Strict cookies prevent XSS session theft
-- Client User-Agent and IP subnet validated on sensitive requests
-- 30-minute idle inactivity timeout
+### Session Hardening (`db.php`, `auth.php`)
+- `HttpOnly` & `SameSite=Lax` session cookies (with automatic `Secure` flag over HTTPS/tunnel) and 30-day persistent mobile/PWA session support
+- Every authenticated page (`auth.php`) validates active staff status against MariaDB in real time
 
 ### Immutable Audit Trail
-- Every clinical action logged in `timeline_events`: timestamp, patient MRN, staff ID, event description
+- Every clinical action logged in `timeline_events` and `file_audit_log`: timestamp, patient MRN, staff ID, and event description
 - Logs cannot be overwritten or deleted from the frontend interface
 
 ### Multi-Hospital Tenant Isolation
@@ -755,7 +785,7 @@ sequenceDiagram
 
 ---
 
-## 15 · Database Schema (25+ Tables)
+## 15 · Database Schema (29 Tables)
 
 ```mermaid
 erDiagram
@@ -766,41 +796,38 @@ erDiagram
     
     patients ||--o{ appointments : "books"
     patients ||--o{ beds : "occupies"
-    patients ||--o{ bed_hourly_observations : "has vitals"
+    patients ||--o{ bed_observations : "has vitals"
     patients ||--o{ patient_files : "owns files"
     patients ||--o{ timeline_events : "has history"
-    patients ||--o{ charges : "billed"
     
     doctors ||--o{ appointments : "conducts"
-    doctors ||--o{ doctor_slots : "schedules"
+    doctors ||--o{ doctor_categories : "belongs to"
+    departments ||--o{ doctor_categories : "groups"
+    doctors ||--o{ doctor_day_schedules : "schedules"
+    doctors ||--o{ doctor_slots : "slots"
     
     staff ||--o{ staff_attendance : "punches"
+    staff ||--o{ staff_permissions : "holds RBAC"
     
     appointments ||--o{ timeline_events : "generates"
+    appointments ||--o{ diagnoses : "records"
+    appointments ||--o{ prescriptions : "issues"
 ```
 
-### Complete Table Index
+### Complete 29-Table Index (`hospital_db`)
 
-| Table | Purpose | Key Columns |
-|-------|---------|-------------|
-| `hospitals` | Multi-tenant hospital accounts | `id`, `name`, `code`, `address`, `phone`, `logo` |
-| `patients` | Master patient demographic registry | `id` (MRN), `name`, `surname`, `age`, `gender`, `blood_group`, `phone`, `qr_token` (UUIDv4) |
-| `doctors` | Doctor profiles & specializations | `id`, `name`, `degree`, `department`, `fee`, `room`, `phone` |
-| `doctor_slots` | Daily slot schedules per doctor | `id`, `doctor_id`, `day_of_week`, `start_time`, `end_time`, `slot_duration` |
-| `appointments` | OPD consultations & bookings | `id`, `patient_id`, `doctor_id`, `date`, `slot`, `status`, `diagnosis`, `booking_type`, `token_number` |
-| `beds` | Ward bed inventory & occupancy | `id`, `bed_number`, `type`, `wing`, `status`, `patient_id`, `hospital_id` |
-| `bed_hourly_observations` | Bedside vital telemetry per hour | `id`, `bed_number`, `patient_id`, `vital_bp`, `vital_pulse`, `vital_spo2`, `vital_temp`, `vital_resp`, `notes`, `file_name`, `observed_at` |
-| `staff` | Employee registry with biometrics | `id`, `name`, `phone`, `role`, `salary`, `permissions` (JSON), `face_descriptor` (128-D vector) |
-| `staff_attendance` | Daily attendance records | `id`, `staff_id`, `date`, `check_in_time`, `check_out_time`, `status`, `punch_method` |
-| `charges` | Financial invoices & billing | `id`, `patient_id`, `item`, `amount`, `category`, `date` |
-| `patient_files` | Binary BLOB medical file storage | `id`, `patient_id`, `file_name`, `file_type`, `category`, `file_data` (LONGBLOB), `uploaded_at` |
-| `timeline_events` | Immutable clinical audit trail | `id`, `appointment_id`, `patient_id`, `event_time`, `event_description` |
-| `ai_training_logs` | GPU training step metrics | `id`, `step`, `loss`, `learning_rate`, `timestamp` |
-| `online_consultations` | Telemedicine session records | `id`, `patient_id`, `doctor_id`, `status`, `consultation_fee` |
+| Domain | Tables |
+|--------|--------|
+| **Multi-Tenant & Patient Vault (6)** | `hospitals`, `patients` (MRN + UUID `qr_token`), `patient_files` (`LONGBLOB`), `images` (`LONGBLOB` clinical scans), `file_audit_log`, `timeline_events` |
+| **Clinicians & Scheduling (5)** | `departments`, `doctors`, `doctor_categories` (M:N specialty bridge), `doctor_day_schedules`, `doctor_slots` |
+| **OPD, Telemedicine & Tariffs (5)** | `appointments` (6-stage queue + token), `diagnoses`, `prescriptions`, `online_consultations`, `consultation_charges` |
+| **Inpatient Beds & Telemetry (3)** | `beds` (`ICU`, `OPD`, `General`, `Private`, `Semi-Private`), `bed_observations` (BP, Pulse, SpO₂, Temp, Resp), `bed_observation_images` |
+| **Workforce, Biometrics & State (5)** | `staff` (`128-D face_descriptor`), `staff_attendance` (GPS + selfie/face), `staff_permissions`, `hospital_geofence`, `system_state` (`line_running`, `online_booking_enabled`, `system_mode`) |
+| **BHOOMA AI Audit & Config (5)** | `ai_conversations`, `ai_chat_messages`, `ai_pending_actions`, `ai_action_log`, `ai_config` (`provider`, `model_name`, `medical_model`, `api_key`, `hybrid_privacy_mode`) |
 
 ---
 
-## 16 · REST API Reference (25+ Endpoints)
+## 16 · REST API Reference (23+ Endpoints)
 
 ### Bed Management API — `api/beds.php`
 
@@ -849,11 +876,11 @@ erDiagram
 
 ### AI Chatbot API — `api/chatbot.php`
 
-**POST** — Natural language query & synthesis
+**POST** — Natural language query, clinical dossier synthesis, chart generation, & vision image analysis
 ```json
 {"message": "show me full profile of Raj Patel", "history": []}
 ```
-→ Returns: structured clinical dossier markdown, intent classification, SQL executed, data table
+→ Returns: structured clinical markdown, intent classification, SQL executed, chart payload (optional), pre-filled form/action card, and data table
 
 ### QR Code API — `api/qr.php`
 
@@ -863,29 +890,32 @@ erDiagram
 | `image` | GET | Stream high-res QR code PNG/SVG for offline printing |
 | `generate` | GET | Generate and assign new QR token to patient |
 
-### AI Training API — `api/ai_train_api.php`
+### AI Engine & Training API — `api/ai_train_api.php`
 
 | Action | Method | Description |
 |--------|--------|-------------|
-| `status` | GET | Training status, GPU telemetry, Ollama health |
-| `start_training` | POST | Launch GPU fine-tuning job |
-| `stop_training` | POST | Gracefully stop running training |
-| `generate_dataset` | POST | Trigger 10K/100K/1M dataset generation |
-| `ollama_status` | GET | Check Ollama online status, loaded models, latency |
+| `status` | GET | Training status, GPU telemetry, active provider health |
+| `get_ai_config` / `save_ai_config` | GET/POST | Load or save active AI provider (`ollama`, `openai_api`, `airllm`), primary & medical/vision models, Hybrid Privacy Mode |
+| `list_available_models` / `test_provider_connection` | GET/POST | Inspect local Ollama models and verify endpoint connectivity/latency |
+| `start_ollama` / `stop_ollama` / `start_airllm` / `stop_airllm` | POST | Start or stop local Ollama daemon or AirLLM 70B bridge (`127.0.0.1:11435`) |
+| `start_training` / `generate_dataset` / `train_live_db` | POST | Trigger GPU LoRA fine-tuning, ChatML dataset generation, or live DB sync |
+| `analyze_patient_file` / `scan_vitals_risk` | GET/POST | Run dual-route vision analysis or inpatient EWS/qSOFA risk scan |
 
-### Additional Endpoints
+### Additional Endpoints (`api/`)
 
 | Endpoint | Actions |
 |----------|---------|
-| `api/auth.php` | Login, logout, session verification |
+| `api/auth.php` | Login, logout, session check, `check_access_status` / `ping` for real-time RBAC sync |
+| `api/system_mode.php` | `get`, `set`, `toggle` between `client` and `college` modes |
 | `api/patients.php` | Patient search, registration, profile updates |
-| `api/doctors.php` | Doctor profiles CRUD |
-| `api/staff.php` | Staff CRUD, permissions update, password management |
+| `api/doctors.php` | Doctor profiles & department category assignments |
+| `api/staff.php` | Staff CRUD, role-based permission seeding, password management |
 | `api/dashboard.php` | Real-time counters, revenue, bed occupancy |
-| `api/charges.php` | Invoicing, itemized bills, payment processing |
-| `api/file.php` | Binary BLOB upload and authenticated stream download |
+| `api/charges.php` | Consultation charges, tariffs, itemized billing |
+| `api/file.php`, `api/files.php` | Binary BLOB upload, medical file hub search, and authenticated stream download |
 | `api/history.php` | Patient visit timeline events |
-| `api/queue.php` | Queue stage management, token assignment |
+| `api/queue.php`, `api/booking.php`, `api/consultation.php` | Queue stages, token assignment, appointment booking, doctor consultation |
+| `api/permissions.php`, `api/attendance_selfie.php`, `api/online_consultation.php`, `api/backup.php`, `api/pdf.php` | Staff RBAC matrix, GPS selfie punches, telemedicine, backups, PDF generation |
 
 ---
 
@@ -1213,45 +1243,61 @@ Get-ChildItem $BackupDir -Filter "*.zip" | Where-Object { $_.LastWriteTime -lt (
 
 ```
 Hospital Management System/
-├── 📄 index.php, login.php, dashboard.php
+├── 📄 PRODUCT.md                  ← CarePulse OS Design & Engineering Spec
+├── 📄 DEPLOYMENT_PIPELINE.md      ← Ngrok & Cloudflare Enterprise Tunnel Guide
+├── 📄 START_CONTROL_PANEL.bat     ← 1-Click Master Control Panel Launcher
+├── 📄 manifest.json, sw.js, offline.html, favicon.ico  ← Installable PWA Shell
+├── 📄 index.php, login.php, logout.php, register_hospital.php, dashboard.php, about.php
 ├── 📄 patients.php, patient_profile.php, patient_profile_qr.php, patient_book.php
+├── 📄 patient_file.php, patient_file_view.php, history.php
 ├── 📄 queue.php, appointments.php, book.php, doctor_slots.php
-├── 📄 doctors.php, beds.php, staff.php, charges.php
-├── 📄 face_attendance.php, selfie_attendance.php, online_consult.php
+├── 📄 doctors.php, beds.php, staff.php, staff_permissions.php, charges.php
+├── 📄 face_attendance.php, selfie_attendance.php, staff_face_test.php, online_consult.php
 ├── 📄 ai_logs.php, ai_training_dashboard.php
-├── 📄 backup.php, restore.php, history.php, db.php, auth.php
+├── 📄 backup.php, restore.php, guide.php, db.php, auth.php
 │
-├── api/                          ← REST API Layer (25+ endpoints)
-│   ├── auth.php, patients.php, doctors.php, staff.php, staff_face.php
+├── assets/                       ← CarePulse OS Theme & Motion Engine
+│   ├── css/carepulse-theme.css
+│   └── js/carepulse-motion.js
+│
+├── ControlPanel/                 ← Local Control Panel Server & UI (localhost:8585)
+│   ├── LAUNCH.bat, index.html, server.ps1
+│
+├── api/                          ← REST API Layer (23 endpoints)
+│   ├── auth.php, system_mode.php, patients.php, doctors.php, staff.php, staff_face.php
 │   ├── beds.php, chatbot.php, qr.php, queue.php, dashboard.php
 │   ├── charges.php, file.php, files.php, history.php, permissions.php
 │   ├── ai_train_api.php, booking.php, consultation.php
-│   └── attendance_selfie.php, online_consultation.php, pdf.php
+│   └── attendance_selfie.php, online_consultation.php, backup.php, pdf.php
 │
-├── includes/                     ← Reusable PHP Components
-│   ├── header.php, footer.php, chatbot_widget.php
+├── includes/                     ← Reusable PHP Components (25+ partials)
+│   ├── header.php, footer.php, public_header.php, public_footer.php
+│   ├── hospital_config.php, system_mode.php, pwa_meta.php, pwa_ui.php
+│   ├── chatbot_widget.php, ai_dashboard_control.php, ai_model_switcher.php
 │   ├── booking_modal.php, book_popup.php, confirm_modal.php
 │   ├── dossier_modal.php, face_register_modal.php, file_viewer_modal.php
 │   ├── patient_qr_card_modal.php, permissions_modal.php, permission_check.php
 │   ├── qr_scanner_modal.php, reception_hub.php, staff_dashboard_view.php
-│   ├── upload_modal.php, logout_modal.php, ai_dashboard_control.php
+│   └── upload_modal.php, logout_modal.php
 │
 ├── js/                           ← Client-Side JavaScript Modules
+│   ├── data-loader.js, live_access_sync.js
 │   ├── face-api.min.js, selfie-attendance.js, qr-scanner.js
 │   ├── permissions.js, file-upload.js, file-viewer.js
-│   ├── pdf-generator.js, html2canvas.min.js
+│   └── pdf-generator.js, html2canvas.min.js
 │
-├── ai/                           ← AI Engine & NLP Pipeline
-│   ├── config.php, ollama_client.php, action_engine.php
+├── ai/                           ← Multi-Provider AI Engine & Clinical CDS
+│   ├── config.php, ollama_client.php, intelligence_engine.php
+│   ├── clinical_features.php, rag_engine.php, action_engine.php
 │   ├── context_builder.php, prompt_templates.php
 │   ├── schema_provider.php, security_guard.php
 │   ├── sql_sanitizer.php, system_knowledge.php
-│   └── python/                   ← GPU Training & Dataset Scripts
-│       ├── dataset_generator.py, fine_tune_local.py, fine_tune_hms.py
-│       ├── train_hms_quick.py, extract_hospital_db_schema.py
+│   └── python/                   ← GPU Training, AirLLM Bridge & Eval Scripts
+│       ├── airllm_server.py, dataset_generator.py, fine_tune_local.py
+│       ├── fine_tune_hms.py, train_hms_quick.py, extract_hospital_db_schema.py
 │       ├── test_offline_eval.py, Modelfile
 │       ├── hms_training_chatml.jsonl, hms_training_alpaca.json
-│       └── hms_master_schema.json
+│       ├── live_hospital_dataset.jsonl, hms_master_schema.json
 │
 ├── docs/                         ← Enterprise Documentation Suite
 │   ├── HOSPITAL_DEPLOYMENT_PLAN.md
@@ -1263,7 +1309,7 @@ Hospital Management System/
 │   ├── API_DOCUMENTATION.md
 │   └── INDEX.md
 │
-├── images/, UI images/, models/  ← Static Assets & Neural Models
+├── images/ (+ images/icons/), UI images/, models/  ← Assets, PWA Icons & Neural Models
 ├── architecture_poster.html      ← Dark Architecture Blueprint (Print-Ready)
 ├── architecture_poster_white.html← White Architecture Blueprint (Print-Ready)
 ├── workflow_poster_white.html    ← 24-Hour Operational Workflow Poster
@@ -1278,7 +1324,7 @@ Hospital Management System/
 - **Web Server:** Apache 2.4+ (XAMPP recommended on Windows)
 - **PHP:** 8.2+ with extensions: `mysqli`, `curl`, `gd`, `mbstring`, `openssl`, `fileinfo`
 - **Database:** MariaDB 10.4+ or MySQL 8.0+
-- **AI (Optional):** Ollama + NVIDIA GPU (RTX 4060 or higher)
+- **AI (Optional):** Ollama + NVIDIA GPU (RTX 4060 or higher), or OpenAI-compatible 70B API key, or AirLLM local bridge
 
 ### 1-Click Client Master Control Panel & Worldwide Tunnel
 For on-premises deployment to any client PC without configuring XAMPP manually:
@@ -1301,24 +1347,24 @@ git clone https://github.com/PoojanPatel7/hospital_management_system_Project.git
 
 **Step 3 — Open in Browser:**
 - Navigate to: `http://localhost/Hospital%20Management%20System/`
-- The system auto-detects the database, runs all schema migrations, creates 25+ tables, and loads the login page!
-- **Default Admin Credentials:**
-  - Hospital Code: `CARE01`
-  - Username / Phone: `admin`
-  - Password: `password123`
+- The system auto-detects the database, runs all schema migrations, creates all 29 tables, and loads the login page!
+- Toggle between **Hospital Client Mode** and **College AI Project Mode** inside the header or dashboard (`api/system_mode.php`).
 
-### Optional: Deploy BHOOMA AI
+### Optional: Deploy & Evaluate BHOOMA AI
 ```powershell
 # Install Ollama from https://ollama.ai
 ollama --version
 nvidia-smi   # Verify GPU
 
-# Build custom model
+# Build custom local model
 cd "d:\xampp\htdocs\Hospital Management System\ai\python"
-ollama create bhooma-hms-ai -f Modelfile
+ollama create hms-ai -f Modelfile
 
-# Verify
+# Verify Ollama tags
 curl http://localhost:11434/api/tags
+
+# Run 50-case offline AI benchmark (optional)
+D:\ai_env\Scripts\python.exe test_offline_eval.py
 ```
 
 ---
@@ -1347,8 +1393,8 @@ curl http://localhost:11434/api/tags
 
 <p align="center">
   <img src="hms_workflow_poster_vertical.jpg" alt="HMS 24-Hour Operational Workflow" width="80%"/>
-</p> 
+</p>
 
 <p align="center">
-  <strong>🏥 Hospital Management System v3.0 Enterprise — Designed to Save Lives, Not Just Data.</strong>
+  <strong>🏥 Hospital Management System v3.5 (CarePulse OS) — Designed to Save Lives, Not Just Data.</strong>
 </p>

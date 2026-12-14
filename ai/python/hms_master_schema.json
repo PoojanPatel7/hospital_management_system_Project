@@ -1,1915 +1,953 @@
 {
-  "tables": {
-    "ai_action_log": {
-      "columns": [
-        "id",
-        "hospital_id",
-        "user_id",
-        "user_role",
-        "action_id",
-        "action_type",
-        "target_table",
-        "sql_executed",
-        "rows_affected",
-        "success",
-        "error_message",
-        "ip_address",
-        "created_at"
-      ],
-      "details": [
-        {
-          "Field": "id",
-          "Type": "int(11)",
-          "Null": "NO",
-          "Key": "PRI",
-          "Default": null,
-          "Extra": "auto_increment"
+    "tables": {
+        "ai_action_log": {
+            "columns": [
+                "id",
+                "hospital_id",
+                "user_id",
+                "user_role",
+                "action_id",
+                "action_type",
+                "target_table",
+                "sql_executed",
+                "rows_affected",
+                "success",
+                "error_message",
+                "ip_address",
+                "created_at"
+            ],
+            "primary_keys": [
+                "id"
+            ],
+            "row_count": 15
         },
-        {
-          "Field": "hospital_id",
-          "Type": "int(11)",
-          "Null": "NO",
-          "Key": "MUL",
-          "Default": null,
-          "Extra": ""
+        "ai_chat_messages": {
+            "columns": [
+                "id",
+                "conversation_id",
+                "role",
+                "content",
+                "tokens_used",
+                "sql_executed",
+                "response_time_ms",
+                "created_at"
+            ],
+            "primary_keys": [
+                "id"
+            ],
+            "row_count": 574
         },
-        {
-          "Field": "user_id",
-          "Type": "varchar(100)",
-          "Null": "NO",
-          "Key": "MUL",
-          "Default": null,
-          "Extra": ""
+        "ai_config": {
+            "columns": [
+                "id",
+                "hospital_id",
+                "enabled",
+                "model_name",
+                "ollama_url",
+                "max_tokens",
+                "temperature",
+                "context_window",
+                "rate_limit_per_minute",
+                "allowed_tables",
+                "system_prompt_override",
+                "created_at",
+                "updated_at",
+                "provider",
+                "medical_model",
+                "api_key",
+                "hybrid_privacy_mode"
+            ],
+            "primary_keys": [
+                "id"
+            ],
+            "row_count": 1
         },
-        {
-          "Field": "user_role",
-          "Type": "varchar(100)",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
+        "ai_conversations": {
+            "columns": [
+                "id",
+                "hospital_id",
+                "user_type",
+                "user_id",
+                "user_role",
+                "title",
+                "model_used",
+                "page_context",
+                "created_at",
+                "updated_at"
+            ],
+            "primary_keys": [
+                "id"
+            ],
+            "row_count": 77
         },
-        {
-          "Field": "action_id",
-          "Type": "int(11)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
+        "ai_pending_actions": {
+            "columns": [
+                "id",
+                "conversation_id",
+                "message_id",
+                "hospital_id",
+                "action_type",
+                "target_table",
+                "description",
+                "sql_query",
+                "sql_params",
+                "validation_data",
+                "status",
+                "confirmed_at",
+                "executed_at",
+                "error_message",
+                "expires_at",
+                "created_at"
+            ],
+            "primary_keys": [
+                "id"
+            ],
+            "row_count": 32
         },
-        {
-          "Field": "action_type",
-          "Type": "varchar(20)",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
+        "appointments": {
+            "columns": [
+                "id",
+                "patient_id",
+                "doctor_id",
+                "type",
+                "date",
+                "slot",
+                "symptoms",
+                "allergies",
+                "status",
+                "stage",
+                "bed_number",
+                "doctor_notes",
+                "created_at",
+                "hospital_id",
+                "booking_type",
+                "booking_ref",
+                "token_number",
+                "token_assigned_at",
+                "token_assigned_by"
+            ],
+            "primary_keys": [
+                "id"
+            ],
+            "row_count": 290
         },
-        {
-          "Field": "target_table",
-          "Type": "varchar(100)",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
+        "bed_observation_images": {
+            "columns": [
+                "id",
+                "observation_id",
+                "bed_number",
+                "patient_id",
+                "appointment_id",
+                "title",
+                "image_path",
+                "thumbnail_path",
+                "mime_type",
+                "file_size",
+                "captured_at",
+                "patient_file_id",
+                "created_at"
+            ],
+            "primary_keys": [
+                "id"
+            ],
+            "row_count": 35
         },
-        {
-          "Field": "sql_executed",
-          "Type": "text",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
+        "bed_observations": {
+            "columns": [
+                "id",
+                "hospital_id",
+                "bed_number",
+                "patient_id",
+                "appointment_id",
+                "observed_at",
+                "observation_hour",
+                "vital_pulse",
+                "vital_bp",
+                "vital_spo2",
+                "vital_temp",
+                "vital_resp",
+                "notes",
+                "recorded_by_id",
+                "recorded_by_name",
+                "created_at"
+            ],
+            "primary_keys": [
+                "id"
+            ],
+            "row_count": 40
         },
-        {
-          "Field": "rows_affected",
-          "Type": "int(11)",
-          "Null": "YES",
-          "Key": "",
-          "Default": "0",
-          "Extra": ""
+        "beds": {
+            "columns": [
+                "id",
+                "bed_number",
+                "type",
+                "wing",
+                "status",
+                "patient_id",
+                "hospital_id"
+            ],
+            "primary_keys": [
+                "id"
+            ],
+            "row_count": 11
         },
-        {
-          "Field": "success",
-          "Type": "tinyint(1)",
-          "Null": "YES",
-          "Key": "",
-          "Default": "1",
-          "Extra": ""
+        "consultation_charges": {
+            "columns": [
+                "id",
+                "hospital_id",
+                "charge_type",
+                "charge_name",
+                "amount",
+                "is_active",
+                "created_at",
+                "updated_at"
+            ],
+            "primary_keys": [
+                "id"
+            ],
+            "row_count": 5
         },
-        {
-          "Field": "error_message",
-          "Type": "text",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
+        "departments": {
+            "columns": [
+                "id",
+                "name",
+                "icon",
+                "hospital_id"
+            ],
+            "primary_keys": [
+                "id"
+            ],
+            "row_count": 8
         },
-        {
-          "Field": "ip_address",
-          "Type": "varchar(45)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
+        "diagnoses": {
+            "columns": [
+                "id",
+                "appointment_id",
+                "description"
+            ],
+            "primary_keys": [
+                "id"
+            ],
+            "row_count": 192
         },
-        {
-          "Field": "created_at",
-          "Type": "timestamp",
-          "Null": "NO",
-          "Key": "MUL",
-          "Default": "current_timestamp()",
-          "Extra": ""
+        "doctor_categories": {
+            "columns": [
+                "doctor_id",
+                "department_id"
+            ],
+            "primary_keys": [
+                "doctor_id",
+                "department_id"
+            ],
+            "row_count": 3
+        },
+        "doctor_day_schedules": {
+            "columns": [
+                "id",
+                "doctor_id",
+                "day_of_week",
+                "is_available",
+                "start_time",
+                "end_time",
+                "duration_minutes",
+                "break_start",
+                "break_end",
+                "custom_slots",
+                "created_at",
+                "updated_at"
+            ],
+            "primary_keys": [
+                "id"
+            ],
+            "row_count": 43
+        },
+        "doctor_slots": {
+            "columns": [
+                "id",
+                "doctor_id",
+                "time_slot"
+            ],
+            "primary_keys": [
+                "id"
+            ],
+            "row_count": 0
+        },
+        "doctors": {
+            "columns": [
+                "id",
+                "name",
+                "department_id",
+                "experience",
+                "degree",
+                "hospital_id",
+                "phone"
+            ],
+            "primary_keys": [
+                "id"
+            ],
+            "row_count": 2
+        },
+        "file_audit_log": {
+            "columns": [
+                "id",
+                "hospital_id",
+                "patient_id",
+                "file_id",
+                "action",
+                "staff_id",
+                "staff_name",
+                "details",
+                "ip_address",
+                "created_at"
+            ],
+            "primary_keys": [
+                "id"
+            ],
+            "row_count": 746
+        },
+        "hospital_geofence": {
+            "columns": [
+                "id",
+                "hospital_id",
+                "latitude",
+                "longitude",
+                "radius_meters",
+                "name",
+                "created_at"
+            ],
+            "primary_keys": [
+                "id"
+            ],
+            "row_count": 0
+        },
+        "hospitals": {
+            "columns": [
+                "id",
+                "name",
+                "username",
+                "password",
+                "created_at"
+            ],
+            "primary_keys": [
+                "id"
+            ],
+            "row_count": 2
+        },
+        "images": {
+            "columns": [
+                "id",
+                "patient_id",
+                "appointment_id",
+                "image_name",
+                "image_path",
+                "thumbnail_path",
+                "image_type",
+                "type",
+                "file_size",
+                "source",
+                "image_data",
+                "patient_file_id",
+                "uploaded_by_id",
+                "uploaded_by_name",
+                "created_at"
+            ],
+            "primary_keys": [
+                "id"
+            ],
+            "row_count": 3
+        },
+        "online_consultations": {
+            "columns": [
+                "id",
+                "hospital_id",
+                "patient_id",
+                "doctor_id",
+                "appointment_id",
+                "status",
+                "diagnosis",
+                "prescription_notes",
+                "doctor_notes",
+                "consultation_fee",
+                "fee_status",
+                "started_at",
+                "completed_at"
+            ],
+            "primary_keys": [
+                "id"
+            ],
+            "row_count": 0
+        },
+        "patient_files": {
+            "columns": [
+                "id",
+                "patient_id",
+                "appointment_id",
+                "title",
+                "file_path",
+                "record_date",
+                "created_at",
+                "file_data",
+                "file_name",
+                "mime_type",
+                "file_size",
+                "description",
+                "category",
+                "highlight",
+                "tags",
+                "uploaded_by_id",
+                "uploaded_by_name",
+                "thumbnail_path"
+            ],
+            "primary_keys": [
+                "id"
+            ],
+            "row_count": 101
+        },
+        "patients": {
+            "columns": [
+                "id",
+                "name",
+                "surname",
+                "father_name",
+                "phone",
+                "demographics",
+                "created_at",
+                "gender",
+                "blood_group",
+                "age",
+                "emergency_contact_name",
+                "emergency_contact_phone",
+                "hospital_id",
+                "qr_token",
+                "qr_generated_at"
+            ],
+            "primary_keys": [
+                "id"
+            ],
+            "row_count": 201
+        },
+        "prescriptions": {
+            "columns": [
+                "id",
+                "appointment_id",
+                "medicine_name",
+                "dosage",
+                "frequency",
+                "duration",
+                "instructions"
+            ],
+            "primary_keys": [
+                "id"
+            ],
+            "row_count": 416
+        },
+        "staff": {
+            "columns": [
+                "id",
+                "hospital_id",
+                "staff_code",
+                "first_name",
+                "last_name",
+                "email",
+                "phone",
+                "role",
+                "department",
+                "gender",
+                "date_of_birth",
+                "joining_date",
+                "shift",
+                "status",
+                "qualification",
+                "salary",
+                "blood_group",
+                "emergency_contact",
+                "address",
+                "is_user",
+                "username",
+                "password",
+                "avatar",
+                "created_at",
+                "face_descriptor",
+                "account_status",
+                "plain_password"
+            ],
+            "primary_keys": [
+                "id"
+            ],
+            "row_count": 26
+        },
+        "staff_attendance": {
+            "columns": [
+                "id",
+                "hospital_id",
+                "staff_id",
+                "date",
+                "status",
+                "check_in_time",
+                "check_out_time",
+                "working_hours",
+                "notes",
+                "marked_by",
+                "created_at",
+                "updated_at",
+                "selfie_verified",
+                "location_verified",
+                "check_in_lat",
+                "check_in_lng",
+                "check_in_method",
+                "face_confidence"
+            ],
+            "primary_keys": [
+                "id"
+            ],
+            "row_count": 108
+        },
+        "staff_permissions": {
+            "columns": [
+                "id",
+                "staff_id",
+                "permission_key",
+                "permission_value",
+                "granted_by",
+                "granted_at"
+            ],
+            "primary_keys": [
+                "id"
+            ],
+            "row_count": 33
+        },
+        "system_state": {
+            "columns": [
+                "id",
+                "line_running",
+                "online_booking_enabled",
+                "system_mode"
+            ],
+            "primary_keys": [
+                "id"
+            ],
+            "row_count": 1
+        },
+        "timeline_events": {
+            "columns": [
+                "id",
+                "appointment_id",
+                "patient_id",
+                "event_time",
+                "event_description",
+                "created_at"
+            ],
+            "primary_keys": [
+                "id"
+            ],
+            "row_count": 802
         }
-      ]
     },
-    "ai_chat_messages": {
-      "columns": [
-        "id",
-        "conversation_id",
-        "role",
-        "content",
-        "tokens_used",
-        "sql_executed",
-        "response_time_ms",
-        "created_at"
-      ],
-      "details": [
+    "relationships": [
         {
-          "Field": "id",
-          "Type": "int(11)",
-          "Null": "NO",
-          "Key": "PRI",
-          "Default": null,
-          "Extra": "auto_increment"
+            "from": "patients.hospital_id",
+            "to": "hospitals.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Multi-tenant isolation of patient records per hospital"
         },
         {
-          "Field": "conversation_id",
-          "Type": "int(11)",
-          "Null": "NO",
-          "Key": "MUL",
-          "Default": null,
-          "Extra": ""
+            "from": "departments.hospital_id",
+            "to": "hospitals.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Hospital clinical departments"
         },
         {
-          "Field": "role",
-          "Type": "enum('user','assistant','system')",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
+            "from": "doctors.hospital_id",
+            "to": "hospitals.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Hospital physician directory"
         },
         {
-          "Field": "content",
-          "Type": "text",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
+            "from": "doctors.department_id",
+            "to": "departments.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Legacy\/primary department FK (nullable; primary link uses doctor_categories)"
         },
         {
-          "Field": "tokens_used",
-          "Type": "int(11)",
-          "Null": "YES",
-          "Key": "",
-          "Default": "0",
-          "Extra": ""
+            "from": "doctor_categories.doctor_id",
+            "to": "doctors.id",
+            "type": "MANY_TO_MANY",
+            "desc": "Junction linking doctors to specialties\/departments"
         },
         {
-          "Field": "sql_executed",
-          "Type": "text",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
+            "from": "doctor_categories.department_id",
+            "to": "departments.id",
+            "type": "MANY_TO_MANY",
+            "desc": "Junction linking departments to assigned doctors"
         },
         {
-          "Field": "response_time_ms",
-          "Type": "int(11)",
-          "Null": "YES",
-          "Key": "",
-          "Default": "0",
-          "Extra": ""
+            "from": "doctor_day_schedules.doctor_id",
+            "to": "doctors.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Weekly day-wise working hours, breaks, and custom slots"
         },
         {
-          "Field": "created_at",
-          "Type": "timestamp",
-          "Null": "NO",
-          "Key": "",
-          "Default": "current_timestamp()",
-          "Extra": ""
+            "from": "doctor_slots.doctor_id",
+            "to": "doctors.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Configured consultation time slots for a doctor"
+        },
+        {
+            "from": "beds.hospital_id",
+            "to": "hospitals.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Hospital bed inventory (ICU\/OPD\/Ward)"
+        },
+        {
+            "from": "beds.patient_id",
+            "to": "patients.id",
+            "type": "ONE_TO_ONE",
+            "desc": "Currently admitted inpatient occupying the bed (NULL when Available)"
+        },
+        {
+            "from": "appointments.hospital_id",
+            "to": "hospitals.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Hospital isolation for appointments"
+        },
+        {
+            "from": "appointments.patient_id",
+            "to": "patients.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Patient booked or checked into the appointment"
+        },
+        {
+            "from": "appointments.doctor_id",
+            "to": "doctors.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Consulting doctor assigned to the appointment"
+        },
+        {
+            "from": "appointments.bed_number",
+            "to": "beds.bed_number",
+            "type": "MANY_TO_ONE",
+            "desc": "Assigned inpatient bed when admitted at Stage 5"
+        },
+        {
+            "from": "diagnoses.appointment_id",
+            "to": "appointments.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Clinical diagnosis recorded during consultation"
+        },
+        {
+            "from": "prescriptions.appointment_id",
+            "to": "appointments.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Prescribed medicines, dosage, frequency, and duration"
+        },
+        {
+            "from": "timeline_events.appointment_id",
+            "to": "appointments.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Chronological audit event for an appointment"
+        },
+        {
+            "from": "timeline_events.patient_id",
+            "to": "patients.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Chronological patient journey milestone"
+        },
+        {
+            "from": "patient_files.patient_id",
+            "to": "patients.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Medical reports, lab PDFs, and scans belonging to patient"
+        },
+        {
+            "from": "patient_files.appointment_id",
+            "to": "appointments.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Visit\/consultation during which file was uploaded"
+        },
+        {
+            "from": "images.patient_id",
+            "to": "patients.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Prescription\/clinical image linked to patient"
+        },
+        {
+            "from": "images.appointment_id",
+            "to": "appointments.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Appointment linked to uploaded clinical image"
+        },
+        {
+            "from": "images.patient_file_id",
+            "to": "patient_files.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Optional binary vault file link in patient_files"
+        },
+        {
+            "from": "bed_observations.hospital_id",
+            "to": "hospitals.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Hospital isolation for nursing vitals"
+        },
+        {
+            "from": "bed_observations.bed_number",
+            "to": "beds.bed_number",
+            "type": "MANY_TO_ONE",
+            "desc": "Bed where hourly vital signs were recorded"
+        },
+        {
+            "from": "bed_observations.patient_id",
+            "to": "patients.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Inpatient whose BP, Pulse, SpO2, Temp, Resp were recorded"
+        },
+        {
+            "from": "bed_observations.appointment_id",
+            "to": "appointments.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Admission appointment associated with observation"
+        },
+        {
+            "from": "bed_observation_images.observation_id",
+            "to": "bed_observations.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Monitor\/ECG photo attached to a specific vital observation"
+        },
+        {
+            "from": "bed_observation_images.patient_id",
+            "to": "patients.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Patient shown on bedside monitor image"
+        },
+        {
+            "from": "bed_observation_images.patient_file_id",
+            "to": "patient_files.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Synced file record in patient_files vault"
+        },
+        {
+            "from": "online_consultations.hospital_id",
+            "to": "hospitals.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Hospital isolation for telemedicine sessions"
+        },
+        {
+            "from": "online_consultations.patient_id",
+            "to": "patients.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Remote patient in telemedicine session"
+        },
+        {
+            "from": "online_consultations.doctor_id",
+            "to": "doctors.id \/ staff.staff_code",
+            "type": "MANY_TO_ONE",
+            "desc": "Consulting doctor\/RMO conducting virtual consultation"
+        },
+        {
+            "from": "online_consultations.appointment_id",
+            "to": "appointments.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Optional linked appointment"
+        },
+        {
+            "from": "consultation_charges.hospital_id",
+            "to": "hospitals.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Hospital OPD, specialist, and telemedicine fee catalog"
+        },
+        {
+            "from": "file_audit_log.hospital_id",
+            "to": "hospitals.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Hospital HIPAA file access audit trail"
+        },
+        {
+            "from": "file_audit_log.patient_id",
+            "to": "patients.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Patient whose medical file was accessed"
+        },
+        {
+            "from": "file_audit_log.file_id",
+            "to": "patient_files.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Medical file viewed\/uploaded\/downloaded\/deleted"
+        },
+        {
+            "from": "file_audit_log.staff_id",
+            "to": "staff.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Staff member who performed the file action"
+        },
+        {
+            "from": "staff.hospital_id",
+            "to": "hospitals.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Hospital workforce directory"
+        },
+        {
+            "from": "staff_attendance.hospital_id",
+            "to": "hospitals.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Hospital daily attendance tracking"
+        },
+        {
+            "from": "staff_attendance.staff_id",
+            "to": "staff.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Staff member linked to attendance & face\/GPS check-in"
+        },
+        {
+            "from": "staff_permissions.staff_id",
+            "to": "staff.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Granular module RBAC permissions per staff member"
+        },
+        {
+            "from": "hospital_geofence.hospital_id",
+            "to": "hospitals.id",
+            "type": "MANY_TO_ONE",
+            "desc": "GPS campus geofence coordinates and radius"
+        },
+        {
+            "from": "ai_conversations.hospital_id",
+            "to": "hospitals.id",
+            "type": "MANY_TO_ONE",
+            "desc": "AI chat session isolated by hospital"
+        },
+        {
+            "from": "ai_chat_messages.conversation_id",
+            "to": "ai_conversations.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Individual user\/assistant messages and executed SQL"
+        },
+        {
+            "from": "ai_pending_actions.conversation_id",
+            "to": "ai_conversations.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Two-step confirmed database write action"
+        },
+        {
+            "from": "ai_action_log.hospital_id",
+            "to": "hospitals.id",
+            "type": "MANY_TO_ONE",
+            "desc": "Immutable audit log of AI-executed mutations"
+        },
+        {
+            "from": "ai_config.hospital_id",
+            "to": "hospitals.id",
+            "type": "ONE_TO_ONE",
+            "desc": "Per-hospital AI model and rate-limit configuration"
         }
-      ]
-    },
-    "ai_config": {
-      "columns": [
-        "id",
-        "hospital_id",
-        "enabled",
-        "model_name",
-        "ollama_url",
-        "max_tokens",
-        "temperature",
-        "context_window",
-        "rate_limit_per_minute",
-        "allowed_tables",
-        "system_prompt_override",
-        "created_at",
-        "updated_at"
-      ],
-      "details": [
+    ],
+    "db_foreign_keys": [
         {
-          "Field": "id",
-          "Type": "int(11)",
-          "Null": "NO",
-          "Key": "PRI",
-          "Default": null,
-          "Extra": "auto_increment"
+            "TABLE_NAME": "ai_chat_messages",
+            "COLUMN_NAME": "conversation_id",
+            "REFERENCED_TABLE_NAME": "ai_conversations",
+            "REFERENCED_COLUMN_NAME": "id"
         },
         {
-          "Field": "hospital_id",
-          "Type": "int(11)",
-          "Null": "NO",
-          "Key": "UNI",
-          "Default": null,
-          "Extra": ""
+            "TABLE_NAME": "appointments",
+            "COLUMN_NAME": "bed_number",
+            "REFERENCED_TABLE_NAME": "beds",
+            "REFERENCED_COLUMN_NAME": "bed_number"
         },
         {
-          "Field": "enabled",
-          "Type": "tinyint(1)",
-          "Null": "YES",
-          "Key": "",
-          "Default": "1",
-          "Extra": ""
+            "TABLE_NAME": "appointments",
+            "COLUMN_NAME": "doctor_id",
+            "REFERENCED_TABLE_NAME": "doctors",
+            "REFERENCED_COLUMN_NAME": "id"
         },
         {
-          "Field": "model_name",
-          "Type": "varchar(100)",
-          "Null": "YES",
-          "Key": "",
-          "Default": "qwen3:4b",
-          "Extra": ""
+            "TABLE_NAME": "appointments",
+            "COLUMN_NAME": "hospital_id",
+            "REFERENCED_TABLE_NAME": "hospitals",
+            "REFERENCED_COLUMN_NAME": "id"
         },
         {
-          "Field": "ollama_url",
-          "Type": "varchar(255)",
-          "Null": "YES",
-          "Key": "",
-          "Default": "http://localhost:11434",
-          "Extra": ""
+            "TABLE_NAME": "appointments",
+            "COLUMN_NAME": "patient_id",
+            "REFERENCED_TABLE_NAME": "patients",
+            "REFERENCED_COLUMN_NAME": "id"
         },
         {
-          "Field": "max_tokens",
-          "Type": "int(11)",
-          "Null": "YES",
-          "Key": "",
-          "Default": "2048",
-          "Extra": ""
+            "TABLE_NAME": "beds",
+            "COLUMN_NAME": "hospital_id",
+            "REFERENCED_TABLE_NAME": "hospitals",
+            "REFERENCED_COLUMN_NAME": "id"
         },
         {
-          "Field": "temperature",
-          "Type": "decimal(3,2)",
-          "Null": "YES",
-          "Key": "",
-          "Default": "0.30",
-          "Extra": ""
+            "TABLE_NAME": "beds",
+            "COLUMN_NAME": "patient_id",
+            "REFERENCED_TABLE_NAME": "patients",
+            "REFERENCED_COLUMN_NAME": "id"
         },
         {
-          "Field": "context_window",
-          "Type": "int(11)",
-          "Null": "YES",
-          "Key": "",
-          "Default": "8192",
-          "Extra": ""
+            "TABLE_NAME": "diagnoses",
+            "COLUMN_NAME": "appointment_id",
+            "REFERENCED_TABLE_NAME": "appointments",
+            "REFERENCED_COLUMN_NAME": "id"
         },
         {
-          "Field": "rate_limit_per_minute",
-          "Type": "int(11)",
-          "Null": "YES",
-          "Key": "",
-          "Default": "30",
-          "Extra": ""
+            "TABLE_NAME": "doctors",
+            "COLUMN_NAME": "department_id",
+            "REFERENCED_TABLE_NAME": "departments",
+            "REFERENCED_COLUMN_NAME": "id"
         },
         {
-          "Field": "allowed_tables",
-          "Type": "text",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
+            "TABLE_NAME": "doctors",
+            "COLUMN_NAME": "hospital_id",
+            "REFERENCED_TABLE_NAME": "hospitals",
+            "REFERENCED_COLUMN_NAME": "id"
         },
         {
-          "Field": "system_prompt_override",
-          "Type": "text",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
+            "TABLE_NAME": "doctor_categories",
+            "COLUMN_NAME": "department_id",
+            "REFERENCED_TABLE_NAME": "departments",
+            "REFERENCED_COLUMN_NAME": "id"
         },
         {
-          "Field": "created_at",
-          "Type": "timestamp",
-          "Null": "NO",
-          "Key": "",
-          "Default": "current_timestamp()",
-          "Extra": ""
+            "TABLE_NAME": "doctor_categories",
+            "COLUMN_NAME": "doctor_id",
+            "REFERENCED_TABLE_NAME": "doctors",
+            "REFERENCED_COLUMN_NAME": "id"
         },
         {
-          "Field": "updated_at",
-          "Type": "timestamp",
-          "Null": "NO",
-          "Key": "",
-          "Default": "current_timestamp()",
-          "Extra": "on update current_timestamp()"
+            "TABLE_NAME": "doctor_slots",
+            "COLUMN_NAME": "doctor_id",
+            "REFERENCED_TABLE_NAME": "doctors",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "patients",
+            "COLUMN_NAME": "hospital_id",
+            "REFERENCED_TABLE_NAME": "hospitals",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "prescriptions",
+            "COLUMN_NAME": "appointment_id",
+            "REFERENCED_TABLE_NAME": "appointments",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "staff_permissions",
+            "COLUMN_NAME": "staff_id",
+            "REFERENCED_TABLE_NAME": "staff",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "timeline_events",
+            "COLUMN_NAME": "appointment_id",
+            "REFERENCED_TABLE_NAME": "appointments",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "timeline_events",
+            "COLUMN_NAME": "patient_id",
+            "REFERENCED_TABLE_NAME": "patients",
+            "REFERENCED_COLUMN_NAME": "id"
         }
-      ]
-    },
-    "ai_conversations": {
-      "columns": [
-        "id",
-        "hospital_id",
-        "user_type",
-        "user_id",
-        "user_role",
-        "title",
-        "model_used",
-        "page_context",
-        "created_at",
-        "updated_at"
-      ],
-      "details": [
-        {
-          "Field": "id",
-          "Type": "int(11)",
-          "Null": "NO",
-          "Key": "PRI",
-          "Default": null,
-          "Extra": "auto_increment"
-        },
-        {
-          "Field": "hospital_id",
-          "Type": "int(11)",
-          "Null": "NO",
-          "Key": "MUL",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "user_type",
-          "Type": "enum('admin','staff')",
-          "Null": "NO",
-          "Key": "",
-          "Default": "admin",
-          "Extra": ""
-        },
-        {
-          "Field": "user_id",
-          "Type": "varchar(100)",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "user_role",
-          "Type": "varchar(100)",
-          "Null": "YES",
-          "Key": "",
-          "Default": "Admin",
-          "Extra": ""
-        },
-        {
-          "Field": "title",
-          "Type": "varchar(255)",
-          "Null": "YES",
-          "Key": "",
-          "Default": "New Chat",
-          "Extra": ""
-        },
-        {
-          "Field": "model_used",
-          "Type": "varchar(100)",
-          "Null": "YES",
-          "Key": "",
-          "Default": "qwen3:4b",
-          "Extra": ""
-        },
-        {
-          "Field": "page_context",
-          "Type": "varchar(100)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "created_at",
-          "Type": "timestamp",
-          "Null": "NO",
-          "Key": "",
-          "Default": "current_timestamp()",
-          "Extra": ""
-        },
-        {
-          "Field": "updated_at",
-          "Type": "timestamp",
-          "Null": "NO",
-          "Key": "",
-          "Default": "current_timestamp()",
-          "Extra": "on update current_timestamp()"
-        }
-      ]
-    },
-    "ai_pending_actions": {
-      "columns": [
-        "id",
-        "conversation_id",
-        "message_id",
-        "hospital_id",
-        "action_type",
-        "target_table",
-        "description",
-        "sql_query",
-        "sql_params",
-        "validation_data",
-        "status",
-        "confirmed_at",
-        "executed_at",
-        "error_message",
-        "expires_at",
-        "created_at"
-      ],
-      "details": [
-        {
-          "Field": "id",
-          "Type": "int(11)",
-          "Null": "NO",
-          "Key": "PRI",
-          "Default": null,
-          "Extra": "auto_increment"
-        },
-        {
-          "Field": "conversation_id",
-          "Type": "int(11)",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "message_id",
-          "Type": "int(11)",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "hospital_id",
-          "Type": "int(11)",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "action_type",
-          "Type": "enum('INSERT','UPDATE','DELETE')",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "target_table",
-          "Type": "varchar(100)",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "description",
-          "Type": "text",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "sql_query",
-          "Type": "text",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "sql_params",
-          "Type": "text",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "validation_data",
-          "Type": "text",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "status",
-          "Type": "enum('pending','confirmed','cancelled','expired','executed','failed')",
-          "Null": "YES",
-          "Key": "MUL",
-          "Default": "pending",
-          "Extra": ""
-        },
-        {
-          "Field": "confirmed_at",
-          "Type": "timestamp",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "executed_at",
-          "Type": "timestamp",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "error_message",
-          "Type": "text",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "expires_at",
-          "Type": "datetime",
-          "Null": "YES",
-          "Key": "MUL",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "created_at",
-          "Type": "timestamp",
-          "Null": "NO",
-          "Key": "",
-          "Default": "current_timestamp()",
-          "Extra": ""
-        }
-      ]
-    },
-    "appointments": {
-      "columns": [
-        "id",
-        "patient_id",
-        "doctor_id",
-        "type",
-        "date",
-        "slot",
-        "symptoms",
-        "allergies",
-        "status",
-        "stage",
-        "bed_number",
-        "doctor_notes",
-        "created_at",
-        "hospital_id"
-      ],
-      "details": [
-        {
-          "Field": "id",
-          "Type": "int(11)",
-          "Null": "NO",
-          "Key": "PRI",
-          "Default": null,
-          "Extra": "auto_increment"
-        },
-        {
-          "Field": "patient_id",
-          "Type": "varchar(50)",
-          "Null": "YES",
-          "Key": "MUL",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "doctor_id",
-          "Type": "varchar(50)",
-          "Null": "YES",
-          "Key": "MUL",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "type",
-          "Type": "varchar(50)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "date",
-          "Type": "date",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "slot",
-          "Type": "varchar(20)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "symptoms",
-          "Type": "text",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "allergies",
-          "Type": "text",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "status",
-          "Type": "varchar(50)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "stage",
-          "Type": "int(11)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "bed_number",
-          "Type": "varchar(50)",
-          "Null": "YES",
-          "Key": "MUL",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "doctor_notes",
-          "Type": "text",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "created_at",
-          "Type": "timestamp",
-          "Null": "NO",
-          "Key": "",
-          "Default": "current_timestamp()",
-          "Extra": ""
-        },
-        {
-          "Field": "hospital_id",
-          "Type": "int(11)",
-          "Null": "YES",
-          "Key": "MUL",
-          "Default": null,
-          "Extra": ""
-        }
-      ]
-    },
-    "beds": {
-      "columns": [
-        "id",
-        "bed_number",
-        "type",
-        "wing",
-        "status",
-        "patient_id",
-        "hospital_id"
-      ],
-      "details": [
-        {
-          "Field": "id",
-          "Type": "varchar(50)",
-          "Null": "NO",
-          "Key": "PRI",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "bed_number",
-          "Type": "varchar(50)",
-          "Null": "NO",
-          "Key": "UNI",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "type",
-          "Type": "varchar(20)",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "wing",
-          "Type": "varchar(100)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "status",
-          "Type": "varchar(20)",
-          "Null": "YES",
-          "Key": "",
-          "Default": "Available",
-          "Extra": ""
-        },
-        {
-          "Field": "patient_id",
-          "Type": "varchar(50)",
-          "Null": "YES",
-          "Key": "MUL",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "hospital_id",
-          "Type": "int(11)",
-          "Null": "YES",
-          "Key": "MUL",
-          "Default": null,
-          "Extra": ""
-        }
-      ]
-    },
-    "departments": {
-      "columns": [
-        "id",
-        "name",
-        "icon",
-        "hospital_id"
-      ],
-      "details": [
-        {
-          "Field": "id",
-          "Type": "varchar(100)",
-          "Null": "NO",
-          "Key": "PRI",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "name",
-          "Type": "varchar(100)",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "icon",
-          "Type": "varchar(50)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "hospital_id",
-          "Type": "int(11)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        }
-      ]
-    },
-    "diagnoses": {
-      "columns": [
-        "id",
-        "appointment_id",
-        "description"
-      ],
-      "details": [
-        {
-          "Field": "id",
-          "Type": "int(11)",
-          "Null": "NO",
-          "Key": "PRI",
-          "Default": null,
-          "Extra": "auto_increment"
-        },
-        {
-          "Field": "appointment_id",
-          "Type": "int(11)",
-          "Null": "YES",
-          "Key": "MUL",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "description",
-          "Type": "text",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        }
-      ]
-    },
-    "doctor_categories": {
-      "columns": [
-        "doctor_id",
-        "department_id"
-      ],
-      "details": [
-        {
-          "Field": "doctor_id",
-          "Type": "varchar(50)",
-          "Null": "NO",
-          "Key": "PRI",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "department_id",
-          "Type": "varchar(100)",
-          "Null": "NO",
-          "Key": "PRI",
-          "Default": null,
-          "Extra": ""
-        }
-      ]
-    },
-    "doctor_day_schedules": {
-      "columns": [
-        "id",
-        "doctor_id",
-        "day_of_week",
-        "is_available",
-        "start_time",
-        "end_time",
-        "duration_minutes",
-        "break_start",
-        "break_end",
-        "custom_slots",
-        "created_at",
-        "updated_at"
-      ],
-      "details": [
-        {
-          "Field": "id",
-          "Type": "int(11)",
-          "Null": "NO",
-          "Key": "PRI",
-          "Default": null,
-          "Extra": "auto_increment"
-        },
-        {
-          "Field": "doctor_id",
-          "Type": "varchar(50)",
-          "Null": "NO",
-          "Key": "MUL",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "day_of_week",
-          "Type": "varchar(20)",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "is_available",
-          "Type": "tinyint(1)",
-          "Null": "YES",
-          "Key": "",
-          "Default": "1",
-          "Extra": ""
-        },
-        {
-          "Field": "start_time",
-          "Type": "varchar(10)",
-          "Null": "YES",
-          "Key": "",
-          "Default": "09:00 AM",
-          "Extra": ""
-        },
-        {
-          "Field": "end_time",
-          "Type": "varchar(10)",
-          "Null": "YES",
-          "Key": "",
-          "Default": "05:00 PM",
-          "Extra": ""
-        },
-        {
-          "Field": "duration_minutes",
-          "Type": "int(11)",
-          "Null": "YES",
-          "Key": "",
-          "Default": "30",
-          "Extra": ""
-        },
-        {
-          "Field": "break_start",
-          "Type": "varchar(10)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "break_end",
-          "Type": "varchar(10)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "custom_slots",
-          "Type": "text",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "created_at",
-          "Type": "timestamp",
-          "Null": "NO",
-          "Key": "",
-          "Default": "current_timestamp()",
-          "Extra": ""
-        },
-        {
-          "Field": "updated_at",
-          "Type": "timestamp",
-          "Null": "NO",
-          "Key": "",
-          "Default": "current_timestamp()",
-          "Extra": "on update current_timestamp()"
-        }
-      ]
-    },
-    "doctor_slots": {
-      "columns": [
-        "id",
-        "doctor_id",
-        "time_slot"
-      ],
-      "details": [
-        {
-          "Field": "id",
-          "Type": "int(11)",
-          "Null": "NO",
-          "Key": "PRI",
-          "Default": null,
-          "Extra": "auto_increment"
-        },
-        {
-          "Field": "doctor_id",
-          "Type": "varchar(50)",
-          "Null": "YES",
-          "Key": "MUL",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "time_slot",
-          "Type": "varchar(20)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        }
-      ]
-    },
-    "doctors": {
-      "columns": [
-        "id",
-        "name",
-        "department_id",
-        "experience",
-        "degree",
-        "hospital_id",
-        "phone"
-      ],
-      "details": [
-        {
-          "Field": "id",
-          "Type": "varchar(50)",
-          "Null": "NO",
-          "Key": "PRI",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "name",
-          "Type": "varchar(100)",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "department_id",
-          "Type": "varchar(100)",
-          "Null": "YES",
-          "Key": "MUL",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "experience",
-          "Type": "varchar(100)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "degree",
-          "Type": "varchar(100)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "hospital_id",
-          "Type": "int(11)",
-          "Null": "YES",
-          "Key": "MUL",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "phone",
-          "Type": "varchar(50)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        }
-      ]
-    },
-    "hospitals": {
-      "columns": [
-        "id",
-        "name",
-        "username",
-        "password",
-        "created_at"
-      ],
-      "details": [
-        {
-          "Field": "id",
-          "Type": "int(11)",
-          "Null": "NO",
-          "Key": "PRI",
-          "Default": null,
-          "Extra": "auto_increment"
-        },
-        {
-          "Field": "name",
-          "Type": "varchar(255)",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "username",
-          "Type": "varchar(255)",
-          "Null": "NO",
-          "Key": "UNI",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "password",
-          "Type": "varchar(255)",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "created_at",
-          "Type": "timestamp",
-          "Null": "NO",
-          "Key": "",
-          "Default": "current_timestamp()",
-          "Extra": ""
-        }
-      ]
-    },
-    "patient_files": {
-      "columns": [
-        "id",
-        "patient_id",
-        "appointment_id",
-        "title",
-        "file_path",
-        "record_date",
-        "created_at",
-        "file_data",
-        "file_name",
-        "mime_type",
-        "file_size"
-      ],
-      "details": [
-        {
-          "Field": "id",
-          "Type": "int(11)",
-          "Null": "NO",
-          "Key": "PRI",
-          "Default": null,
-          "Extra": "auto_increment"
-        },
-        {
-          "Field": "patient_id",
-          "Type": "varchar(50)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "appointment_id",
-          "Type": "int(11)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "title",
-          "Type": "varchar(255)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "file_path",
-          "Type": "varchar(255)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "record_date",
-          "Type": "datetime",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "created_at",
-          "Type": "timestamp",
-          "Null": "NO",
-          "Key": "",
-          "Default": "current_timestamp()",
-          "Extra": ""
-        },
-        {
-          "Field": "file_data",
-          "Type": "longblob",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "file_name",
-          "Type": "varchar(255)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "mime_type",
-          "Type": "varchar(100)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "file_size",
-          "Type": "int(11)",
-          "Null": "YES",
-          "Key": "",
-          "Default": "0",
-          "Extra": ""
-        }
-      ]
-    },
-    "patients": {
-      "columns": [
-        "id",
-        "name",
-        "surname",
-        "father_name",
-        "phone",
-        "demographics",
-        "created_at",
-        "gender",
-        "blood_group",
-        "age",
-        "emergency_contact_name",
-        "emergency_contact_phone",
-        "hospital_id"
-      ],
-      "details": [
-        {
-          "Field": "id",
-          "Type": "varchar(50)",
-          "Null": "NO",
-          "Key": "PRI",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "name",
-          "Type": "varchar(100)",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "surname",
-          "Type": "varchar(100)",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "father_name",
-          "Type": "varchar(100)",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "phone",
-          "Type": "varchar(50)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "demographics",
-          "Type": "varchar(100)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "created_at",
-          "Type": "timestamp",
-          "Null": "NO",
-          "Key": "",
-          "Default": "current_timestamp()",
-          "Extra": ""
-        },
-        {
-          "Field": "gender",
-          "Type": "varchar(20)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "blood_group",
-          "Type": "varchar(10)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "age",
-          "Type": "varchar(20)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "emergency_contact_name",
-          "Type": "varchar(255)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "emergency_contact_phone",
-          "Type": "varchar(50)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "hospital_id",
-          "Type": "int(11)",
-          "Null": "YES",
-          "Key": "MUL",
-          "Default": null,
-          "Extra": ""
-        }
-      ]
-    },
-    "prescriptions": {
-      "columns": [
-        "id",
-        "appointment_id",
-        "medicine_name",
-        "dosage",
-        "frequency",
-        "duration",
-        "instructions"
-      ],
-      "details": [
-        {
-          "Field": "id",
-          "Type": "int(11)",
-          "Null": "NO",
-          "Key": "PRI",
-          "Default": null,
-          "Extra": "auto_increment"
-        },
-        {
-          "Field": "appointment_id",
-          "Type": "int(11)",
-          "Null": "YES",
-          "Key": "MUL",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "medicine_name",
-          "Type": "varchar(255)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "dosage",
-          "Type": "varchar(100)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "frequency",
-          "Type": "varchar(100)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "duration",
-          "Type": "varchar(100)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "instructions",
-          "Type": "text",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        }
-      ]
-    },
-    "staff": {
-      "columns": [
-        "id",
-        "hospital_id",
-        "staff_code",
-        "first_name",
-        "last_name",
-        "email",
-        "phone",
-        "role",
-        "department",
-        "gender",
-        "date_of_birth",
-        "joining_date",
-        "shift",
-        "status",
-        "qualification",
-        "salary",
-        "blood_group",
-        "emergency_contact",
-        "address",
-        "is_user",
-        "username",
-        "password",
-        "avatar",
-        "created_at"
-      ],
-      "details": [
-        {
-          "Field": "id",
-          "Type": "int(11)",
-          "Null": "NO",
-          "Key": "PRI",
-          "Default": null,
-          "Extra": "auto_increment"
-        },
-        {
-          "Field": "hospital_id",
-          "Type": "int(11)",
-          "Null": "NO",
-          "Key": "MUL",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "staff_code",
-          "Type": "varchar(50)",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "first_name",
-          "Type": "varchar(100)",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "last_name",
-          "Type": "varchar(100)",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "email",
-          "Type": "varchar(150)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "phone",
-          "Type": "varchar(50)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "role",
-          "Type": "varchar(100)",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "department",
-          "Type": "varchar(100)",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "gender",
-          "Type": "varchar(20)",
-          "Null": "YES",
-          "Key": "",
-          "Default": "Female",
-          "Extra": ""
-        },
-        {
-          "Field": "date_of_birth",
-          "Type": "date",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "joining_date",
-          "Type": "date",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "shift",
-          "Type": "varchar(50)",
-          "Null": "YES",
-          "Key": "",
-          "Default": "Morning (08:00 - 16:00)",
-          "Extra": ""
-        },
-        {
-          "Field": "status",
-          "Type": "varchar(50)",
-          "Null": "YES",
-          "Key": "",
-          "Default": "Active",
-          "Extra": ""
-        },
-        {
-          "Field": "qualification",
-          "Type": "varchar(255)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "salary",
-          "Type": "decimal(10,2)",
-          "Null": "YES",
-          "Key": "",
-          "Default": "0.00",
-          "Extra": ""
-        },
-        {
-          "Field": "blood_group",
-          "Type": "varchar(10)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "emergency_contact",
-          "Type": "varchar(100)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "address",
-          "Type": "text",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "is_user",
-          "Type": "tinyint(1)",
-          "Null": "YES",
-          "Key": "",
-          "Default": "0",
-          "Extra": ""
-        },
-        {
-          "Field": "username",
-          "Type": "varchar(100)",
-          "Null": "YES",
-          "Key": "UNI",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "password",
-          "Type": "varchar(255)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "avatar",
-          "Type": "varchar(255)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "created_at",
-          "Type": "timestamp",
-          "Null": "NO",
-          "Key": "",
-          "Default": "current_timestamp()",
-          "Extra": ""
-        }
-      ]
-    },
-    "staff_attendance": {
-      "columns": [
-        "id",
-        "hospital_id",
-        "staff_id",
-        "date",
-        "status",
-        "check_in_time",
-        "check_out_time",
-        "working_hours",
-        "notes",
-        "marked_by",
-        "created_at",
-        "updated_at"
-      ],
-      "details": [
-        {
-          "Field": "id",
-          "Type": "int(11)",
-          "Null": "NO",
-          "Key": "PRI",
-          "Default": null,
-          "Extra": "auto_increment"
-        },
-        {
-          "Field": "hospital_id",
-          "Type": "int(11)",
-          "Null": "NO",
-          "Key": "MUL",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "staff_id",
-          "Type": "int(11)",
-          "Null": "NO",
-          "Key": "MUL",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "date",
-          "Type": "date",
-          "Null": "NO",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "status",
-          "Type": "enum('Present','Absent','Late','Half Day','On Leave')",
-          "Null": "NO",
-          "Key": "",
-          "Default": "Present",
-          "Extra": ""
-        },
-        {
-          "Field": "check_in_time",
-          "Type": "time",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "check_out_time",
-          "Type": "time",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "working_hours",
-          "Type": "decimal(4,2)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "notes",
-          "Type": "text",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "marked_by",
-          "Type": "varchar(100)",
-          "Null": "YES",
-          "Key": "",
-          "Default": "Admin",
-          "Extra": ""
-        },
-        {
-          "Field": "created_at",
-          "Type": "timestamp",
-          "Null": "NO",
-          "Key": "",
-          "Default": "current_timestamp()",
-          "Extra": ""
-        },
-        {
-          "Field": "updated_at",
-          "Type": "timestamp",
-          "Null": "NO",
-          "Key": "",
-          "Default": "current_timestamp()",
-          "Extra": "on update current_timestamp()"
-        }
-      ]
-    },
-    "system_state": {
-      "columns": [
-        "id",
-        "line_running"
-      ],
-      "details": [
-        {
-          "Field": "id",
-          "Type": "int(11)",
-          "Null": "NO",
-          "Key": "PRI",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "line_running",
-          "Type": "tinyint(1)",
-          "Null": "YES",
-          "Key": "",
-          "Default": "1",
-          "Extra": ""
-        }
-      ]
-    },
-    "timeline_events": {
-      "columns": [
-        "id",
-        "appointment_id",
-        "patient_id",
-        "event_time",
-        "event_description",
-        "created_at"
-      ],
-      "details": [
-        {
-          "Field": "id",
-          "Type": "int(11)",
-          "Null": "NO",
-          "Key": "PRI",
-          "Default": null,
-          "Extra": "auto_increment"
-        },
-        {
-          "Field": "appointment_id",
-          "Type": "int(11)",
-          "Null": "YES",
-          "Key": "MUL",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "patient_id",
-          "Type": "varchar(50)",
-          "Null": "YES",
-          "Key": "MUL",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "event_time",
-          "Type": "varchar(50)",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "event_description",
-          "Type": "text",
-          "Null": "YES",
-          "Key": "",
-          "Default": null,
-          "Extra": ""
-        },
-        {
-          "Field": "created_at",
-          "Type": "timestamp",
-          "Null": "NO",
-          "Key": "",
-          "Default": "current_timestamp()",
-          "Extra": ""
-        }
-      ]
-    }
-  },
-  "relationships": [
-    {
-      "from": "appointments.patient_id",
-      "to": "patients.id",
-      "type": "MANY_TO_ONE",
-      "description": "Patient attending appointment"
-    },
-    {
-      "from": "appointments.doctor_id",
-      "to": "doctors.id",
-      "type": "MANY_TO_ONE",
-      "description": "Doctor consulting appointment"
-    },
-    {
-      "from": "doctors.department_id",
-      "to": "departments.id",
-      "type": "MANY_TO_ONE",
-      "description": "Doctor specialty department"
-    },
-    {
-      "from": "beds.patient_id",
-      "to": "patients.id",
-      "type": "ONE_TO_ONE",
-      "description": "Patient currently admitted in bed"
-    },
-    {
-      "from": "staff_attendance.staff_id",
-      "to": "staff.id",
-      "type": "MANY_TO_ONE",
-      "description": "Attendance log for staff member"
-    },
-    {
-      "from": "prescriptions.appointment_id",
-      "to": "appointments.id",
-      "type": "MANY_TO_ONE",
-      "description": "Prescription generated during appointment"
-    },
-    {
-      "from": "diagnoses.appointment_id",
-      "to": "appointments.id",
-      "type": "MANY_TO_ONE",
-      "description": "Diagnosis documented for appointment"
-    },
-    {
-      "from": "doctor_day_schedules.doctor_id",
-      "to": "doctors.id",
-      "type": "MANY_TO_ONE",
-      "description": "Weekly day schedule for doctor"
-    },
-    {
-      "from": "timeline_events.appointment_id",
-      "to": "appointments.id",
-      "type": "MANY_TO_ONE",
-      "description": "Clinical stage event timeline"
-    }
-  ],
-  "multi_tenant_column": "hospital_id"
+    ],
+    "multi_tenant_column": "hospital_id"
 }

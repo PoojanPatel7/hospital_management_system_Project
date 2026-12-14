@@ -1,12 +1,12 @@
 <!-- Face Registration Modal -->
-<div id="faceRegisterModal" class="fixed inset-0 z-[100] hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+<div id="faceRegisterModal" class="fixed inset-0 z-[100] hidden bg-[#182026]/70 flex items-center justify-center p-4" role="dialog" aria-modal="true">
     <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         <!-- Header -->
-        <div class="bg-[#16213e] text-white p-4 flex items-center justify-between shrink-0">
+        <div class="bg-[#182026] text-white p-4 flex items-center justify-between shrink-0 border-b border-[#2A353E]">
             <h3 class="font-bold text-lg flex items-center gap-2">
-                <i class="fa-solid fa-face-viewfinder text-blue-400"></i> Register Face
+                <i class="fa-solid fa-user-check text-[#F2C9BE]"></i> Register Face
             </h3>
-            <button type="button" onclick="closeFaceRegisterModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center transition">
+            <button type="button" onclick="closeFaceRegisterModal()" class="w-10 h-10 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center transition cursor-pointer" aria-label="Close face registration">
                 <i class="fa-solid fa-xmark"></i>
             </button>
         </div>
@@ -24,7 +24,7 @@
                 
                 <div id="regScanOverlay" class="absolute inset-0 border-2 border-dashed border-white/30 m-8 rounded-full pointer-events-none"></div>
                 
-                <div id="regStatusBadge" class="absolute bottom-4 bg-black/70 backdrop-blur text-white text-xs font-bold px-3 py-1 rounded-full pointer-events-none">
+                <div id="regStatusBadge" class="absolute bottom-4 bg-[#182026]/85 text-white text-xs font-bold px-3 py-1 rounded-full pointer-events-none">
                     Initializing...
                 </div>
             </div>
@@ -128,7 +128,7 @@
                     }
                 } else {
                     badge.innerText = 'No face detected';
-                    badge.className = "absolute bottom-4 bg-black/70 backdrop-blur text-white text-xs font-bold px-3 py-1 rounded-full pointer-events-none";
+                    badge.className = "absolute bottom-4 bg-[#182026]/85 text-white text-xs font-bold px-3 py-1 rounded-full pointer-events-none";
                     btn.disabled = true;
                 }
             }

@@ -12,10 +12,11 @@
  */
 
 function hasPermission($conn, $permissionKey) {
-    // Admin (hospital account) always has all permissions
+    // Admin (hospital account or admin staff) always has all permissions
     $isAdmin = (isset($_SESSION['user_type']) && $_SESSION['user_type'] === 'admin')
-        || (isset($_SESSION['is_admin']) && $_SESSION['is_admin'])
-        || (!isset($_SESSION['staff_id']) && isset($_SESSION['hospital_id']));
+        || (!empty($_SESSION['is_admin']) && $_SESSION['is_admin'])
+        || (!isset($_SESSION['staff_id']) && isset($_SESSION['hospital_id']))
+        || (isset($_SESSION['staff_role']) && (strtolower($_SESSION['staff_role']) === 'system administrator' || strpos(strtolower($_SESSION['staff_role']), 'admin') !== false));
     if ($isAdmin) {
         return true;
     }

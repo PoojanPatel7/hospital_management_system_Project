@@ -1,7 +1,7 @@
 <?php
 // ai/security_guard.php
 
-define('BLOCKED_COLUMNS', ['password']);
+define('BLOCKED_COLUMNS', ['password', 'plain_password', 'face_descriptor']);
 
 function checkChatPermission($session) {
     return isset($session['hospital_id']) && !empty($session['hospital_id']);
@@ -11,35 +11,45 @@ function getUserRole($session) {
     if (isset($session['staff_role'])) {
         return $session['staff_role'];
     }
-    return 'Unknown';
+    return 'Admin';
 }
 
 function getAllowedTables($role) {
-    // Grant access to all 28 hospital system tables for comprehensive intelligent assistant querying
+    // All 29 hospital system tables
     return [
-        'hospitals', 'patients', 'doctors', 'appointments', 'beds', 'departments',
-        'staff', 'staff_attendance', 'doctor_categories', 'doctor_day_schedules',
-        'doctor_slots', 'prescriptions', 'diagnoses', 'timeline_events', 'patient_files',
-        'system_state', 'ai_config', 'ai_action_log', 'ai_conversations',
-        'ai_chat_messages', 'ai_pending_actions',
+        'hospitals', 'patients', 'departments', 'doctors', 'doctor_categories',
+        'doctor_day_schedules', 'doctor_slots', 'beds', 'appointments',
+        'diagnoses', 'prescriptions', 'timeline_events', 'patient_files', 'images',
         'bed_observations', 'bed_observation_images', 'consultation_charges',
-        'online_consultations', 'file_audit_log', 'hospital_geofence', 'staff_permissions'
+        'online_consultations', 'file_audit_log', 'hospital_geofence',
+        'staff', 'staff_attendance', 'staff_permissions', 'system_state',
+        'ai_conversations', 'ai_chat_messages', 'ai_pending_actions',
+        'ai_action_log', 'ai_config'
     ];
 }
 
 function getAllowedWriteOps($role) {
-    $role = strtolower($role);
+    $role = strtolower((string)$role);
     switch ($role) {
         case 'admin':
-            return ['INSERT', 'UPDATE']; // Full administrative operations
+            return ['INSERT', 'UPDATE'];
         case 'receptionist':
-            return ['INSERT' => ['patients', 'appointments', 'consultation_charges'], 'UPDATE' => ['appointments']];
+        case 'front desk officer / receptionist':
+            return [
+                'INSERT' => ['patients', 'appointments', 'consultation_charges'],
+                'UPDATE' => ['appointments']
+            ];
         case 'nurse':
-            return ['INSERT' => ['bed_observations', 'bed_observation_images'], 'UPDATE' => ['beds', 'appointments', 'bed_observations']];
+        case 'senior staff nurse':
+            return [
+                'INSERT' => ['bed_observations', 'bed_observation_images'],
+                'UPDATE' => ['beds', 'appointments', 'bed_observations']
+            ];
         case 'rmo':
         case 'doctor':
+        case 'resident medical officer (rmo)':
             return [
-                'INSERT' => ['prescriptions', 'diagnoses', 'appointments', 'bed_observations', 'online_consultations'], 
+                'INSERT' => ['prescriptions', 'diagnoses', 'appointments', 'bed_observations', 'online_consultations'],
                 'UPDATE' => ['prescriptions', 'diagnoses', 'appointments', 'beds', 'bed_observations', 'online_consultations']
             ];
         default:
@@ -49,23 +59,23 @@ function getAllowedWriteOps($role) {
 
 function canQueryTable($role, $tableName) {
     $allowed = getAllowedTables($role);
-    // Allow admin everything (already listed in array)
-    return in_array($tableName, $allowed);
+    return in_array(strtolower($tableName), $allowed, true);
 }
 
 function canWriteTable($role, $tableName, $operation) {
     $operation = strtoupper($operation);
+    $tableName = strtolower($tableName);
     $ops = getAllowedWriteOps($role);
-    
-    if (strtolower($role) === 'admin') {
-        if (in_array($tableName, ['hospitals', 'system_state'])) return false;
-        return in_array($operation, $ops);
+
+    if (strtolower((string)$role) === 'admin') {
+        if (in_array($tableName, ['hospitals', 'system_state'], true)) return false;
+        return in_array($operation, $ops, true);
     }
-    
+
     if (isset($ops[$operation])) {
-        return in_array($tableName, $ops[$operation]);
+        return in_array($tableName, $ops[$operation], true);
     }
-    
+
     return false;
 }
 

@@ -242,18 +242,18 @@
   }
 </script>
 
-<!-- BOOKING MODAL (Wider on PC view with interactive Doctor Slider) -->
-<div id="modal-book" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
-  <div class="bg-white rounded-2xl max-w-3xl lg:max-w-4xl w-full p-5 sm:p-7 shadow-2xl relative border border-slate-200 my-8 max-h-[92vh] overflow-y-auto">
-    <button onclick="closeBookingModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 bg-slate-100 hover:bg-slate-200 w-8 h-8 rounded-full flex items-center justify-center transition"><i class="fa-solid fa-xmark text-sm"></i></button>
+<!-- BOOKING MODAL (CarePulse Terracotta & Slate) -->
+<div id="modal-book" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#182026]/75 overflow-y-auto" role="dialog" aria-modal="true">
+  <div class="cp-card bg-white rounded-2xl max-w-3xl lg:max-w-4xl w-full p-5 sm:p-7 shadow-2xl relative border border-[#E2D9CC] my-8 max-h-[92vh] overflow-y-auto">
+    <button type="button" onclick="closeBookingModal()" class="absolute top-4 right-4 text-[#5C6470] hover:text-[#182026] bg-[#FAF7F2] hover:bg-[#F2ECE1] border border-[#E2D9CC] w-9 h-9 rounded-xl flex items-center justify-center transition cursor-pointer" aria-label="Close booking dialog"><i class="fa-solid fa-xmark text-sm"></i></button>
     
-    <div class="flex items-center gap-3.5 mb-5 pb-3 border-b border-slate-100">
-      <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl shrink-0 shadow-sm">
+    <div class="flex items-center gap-3.5 mb-5 pb-3 border-b border-[#E2D9CC]">
+      <div class="w-11 h-11 rounded-xl bg-[#E7F5F1] border border-[#A7DFD2] text-[#0F6B58] flex items-center justify-center text-xl shrink-0">
         <i class="fa-solid fa-calendar-check"></i>
       </div>
       <div>
-        <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">Book Appointment</h3>
-        <p class="text-xs text-slate-500 mt-0.5" id="book-patient-name"></p>
+        <h3 class="text-lg sm:text-xl font-extrabold text-[#182026]">Book Appointment</h3>
+        <p class="text-xs text-[#5C6470] font-medium mt-0.5" id="book-patient-name"></p>
       </div>
     </div>
     
@@ -262,74 +262,67 @@
       <!-- Priority and Specialty Filter Row -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5 ml-1">Consultation Priority *</label>
+          <label class="block text-xs font-bold text-[#182026] mb-1.5">Consultation Priority *</label>
           <div class="grid grid-cols-2 gap-2.5">
-            <label class="border rounded-xl p-2.5 cursor-pointer border-slate-200 bg-slate-50 hover:border-emerald-400 flex items-center gap-2 transition">
-              <input type="radio" name="book-type" value="Regular" checked class="text-emerald-600">
-              <span class="text-xs font-bold text-slate-800">Regular</span>
+            <label class="border rounded-xl p-2.5 cursor-pointer border-[#E2D9CC] bg-[#FAF7F2] hover:border-[#0F6B58] flex items-center gap-2 transition">
+              <input type="radio" name="book-type" value="Regular" checked class="accent-[#0F6B58]">
+              <span class="text-xs font-bold text-[#182026]">Regular</span>
             </label>
-            <label class="border rounded-xl p-2.5 cursor-pointer border-slate-200 bg-rose-50/40 hover:border-rose-400 flex items-center gap-2 transition">
-              <input type="radio" name="book-type" value="Emergency Case" class="text-rose-600">
-              <span class="text-xs font-bold text-rose-800">Emergency</span>
+            <label class="border rounded-xl p-2.5 cursor-pointer border-[#E2D9CC] bg-[#FEE2E2]/45 hover:border-[#C81E1E] flex items-center gap-2 transition">
+              <input type="radio" name="book-type" value="Emergency Case" class="accent-[#C81E1E]">
+              <span class="text-xs font-bold text-[#C81E1E]">Emergency</span>
             </label>
           </div>
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5 ml-1">Filter Specialty / Department</label>
-          <select id="book-category" onchange="fetchCategoryDoctors(this.value)" class="w-full text-xs font-semibold border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-indigo-500/50 bg-slate-50 focus:bg-white outline-none shadow-xs">
+          <label class="block text-xs font-bold text-[#182026] mb-1.5">Filter Specialty / Department</label>
+          <select id="book-category" onchange="fetchCategoryDoctors(this.value)" class="cp-input !min-h-[40px] !py-2 !text-xs">
             <option value="">All Specialties / Departments</option>
           </select>
         </div>
       </div>
 
-      <!-- Doctor Carousel Slider with < and > arrows -->
+      <!-- Doctor Carousel Slider -->
       <div class="pt-1">
         <div class="flex items-center justify-between mb-2">
           <div>
-            <label class="block text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-              <i class="fa-solid fa-user-doctor text-indigo-600"></i> Available Specialist Doctors *
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-[#182026] flex items-center gap-1.5">
+              <i class="fa-solid fa-user-doctor text-[#A8432A]"></i> Available Specialist Doctors *
             </label>
-            <p class="text-[11px] text-slate-500">Showing doctor specialty, phone, consultation hours, and free slots.</p>
+            <p class="text-[11px] text-[#5C6470]">Showing doctor specialty, hours, and free slots.</p>
           </div>
           <div class="flex items-center gap-1.5">
-            <button type="button" onclick="scrollDoctorSlider('book-doc-slider', -1)" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-xs transition border border-slate-200/80 shadow-2xs" title="Previous Doctors">
+            <button type="button" onclick="scrollDoctorSlider('book-doc-slider', -1)" class="w-8 h-8 rounded-xl bg-[#FAF7F2] hover:bg-[#F2ECE1] text-[#182026] flex items-center justify-center text-xs transition border border-[#E2D9CC] cursor-pointer" title="Previous Doctors">
               <i class="fa-solid fa-chevron-left"></i>
             </button>
-            <button type="button" onclick="scrollDoctorSlider('book-doc-slider', 1)" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-xs transition border border-slate-200/80 shadow-2xs" title="Next Doctors">
+            <button type="button" onclick="scrollDoctorSlider('book-doc-slider', 1)" class="w-8 h-8 rounded-xl bg-[#FAF7F2] hover:bg-[#F2ECE1] text-[#182026] flex items-center justify-center text-xs transition border border-[#E2D9CC] cursor-pointer" title="Next Doctors">
               <i class="fa-solid fa-chevron-right"></i>
             </button>
           </div>
         </div>
 
-        <!-- Horizontal Scrollable Track -->
-        <div id="book-doc-slider" class="flex gap-3 overflow-x-auto pb-2 pt-1 scroll-smooth snap-x custom-scrollbar">
-          <!-- Loaded via JS -->
-        </div>
+        <div id="book-doc-slider" class="flex gap-3 overflow-x-auto pb-2 pt-1 scroll-smooth snap-x custom-scrollbar"></div>
 
-        <!-- Hidden input storing selected doctor ID -->
         <input type="hidden" id="book-doctor" required>
 
-        <!-- Selected Doctor Confirmation Banner -->
-        <div id="book-selected-doctor-info" class="hidden mt-2 p-3 bg-indigo-50/80 border border-indigo-200 rounded-xl flex items-center justify-between text-xs">
+        <div id="book-selected-doctor-info" class="hidden mt-2 p-3 bg-[#E7F5F1] border border-[#A7DFD2] rounded-xl flex items-center justify-between text-xs">
           <div class="flex items-center gap-2">
-            <i class="fa-solid fa-circle-check text-indigo-600 text-sm"></i>
-            <span class="text-slate-700 font-medium">Selected Doctor: <strong id="book-selected-doctor-name" class="text-indigo-900 font-extrabold">Dr. Name</strong></span>
+            <i class="fa-solid fa-circle-check text-[#0F6B58] text-sm"></i>
+            <span class="text-[#182026] font-medium">Selected Doctor: <strong id="book-selected-doctor-name" class="text-[#0F6B58] font-extrabold">Dr. Name</strong></span>
           </div>
-          <span id="book-selected-doctor-meta" class="text-indigo-700 text-[11px] font-bold"></span>
+          <span id="book-selected-doctor-meta" class="text-[#0F6B58] text-[11px] font-bold"></span>
         </div>
       </div>
 
-      <!-- Symptoms / Complaints -->
       <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1.5 ml-1">Reported Symptoms / Complaints *</label>
-        <textarea id="book-symptoms" required rows="2" class="w-full text-xs font-medium border border-slate-300 rounded-xl p-3 focus:ring-2 focus:ring-indigo-500/50 outline-none" placeholder="Describe current patient symptoms or reason for visit..."></textarea>
+        <label class="block text-xs font-bold text-[#182026] mb-1.5">Reported Symptoms / Complaints *</label>
+        <textarea id="book-symptoms" required rows="2" class="cp-input !text-xs" placeholder="Describe current patient symptoms or reason for visit..."></textarea>
       </div>
 
-      <!-- Submit Action -->
       <div class="pt-2">
-        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl py-3 text-sm font-black shadow-md shadow-emerald-600/25 transition flex items-center justify-center gap-2">
-          <i class="fa-solid fa-plus-circle"></i> <span>Confirm & Add to Live Queue</span>
+        <button type="submit" class="cp-btn cp-btn-pine w-full !min-h-[44px] text-sm">
+          <i class="fa-solid fa-plus-circle"></i> <span>Confirm &amp; Add to Live Queue</span>
         </button>
       </div>
     </form>

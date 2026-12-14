@@ -423,12 +423,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
         $today = date('Y-m-d');
         $stmt = $conn->prepare("
             SELECT a.*, d.name as doctor_name, d.degree,
-                   GROUP_CONCAT(DISTINCT dep.name SEPARATOR ', ') as doctor_specialties
+                   GROUP_CONCAT(DISTINCT dep.name SEPARATOR ', ') as doctor_specialties,
+                   (SELECT COUNT(*) FROM diagnoses dg WHERE dg.appointment_id = a.id) as diagnoses_count
             FROM appointments a
             LEFT JOIN doctors d ON a.doctor_id = d.id
             LEFT JOIN doctor_categories dc ON d.id = dc.doctor_id
             LEFT JOIN departments dep ON dc.department_id = dep.id
-            WHERE a.patient_id = ? AND a.date = ? AND a.status NOT IN ('Cancelled', 'Discharged (Normal Medicine)')
+            WHERE a.patient_id = ? AND a.date = ? AND a.status NOT IN ('Cancelled')
             GROUP BY a.id
             ORDER BY a.slot ASC
         ");

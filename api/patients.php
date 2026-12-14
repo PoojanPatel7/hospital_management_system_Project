@@ -4,9 +4,19 @@ if (session_status() === PHP_SESSION_NONE) session_start();
 
 header('Content-Type: application/json');
 $action = $_GET['action'] ?? '';
-$hospital_id = $_SESSION['hospital_id'] ?? 0;
-$is_admin = $_SESSION['is_admin'] ?? false;
-$staff_id = $_SESSION['staff_id'] ?? 0;
+$hospital_id = (int)($_SESSION['hospital_id'] ?? 0);
+$is_admin = (bool)($_SESSION['is_admin'] ?? false);
+$staff_id = (int)($_SESSION['staff_id'] ?? 0);
+
+if (!$hospital_id && !$staff_id) {
+    http_response_code(401);
+    echo json_encode(['status' => 'error', 'message' => 'Authentication required.']);
+    exit;
+}
+
+if (!$hospital_id) {
+    $hospital_id = 1;
+}
 
 if ($action === 'get_all') {
     try {
@@ -347,18 +357,22 @@ if ($action === 'update') {
         $demoStr = trim(($age ? "$age Y, " : "") . ($gender ? "$gender, " : "") . $blood_group, ', ');
     }
     
-    if ($hospital_id) {
-        $stmt = $conn->prepare("UPDATE patients SET name = ?, surname = ?, father_name = ?, phone = ?, age = ?, gender = ?, blood_group = ?, emergency_contact_name = ?, emergency_contact_phone = ?, demographics = ? WHERE id = ? AND (hospital_id = ? OR hospital_id IS NULL)");
-        $stmt->bind_param("sssssssssssi", $name, $surname, $father, $phone, $age, $gender, $blood_group, $emName, $emPhone, $demoStr, $id, $hospital_id);
-    } else {
-        $stmt = $conn->prepare("UPDATE patients SET name = ?, surname = ?, father_name = ?, phone = ?, age = ?, gender = ?, blood_group = ?, emergency_contact_name = ?, emergency_contact_phone = ?, demographics = ? WHERE id = ?");
-        $stmt->bind_param("sssssssssss", $name, $surname, $father, $phone, $age, $gender, $blood_group, $emName, $emPhone, $demoStr, $id);
-    }
-    
-    if ($stmt->execute()) {
-        echo json_encode(['status' => 'success']);
-    } else {
-        echo json_encode(['status' => 'error', 'message' => $conn->error]);
+    try {
+        if ($hospital_id) {
+            $stmt = $conn->prepare("UPDATE patients SET name = ?, surname = ?, father_name = ?, phone = ?, age = ?, gender = ?, blood_group = ?, emergency_contact_name = ?, emergency_contact_phone = ?, demographics = ? WHERE id = ? AND (hospital_id = ? OR hospital_id IS NULL)");
+            $stmt->bind_param("sssssssssssi", $name, $surname, $father, $phone, $age, $gender, $blood_group, $emName, $emPhone, $demoStr, $id, $hospital_id);
+        } else {
+            $stmt = $conn->prepare("UPDATE patients SET name = ?, surname = ?, father_name = ?, phone = ?, age = ?, gender = ?, blood_group = ?, emergency_contact_name = ?, emergency_contact_phone = ?, demographics = ? WHERE id = ?");
+            $stmt->bind_param("sssssssssss", $name, $surname, $father, $phone, $age, $gender, $blood_group, $emName, $emPhone, $demoStr, $id);
+        }
+
+        if ($stmt->execute()) {
+            echo json_encode(['status' => 'success']);
+        } else {
+            echo json_encode(['status' => 'error', 'message' => $conn->error]);
+        }
+    } catch (Throwable $e) {
+        echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
     }
 }
 ?>

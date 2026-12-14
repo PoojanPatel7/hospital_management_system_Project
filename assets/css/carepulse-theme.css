@@ -1,0 +1,500 @@
+/* ==========================================================================
+   CarePulse OS — "Bhooma Terracotta & Slate" Design System
+   Contract: .bunshin/direction.md (Option A)
+   ========================================================================== */
+
+:root {
+  /* Core Surfaces & Architectural Grounds */
+  --cp-bg: #F6F2EB;
+  --cp-surface: #FFFFFF;
+  --cp-surface-subtle: #FAF7F2;
+  --cp-surface-hover: #F2ECE1;
+  --cp-border: #E2D9CC;
+  --cp-border-strong: #CBBFA9;
+
+  /* Typography & Ink Hierarchy (Verified >= 4.5:1 Contrast) */
+  --cp-ink: #182026;
+  --cp-ink-muted: #4B5563;
+  --cp-ink-subtle: #5C6470;
+  --cp-ink-inverse: #FFFFFF;
+
+  /* Brand Terracotta & Clinical Semantics */
+  --cp-primary: #A8432A;
+  --cp-primary-hover: #8F3721;
+  --cp-primary-active: #762C1A;
+  --cp-primary-soft: #FCEEE9;
+  --cp-primary-border: #F2C9BE;
+
+  --cp-pine: #0F6B58;
+  --cp-pine-hover: #0B5647;
+  --cp-pine-soft: #E7F5F1;
+  --cp-pine-border: #A7DFD2;
+
+  --cp-amber: #B45309;
+  --cp-amber-ink: #78350F;
+  --cp-amber-soft: #FEF3C7;
+  --cp-amber-border: #FCD34D;
+
+  --cp-danger: #C81E1E;
+  --cp-danger-hover: #A81717;
+  --cp-danger-soft: #FEE2E2;
+  --cp-danger-border: #FCA5A5;
+
+  --cp-info: #1D4ED8;
+  --cp-info-soft: #EFF6FF;
+  --cp-info-border: #BFDBFE;
+
+  /* Typography Stacks */
+  --cp-font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --cp-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Radii & Shadows */
+  --cp-r-sm: 8px;
+  --cp-r-md: 12px;
+  --cp-r-lg: 16px;
+  --cp-r-xl: 20px;
+  --cp-r-pill: 9999px;
+
+  --cp-shadow-xs: 0 1px 2px rgba(24, 32, 38, 0.04);
+  --cp-shadow-sm: 0 4px 14px -4px rgba(24, 32, 38, 0.06), 0 1px 3px rgba(24, 32, 38, 0.04);
+  --cp-shadow-md: 0 14px 32px -10px rgba(24, 32, 38, 0.12), 0 4px 12px -4px rgba(24, 32, 38, 0.05);
+
+  /* Interaction Thesis Motion Tokens */
+  --cp-dur-staff: 160ms;
+  --cp-dur-patient: 260ms;
+  --cp-dur-stagger: 240ms;
+  --cp-ease-snap: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --cp-ease-calm: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Base Canvas & Safe Scroll */
+html {
+  overflow-x: clip;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--cp-font-sans);
+  background-color: var(--cp-bg);
+  color: var(--cp-ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+::selection {
+  background-color: var(--cp-primary);
+  color: var(--cp-ink-inverse);
+}
+
+/* Tabular Numerals for MRNs, Vitals, Slots, Clocks, Currency */
+.cp-num,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.cp-mono {
+  font-family: var(--cp-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Focus-Visible Accessibility Ring (Never remove outlines without replacement) */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--cp-primary) !important;
+  outline-offset: 2px !important;
+}
+
+/* Architectural Surface Cards (Replacing generic apple-card / dash-card visual clutter) */
+.cp-card,
+.apple-card,
+.dash-card,
+.solemn-card {
+  background-color: var(--cp-surface);
+  border: 1px solid var(--cp-border);
+  border-radius: var(--cp-r-lg);
+  box-shadow: var(--cp-shadow-xs);
+  transition: transform var(--cp-dur-staff) var(--cp-ease-snap),
+              box-shadow var(--cp-dur-staff) var(--cp-ease-snap),
+              border-color var(--cp-dur-staff) var(--cp-ease-snap);
+}
+
+.cp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: var(--cp-r-pill);
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cp-card-interactive:hover,
+  .dash-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--cp-shadow-sm);
+    border-color: var(--cp-border-strong);
+  }
+}
+
+/* Five-State Interactive Controls */
+.cp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 40px;
+  padding: 0.55rem 1rem;
+  border-radius: var(--cp-r-md);
+  font-weight: 700;
+  font-size: 0.875rem;
+  line-height: 1.25;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color var(--cp-dur-staff) var(--cp-ease-snap),
+              color var(--cp-dur-staff) var(--cp-ease-snap),
+              border-color var(--cp-dur-staff) var(--cp-ease-snap),
+              transform var(--cp-dur-staff) var(--cp-ease-snap),
+              box-shadow var(--cp-dur-staff) var(--cp-ease-snap);
+}
+
+@media (max-width: 767.98px) {
+  .cp-btn,
+  .cp-touch {
+    min-height: 44px;
+  }
+}
+
+.cp-btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.cp-btn:disabled,
+.cp-btn[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.cp-btn-primary {
+  background-color: var(--cp-primary);
+  color: var(--cp-ink-inverse);
+  box-shadow: var(--cp-shadow-xs);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cp-btn-primary:hover:not(:disabled) {
+    background-color: var(--cp-primary-hover);
+  }
+}
+
+.cp-btn-ink {
+  background-color: var(--cp-ink);
+  color: var(--cp-ink-inverse);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cp-btn-ink:hover:not(:disabled) {
+    background-color: #253038;
+  }
+}
+
+.cp-btn-secondary {
+  background-color: var(--cp-surface);
+  color: var(--cp-ink);
+  border-color: var(--cp-border);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cp-btn-secondary:hover:not(:disabled) {
+    background-color: var(--cp-surface-hover);
+    border-color: var(--cp-border-strong);
+  }
+}
+
+/* Pressed state override for topbar & secondary Privacy Mask toggles (Graphite Ink avoids competing with Terracotta primary CTAs) */
+[data-cp-privacy-toggle][aria-pressed="true"],
+.cp-btn-secondary[data-cp-privacy-toggle][aria-pressed="true"],
+#desktop-pc-topbar [data-cp-privacy-toggle][aria-pressed="true"] {
+  background-color: var(--cp-ink);
+  border-color: var(--cp-ink);
+  color: var(--cp-ink-inverse);
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-cp-privacy-toggle][aria-pressed="true"]:hover:not(:disabled),
+  .cp-btn-secondary[data-cp-privacy-toggle][aria-pressed="true"]:hover:not(:disabled),
+  #desktop-pc-topbar [data-cp-privacy-toggle][aria-pressed="true"]:hover:not(:disabled) {
+    background-color: #2A353E;
+    border-color: #2A353E;
+    color: var(--cp-ink-inverse);
+  }
+}
+
+.cp-btn-pine {
+  background-color: var(--cp-pine);
+  color: var(--cp-ink-inverse);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cp-btn-pine:hover:not(:disabled) {
+    background-color: var(--cp-pine-hover);
+  }
+}
+
+.cp-btn-danger {
+  background-color: var(--cp-danger);
+  color: var(--cp-ink-inverse);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cp-btn-danger:hover:not(:disabled) {
+    background-color: var(--cp-danger-hover);
+  }
+}
+
+.cp-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.625rem 0.875rem;
+  border-radius: var(--cp-r-md);
+  border: 1px solid var(--cp-border-strong);
+  background-color: var(--cp-surface);
+  color: var(--cp-ink);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  transition: border-color var(--cp-dur-staff) var(--cp-ease-snap),
+              box-shadow var(--cp-dur-staff) var(--cp-ease-snap),
+              background-color var(--cp-dur-staff) var(--cp-ease-snap);
+}
+
+.cp-input:hover:not(:disabled) {
+  border-color: #9A8E7A;
+}
+
+.cp-input:focus {
+  border-color: var(--cp-primary);
+  box-shadow: 0 0 0 3px rgba(168, 67, 42, 0.14);
+}
+
+.cp-input:disabled {
+  background-color: var(--cp-surface-subtle);
+  color: var(--cp-ink-subtle);
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   INLINE DESIGN-ELEMENT PRELOADER (Replaces Popup Overlay)
+   ========================================================================== */
+
+/* 1. Top Non-Blocking 3px Progress Trace ("The one motion") */
+#cp-top-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  z-index: 120;
+  pointer-events: none;
+  opacity: 0;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, var(--cp-primary) 0%, #D97757 60%, var(--cp-pine) 100%);
+  transition: opacity 200ms var(--cp-ease-snap), transform 320ms var(--cp-ease-snap);
+}
+
+#cp-top-progress.cp-progress-active {
+  opacity: 1;
+  transform: scaleX(0.76);
+}
+
+#cp-top-progress.cp-progress-indeterminate {
+  opacity: 1;
+  transform: scaleX(1);
+  overflow: hidden;
+  background: rgba(168, 67, 42, 0.14);
+}
+
+#cp-top-progress.cp-progress-indeterminate::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent 0%, var(--cp-primary) 45%, var(--cp-pine) 100%);
+  animation: cpTraceSweep 1.25s var(--cp-ease-snap) infinite;
+}
+
+@keyframes cpTraceSweep {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(260%); }
+}
+
+/* 2. Inline Status & Messaging Strip inside UI containers */
+.cp-inline-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.625rem 0.95rem;
+  border-radius: var(--cp-r-md);
+  border: 1px solid var(--cp-border);
+  background-color: var(--cp-surface);
+  color: var(--cp-ink);
+  font-size: 0.8125rem;
+  position: relative;
+  overflow: hidden;
+  transition: opacity 180ms var(--cp-ease-snap),
+              transform 180ms var(--cp-ease-snap),
+              background-color 180ms var(--cp-ease-snap),
+              border-color 180ms var(--cp-ease-snap);
+}
+
+.cp-inline-status.cp-status-loading {
+  background-color: var(--cp-surface-subtle);
+  border-color: var(--cp-primary-border);
+}
+
+.cp-inline-status.cp-status-slow {
+  background-color: var(--cp-amber-soft);
+  border-color: var(--cp-amber-border);
+  color: var(--cp-amber-ink);
+}
+
+.cp-inline-status.cp-status-offline,
+.cp-inline-status.cp-status-error {
+  background-color: var(--cp-danger-soft);
+  border-color: var(--cp-danger-border);
+  color: #7F1D1D;
+}
+
+.cp-inline-status.cp-status-ready {
+  background-color: var(--cp-surface);
+  border-color: var(--cp-border);
+}
+
+.cp-inline-trace {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 2px;
+  width: 100%;
+  background: rgba(168, 67, 42, 0.14);
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.cp-inline-status.cp-status-loading .cp-inline-trace,
+.cp-inline-status.cp-status-slow .cp-inline-trace {
+  opacity: 1;
+}
+
+.cp-inline-trace::after {
+  content: "";
+  display: block;
+  width: 42%;
+  height: 100%;
+  background-color: var(--cp-primary);
+  animation: cpTraceSweep 1.3s var(--cp-ease-snap) infinite;
+}
+
+.cp-inline-status.cp-status-slow .cp-inline-trace::after {
+  background-color: var(--cp-amber);
+}
+
+/* 3. Geometry-Matched Inline Container Skeletons */
+.cp-skel {
+  position: relative;
+  overflow: hidden;
+  background-color: #EAE2D6;
+  border-radius: 6px;
+}
+
+.cp-skel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.55) 50%, transparent 100%);
+  animation: cpSkelWave 1.4s ease-in-out infinite;
+}
+
+@keyframes cpSkelWave {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.cp-skel-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--cp-r-md);
+  border: 1px solid var(--cp-border);
+  background-color: var(--cp-surface);
+}
+
+/* ==========================================================================
+   ACCESSIBILITY, PRIVACY MODE, NIGHT ICU & MOBILE ADAPTATION
+   ========================================================================== */
+
+/* Front-Desk Privacy Mode (Cliniko pattern) */
+html.cp-privacy-mode .cp-phi-mask {
+  filter: blur(5px);
+  transition: filter 140ms ease;
+  user-select: none;
+}
+
+html.cp-privacy-mode .cp-phi-mask:hover,
+html.cp-privacy-mode .cp-phi-mask:focus-within {
+  filter: blur(0);
+}
+
+/* Optional 2 AM Low-Glare ICU Mode on beds.php */
+[data-icu-theme="night"] {
+  background-color: #0F1418 !important;
+  color: #F6F2EB !important;
+  border-radius: var(--cp-r-xl);
+  padding: 1rem;
+}
+
+[data-icu-theme="night"] .cp-card,
+[data-icu-theme="night"] .apple-card,
+[data-icu-theme="night"] .icu-surface {
+  background-color: #182026 !important;
+  border-color: #2A353E !important;
+  color: #F6F2EB !important;
+}
+
+[data-icu-theme="night"] .icu-muted {
+  color: #B4BCC4 !important;
+}
+
+/* Mobile Simplification Helpers (< 768px) */
+@media (max-width: 767.98px) {
+  .cp-desktop-secondary {
+    display: none !important;
+  }
+  .cp-mobile-card-list thead {
+    display: none;
+  }
+}
+
+/* Strict Reduced Motion Honored Everywhere */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .cp-skel::after,
+  #cp-top-progress.cp-progress-indeterminate::after,
+  .cp-inline-trace::after {
+    animation: none !important;
+    display: none !important;
+  }
+}

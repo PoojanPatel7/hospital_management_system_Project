@@ -35,6 +35,16 @@ index2.html
 *.local.jsonl
 *.local.json
 ai/live_database_cache.json
+ai/schema_cache.json
+ai/rag_embeddings_cache.json
+__pycache__/
+*.pyc
+
+# Client standalone distribution staging folder (zipped output also ignored)
+Client_Hospital_System/
+
+# Duplicate unused python output directory under api/
+api/python/
 
 # Python helper/fixer scripts (development utilities)
 *.py
@@ -63,3 +73,6 @@ alter.php
 # Test/temp files
 ftp_test.txt
 dashboard.backup.php
+
+# Genjutsu bunshin orchestration workspace
+.bunshin/

@@ -35,7 +35,7 @@ if ($action === 'get_all_staff') {
     while ($row = $res->fetch_assoc()) {
         $row['has_face'] = (bool)$row['has_face'];
         if (empty($row['avatar'])) {
-            $row['avatar'] = 'https://ui-avatars.com/api/?name=' . urlencode($row['first_name'] . ' ' . $row['last_name']) . '&background=random&color=fff';
+            $row['avatar'] = '';
         }
         $list[] = $row;
     }
@@ -71,7 +71,7 @@ if ($action === 'get_registered_faces') {
             $row['descriptor'] = $desc;
             unset($row['face_descriptor']);
             if (empty($row['avatar'])) {
-                $row['avatar'] = 'https://ui-avatars.com/api/?name=' . urlencode($row['first_name'] . ' ' . $row['last_name']) . '&background=random&color=fff';
+                $row['avatar'] = '';
             }
             $registered[] = $row;
         }
@@ -419,7 +419,7 @@ if ($action === 'get_today_face_punches') {
     $punches = [];
     while ($row = $res->fetch_assoc()) {
         if (empty($row['avatar'])) {
-            $row['avatar'] = 'https://ui-avatars.com/api/?name=' . urlencode($row['first_name'] . ' ' . $row['last_name']) . '&background=random&color=fff';
+            $row['avatar'] = '';
         }
         $row['time_formatted'] = date('h:i A', strtotime($row['check_in_time']));
         $punches[] = $row;

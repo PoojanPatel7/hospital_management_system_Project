@@ -5,10 +5,12 @@ if (session_status() === PHP_SESSION_NONE) {
 
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/includes/permission_check.php';
+require_once __DIR__ . '/includes/system_mode.php';
 
 // Exclude public/unauthenticated pages from redirection loop
 $currentPage = basename($_SERVER['PHP_SELF']);
 $allowedPages = [
+    'about.php',
     'login.php', 
     'login_backup.php',
     'register_hospital.php', 
@@ -33,7 +35,11 @@ if (!in_array($currentPage, $allowedPages)) {
 // Role Helper Flags & Main Top User Setup
 // -------------------------------------------------------------
 $isStaffUser = (isset($_SESSION['user_type']) && $_SESSION['user_type'] === 'staff') || isset($_SESSION['staff_id']);
-$isAdminUser = !$isStaffUser && isset($_SESSION['hospital_id']);
+$isStaffAdmin = $isStaffUser && (
+    (!empty($_SESSION['is_admin']) && $_SESSION['is_admin']) 
+    || (isset($_SESSION['staff_role']) && (strtolower($_SESSION['staff_role']) === 'system administrator' || strpos(strtolower($_SESSION['staff_role']), 'admin') !== false))
+);
+$isAdminUser = (!$isStaffUser && isset($_SESSION['hospital_id'])) || $isStaffAdmin;
 
 if ($isAdminUser) {
     if (empty($_SESSION['username'])) {
@@ -49,17 +55,28 @@ if ($isAdminUser) {
     $_SESSION['user_full_name'] = $_SESSION['username'] ?? 'Gopalbhai';
     $_SESSION['role_title'] = 'Hospital Owner & Super Administrator';
 } elseif ($isStaffUser && isset($_SESSION['staff_id'])) {
-    if (empty($_SESSION['staff_name']) || empty($_SESSION['staff_role'])) {
-        $sId = (int)$_SESSION['staff_id'];
-        $sRes = $conn->query("SELECT first_name, last_name, role, department FROM staff WHERE id = $sId");
-        if ($sRes && $sRow = $sRes->fetch_assoc()) {
-            $_SESSION['staff_name'] = trim(($sRow['first_name'] ?? '') . ' ' . ($sRow['last_name'] ?? ''));
-            $_SESSION['staff_role'] = $sRow['role'] ?? 'Staff Member';
-            $_SESSION['staff_department'] = $sRow['department'] ?? 'General';
+    $sId = (int)$_SESSION['staff_id'];
+    $stfCheck = $conn->prepare("SELECT first_name, last_name, role, department, status, account_status FROM staff WHERE id = ?");
+    if ($stfCheck) {
+        $stfCheck->bind_param("i", $sId);
+        $stfCheck->execute();
+        $stfData = $stfCheck->get_result()->fetch_assoc();
+        
+        if (!$stfData || $stfData['status'] === 'Inactive' || in_array(strtolower($stfData['account_status'] ?? ''), ['blocked', 'suspended'])) {
+            // Staff account is deactivated or blocked!
+            session_unset();
+            session_destroy();
+            header("Location: login.php?error=" . urlencode("Your staff account is currently inactive, suspended, or blocked. Please contact the hospital administrator."));
+            exit;
         }
+
+        // Live real-time database sync for staff credentials, name, and role
+        $_SESSION['staff_name'] = trim(($stfData['first_name'] ?? '') . ' ' . ($stfData['last_name'] ?? ''));
+        $_SESSION['staff_role'] = $stfData['role'] ?? 'Staff Member';
+        $_SESSION['staff_department'] = $stfData['department'] ?? 'General';
+        $_SESSION['user_full_name'] = $_SESSION['staff_name'] ?: 'Staff Member';
+        $_SESSION['role_title'] = $_SESSION['staff_role'];
     }
-    $_SESSION['user_full_name'] = $_SESSION['staff_name'] ?? 'Staff Member';
-    $_SESSION['role_title'] = $_SESSION['staff_role'] ?? 'Staff Member';
 }
 
 if (!function_exists('isAdmin')) {
@@ -97,30 +114,9 @@ if (!function_exists('getLoggedInUserRole')) {
 }
 
 // -------------------------------------------------------------
-// For Staff Accounts: Live Database Security & Status Check
-// -------------------------------------------------------------
-if ($isStaffUser && isset($_SESSION['staff_id'])) {
-    $staffId = (int)$_SESSION['staff_id'];
-    $stfCheck = $conn->prepare("SELECT status, account_status, first_name, last_name, role FROM staff WHERE id = ?");
-    if ($stfCheck) {
-        $stfCheck->bind_param("i", $staffId);
-        $stfCheck->execute();
-        $stfData = $stfCheck->get_result()->fetch_assoc();
-        
-        if (!$stfData || $stfData['status'] === 'Inactive' || in_array(strtolower($stfData['account_status'] ?? ''), ['blocked', 'suspended'])) {
-            // Staff account is deactivated or blocked!
-            session_unset();
-            session_destroy();
-            header("Location: login.php?error=" . urlencode("Your staff account is currently inactive, suspended, or blocked. Please contact the hospital administrator."));
-            exit;
-        }
-    }
-}
-
-// -------------------------------------------------------------
 // Role-Based Access Control (RBAC) Page Protection for Staff
 // -------------------------------------------------------------
-if ($isStaffUser && !in_array($currentPage, $allowedPages)) {
+if ($isStaffUser && !$isAdminUser && !in_array($currentPage, $allowedPages)) {
     // 1. HOSPITAL OWNER / ADMIN-ONLY PAGES
     // Staff members cannot access these under any circumstances
     $ownerOnlyPages = [

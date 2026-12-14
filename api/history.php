@@ -43,15 +43,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     else if ($action === 'get_dossier') {
         $patient_id = $_GET['patient_id'] ?? '';
         
-        $is_admin = (!empty($_SESSION['is_admin']) || (!empty($_SESSION['hospital_id']) && empty($_SESSION['staff_id'])));
+        $is_admin = (!empty($_SESSION['is_admin']) 
+            || (isset($_SESSION['user_type']) && $_SESSION['user_type'] === 'admin') 
+            || (!empty($_SESSION['hospital_id']) && empty($_SESSION['staff_id']))
+            || (isset($_SESSION['staff_role']) && (strtolower($_SESSION['staff_role']) === 'system administrator' || strpos(strtolower($_SESSION['staff_role']), 'admin') !== false)));
         $staff_id = (int)($_SESSION['staff_id'] ?? 0);
         $token = $_GET['token'] ?? '';
 
-        $can_view_files = $is_admin || ($staff_id > 0 && (
-            checkStaffPermission($conn, $staff_id, 'can_view_files') || 
-            checkStaffPermission($conn, $staff_id, 'can_upload') || 
-            checkStaffPermission($conn, $staff_id, 'can_upload_files')
-        ));
+        $can_view_files = $is_admin || ($staff_id > 0 && checkStaffPermission($conn, $staff_id, 'can_view_files'));
 
         $pRes = $conn->query("SELECT * FROM patients WHERE id = '$patient_id'");
         $patient = $pRes->fetch_assoc();
@@ -60,7 +59,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             jsonResponse(['status' => 'error', 'message' => 'Patient not found']);
         }
 
-        if (!$can_view_files && !empty($token) && !empty($patient['qr_token']) && $token === $patient['qr_token']) {
+        // Public patient QR token check ONLY applies if not a logged-in staff member
+        if (!$can_view_files && $staff_id === 0 && !$is_admin && !empty($token) && !empty($patient['qr_token']) && $token === $patient['qr_token']) {
             $can_view_files = true;
         }
         
@@ -119,15 +119,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             // Files specific to this appointment (respect can_view_files permission)
             $files = [];
             if ($can_view_files) {
-                $stmtF = $conn->prepare("SELECT id, title, file_path, file_name, mime_type, file_size, DATE_FORMAT(record_date, '%b %d, %Y %h:%i %p') as file_date FROM patient_files WHERE appointment_id = ? ORDER BY record_date DESC");
+                $stmtF = $conn->prepare("SELECT id, title, file_path, file_name, category, mime_type, file_size, DATE_FORMAT(record_date, '%b %d, %Y %h:%i %p') as file_date FROM patient_files WHERE appointment_id = ? AND category NOT IN ('Admission Monitor', 'Hourly Bed Monitor', 'Bed Observation') ORDER BY record_date DESC");
                 $stmtF->bind_param("i", $appt['id']);
                 $stmtF->execute();
                 $resF = $stmtF->get_result();
+                $seenFileIds = [];
                 while ($f = $resF->fetch_assoc()) {
                     $f['url'] = 'api/file.php?id=' . $f['id'] . '&file=' . urlencode($f['file_name'] ?: 'file');
                     $f['thumb_url'] = 'api/file.php?id=' . $f['id'] . '&thumb=1';
                     $f['file_path'] = $f['url'];
+                    $seenFileIds[] = $f['id'];
                     $files[] = $f;
+                }
+                // Check images table for this appointment
+                $stmtImgs = $conn->prepare("SELECT id, image_name as title, image_name as file_name, type as category, thumbnail_path, image_type as mime_type, file_size, DATE_FORMAT(created_at, '%b %d, %Y %h:%i %p') as file_date, patient_file_id FROM images WHERE appointment_id = ? AND type NOT IN ('Admission Monitor', 'Hourly Bed Monitor', 'Bed Observation')");
+                if ($stmtImgs) {
+                    $stmtImgs->bind_param("i", $appt['id']);
+                    $stmtImgs->execute();
+                    $resImgs = $stmtImgs->get_result();
+                    while ($im = $resImgs->fetch_assoc()) {
+                        if (!empty($im['patient_file_id']) && in_array($im['patient_file_id'], $seenFileIds)) continue;
+                        $im['url'] = 'api/file.php?id=' . $im['id'] . '&file=' . urlencode($im['file_name'] ?: 'image');
+                        $im['thumb_url'] = 'api/file.php?id=' . $im['id'] . '&thumb=1';
+                        $im['file_path'] = $im['url'];
+                        $files[] = $im;
+                    }
                 }
             }
             $appt['files'] = $files;
@@ -173,17 +189,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         }
 
         // Fetch All Files for the patient across all appointments (respect can_view_files permission)
+        // Strictly normal files only: exclude Admission Monitor, Hourly Bed Monitor, Bed Observation
         $allFiles = [];
         if ($can_view_files) {
-            $stmtFAll = $conn->prepare("SELECT id, title, file_path, file_name, category, highlight, thumbnail_path, mime_type, file_size, DATE_FORMAT(COALESCE(record_date, created_at), '%e-%b-%Y') as formatted_date, DATE_FORMAT(COALESCE(record_date, created_at), '%b %d, %Y %h:%i %p') as file_date, uploaded_by_name FROM patient_files WHERE patient_id = ? ORDER BY COALESCE(record_date, created_at) DESC, id DESC");
+            $stmtFAll = $conn->prepare("SELECT id, appointment_id, title, file_path, file_name, category, highlight, thumbnail_path, mime_type, file_size, DATE_FORMAT(COALESCE(record_date, created_at), '%e-%b-%Y') as formatted_date, DATE_FORMAT(COALESCE(record_date, created_at), '%b %d, %Y %h:%i %p') as file_date, uploaded_by_name FROM patient_files WHERE patient_id = ? AND category NOT IN ('Admission Monitor', 'Hourly Bed Monitor', 'Bed Observation') ORDER BY COALESCE(record_date, created_at) DESC, id DESC");
             $stmtFAll->bind_param("s", $patient_id);
             $stmtFAll->execute();
             $resFAll = $stmtFAll->get_result();
+            $seenPatFileIds = [];
             while ($f = $resFAll->fetch_assoc()) {
                 $f['url'] = 'api/file.php?id=' . $f['id'] . '&file=' . urlencode($f['file_name'] ?: 'file');
                 $f['thumb_url'] = 'api/file.php?id=' . $f['id'] . '&thumb=1';
                 $f['file_path'] = $f['url'];
+                $seenPatFileIds[] = (int)$f['id'];
                 $allFiles[] = $f;
+            }
+
+            // Also include images table records that are not bed monitor images
+            $stmtImgAll = $conn->prepare("SELECT id, appointment_id, image_name as title, image_name as file_name, type as category, '' as highlight, thumbnail_path, image_path as file_path, image_type as mime_type, file_size, DATE_FORMAT(created_at, '%e-%b-%Y') as formatted_date, DATE_FORMAT(created_at, '%b %d, %Y %h:%i %p') as file_date, uploaded_by_name, patient_file_id FROM images WHERE patient_id = ? AND type NOT IN ('Admission Monitor', 'Hourly Bed Monitor', 'Bed Observation') ORDER BY created_at DESC, id DESC");
+            if ($stmtImgAll) {
+                $stmtImgAll->bind_param("s", $patient_id);
+                $stmtImgAll->execute();
+                $resImgAll = $stmtImgAll->get_result();
+                while ($im = $resImgAll->fetch_assoc()) {
+                    if (!empty($im['patient_file_id']) && in_array((int)$im['patient_file_id'], $seenPatFileIds)) {
+                        continue;
+                    }
+                    $im['url'] = 'api/file.php?id=' . $im['id'] . '&file=' . urlencode($im['file_name'] ?: 'image');
+                    $im['thumb_url'] = 'api/file.php?id=' . $im['id'] . '&thumb=1';
+                    $im['file_path'] = $im['url'];
+                    $allFiles[] = $im;
+                }
             }
         }
         // Fetch all bed observations and monitor images for this patient (even after discharge)
@@ -210,7 +246,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                         $oImgs[] = $oImg;
                     }
                 }
-                $oRow['images'] = $oImgs;
+                $oRow['images'] = $can_view_files ? $oImgs : [];
                 $bedObservations[] = $oRow;
             }
         }

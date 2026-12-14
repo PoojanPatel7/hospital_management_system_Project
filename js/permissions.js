@@ -14,7 +14,7 @@ const PERMISSION_KEYS = [
         label: 'Edit Patients',
         desc: 'Register new patients & modify medical records',
         icon: 'fa-user-pen',
-        color: 'text-indigo-600 bg-indigo-50 border-indigo-200',
+        color: 'text-[#A8432A] bg-[#FCEEE9] border-[#F2C9BE]',
         group: 'Patient Care & Operations'
     },
     {
@@ -22,7 +22,7 @@ const PERMISSION_KEYS = [
         label: 'Assign OPD Tokens',
         desc: 'Generate live queue tokens & manage waiting room slips',
         icon: 'fa-ticket',
-        color: 'text-purple-600 bg-purple-50 border-purple-200',
+        color: 'text-[#0F6B58] bg-[#E7F5F1] border-[#A7DFD2]',
         group: 'Patient Care & Operations'
     },
     {
@@ -82,7 +82,7 @@ const PERMISSION_KEYS = [
         label: 'Edit Document Metadata',
         desc: 'Update document tags, rename records & write file remarks',
         icon: 'fa-pen-to-square',
-        color: 'text-violet-600 bg-violet-50 border-violet-200',
+        color: 'text-[#B45309] bg-[#FEF3C7] border-[#FCD34D]',
         group: 'Clinical Records & File Storage'
     },
     {
@@ -133,34 +133,34 @@ function initPermissionsToggles() {
         else if (groupName.includes('File') || groupName.includes('Record')) iconClass = 'fa-folder-tree';
 
         html += `
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 shadow-2xs">
-            <div class="flex items-center gap-2 mb-2.5 pb-2 border-b border-slate-100">
-                <i class="fa-solid ${iconClass} text-indigo-600 text-xs"></i>
-                <h5 class="text-xs font-black text-slate-800 uppercase tracking-wider">${groupName}</h5>
-                <span class="ml-auto text-[10px] font-bold px-2 py-0.2 rounded-full bg-slate-100 text-slate-500">${items.length} options</span>
+        <div class="bg-white rounded-2xl border border-[#E2D9CC] p-3.5">
+            <div class="flex items-center gap-2 mb-2.5 pb-2 border-b border-[#E2D9CC]">
+                <i class="fa-solid ${iconClass} text-[#A8432A] text-xs"></i>
+                <h5 class="text-xs font-extrabold text-[#182026] uppercase tracking-wider">${groupName}</h5>
+                <span class="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FAF7F2] border border-[#E2D9CC] text-[#5C6470] cp-num">${items.length} options</span>
             </div>
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">`;
 
         items.forEach(p => {
-            const dangerTag = p.danger ? '<span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-rose-100 text-rose-700 border border-rose-200 uppercase ml-1">High Risk</span>' : '';
+            const dangerTag = p.danger ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#FEE2E2] text-[#C81E1E] border border-[#FCA5A5] uppercase ml-1">High Risk</span>' : '';
             html += `
-                <div id="card-toggle-${p.id}" onclick="togglePermissionItem('${p.id}')" class="perm-card flex items-center justify-between p-2.5 rounded-xl border border-slate-200/90 bg-slate-50/50 hover:bg-slate-50 hover:border-slate-300 transition cursor-pointer select-none">
+                <div id="card-toggle-${p.id}" onclick="togglePermissionItem('${p.id}')" class="perm-card flex items-center justify-between p-2.5 rounded-xl border border-[#E2D9CC] bg-[#FAF7F2] hover:bg-white hover:border-[#CBBFA9] transition cursor-pointer select-none">
                     <div class="flex items-center gap-2.5 min-w-0 pr-2">
-                        <div class="w-8 h-8 rounded-lg ${p.color || 'bg-slate-100 text-slate-600'} border flex items-center justify-center text-xs shrink-0">
+                        <div class="w-8 h-8 rounded-lg ${p.color || 'bg-white text-[#182026] border-[#E2D9CC]'} border flex items-center justify-center text-xs shrink-0">
                             <i class="fa-solid ${p.icon}"></i>
                         </div>
                         <div class="min-w-0">
-                            <div class="text-xs font-bold text-slate-800 flex items-center gap-1 truncate">
+                            <div class="text-xs font-bold text-[#182026] flex items-center gap-1 truncate">
                                 <span>${p.label}</span>
                                 ${dangerTag}
                             </div>
-                            <p class="text-[10px] text-slate-500 truncate mt-0.2 leading-tight">${p.desc || ''}</p>
+                            <p class="text-[10px] text-[#5C6470] truncate mt-0.5 leading-tight">${p.desc || ''}</p>
                         </div>
                     </div>
                     <label class="relative inline-flex items-center cursor-pointer shrink-0" onclick="event.stopPropagation()">
                         <input type="checkbox" id="toggle-${p.id}" onchange="onPermissionToggleChanged('${p.id}')" class="sr-only peer perm-toggle">
-                        <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
+                        <div class="w-9 h-5 bg-[#E2D9CC] peer-focus-visible:ring-2 peer-focus-visible:ring-[#A8432A] rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-[#CBBFA9] after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#A8432A]"></div>
                     </label>
                 </div>`;
         });
@@ -186,11 +186,11 @@ function onPermissionToggleChanged(id) {
     const card = document.getElementById(`card-toggle-${id}`);
     if (toggle && card) {
         if (toggle.checked) {
-            card.classList.remove('bg-slate-50/50', 'border-slate-200/90');
-            card.classList.add('bg-indigo-50/50', 'border-indigo-200/90');
+            card.classList.remove('bg-[#FAF7F2]', 'border-[#E2D9CC]');
+            card.classList.add('bg-[#FCEEE9]', 'border-[#F2C9BE]');
         } else {
-            card.classList.remove('bg-indigo-50/50', 'border-indigo-200/90');
-            card.classList.add('bg-slate-50/50', 'border-slate-200/90');
+            card.classList.remove('bg-[#FCEEE9]', 'border-[#F2C9BE]');
+            card.classList.add('bg-[#FAF7F2]', 'border-[#E2D9CC]');
         }
     }
     updateActivePermissionCount();
@@ -277,6 +277,21 @@ function setPreset(presetKey) {
 
     updateActivePermissionCount();
 
+    const presetTitles = {
+        full_access: 'System Administrator',
+        doctor: 'Medical Doctor',
+        reception: 'Front Desk Officer / Receptionist',
+        lab_tech: 'Laboratory Technician',
+        upload_view: 'Records & Upload Staff',
+        view_only: 'View-Only Staff',
+        upload_only: 'Upload-Only Staff',
+        blocked: 'Blocked Staff'
+    };
+    if (presetTitles[presetKey]) {
+        const roleInput = document.getElementById('perm-staff-role-input');
+        if (roleInput) roleInput.value = presetTitles[presetKey];
+    }
+
     if (presetKey === 'blocked') {
         setAccountStatus('Blocked');
     } else if (presetKey === 'full_access') {
@@ -344,6 +359,8 @@ function openPermissionsModal(staffId, staffName, staffCode) {
 
     // Reset UI
     setAccountStatus('Active');
+    const roleInp = document.getElementById('perm-staff-role-input');
+    if (roleInp) roleInp.value = staffObj ? (staffObj.role || '') : '';
     document.querySelectorAll('.preset-chip').forEach(btn => {
         btn.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-50', 'text-indigo-700');
     });
@@ -365,6 +382,9 @@ function openPermissionsModal(staffId, staffName, staffCode) {
                 
                 if (data.account_status) {
                     setAccountStatus(data.account_status);
+                }
+                if (data.role && document.getElementById('perm-staff-role-input')) {
+                    document.getElementById('perm-staff-role-input').value = data.role;
                 }
 
                 updateActivePermissionCount();
@@ -398,13 +418,16 @@ function savePermissions() {
     btn.disabled = true;
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Saving...</span>';
 
+    const role = document.getElementById('perm-staff-role-input') ? document.getElementById('perm-staff-role-input').value.trim() : '';
+
     fetch('api/permissions.php?action=set_permissions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
             staff_id: staffId,
             permissions: perms,
-            account_status: accountStatus
+            account_status: accountStatus,
+            role: role
         })
     })
     .then(res => res.json())

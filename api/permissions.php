@@ -41,6 +41,17 @@ $presets = [
     'blocked' => ['can_upload' => 0, 'can_view_files' => 0, 'can_edit_files' => 0, 'can_delete_files' => 0, 'can_view_patients' => 0, 'can_edit_patients' => 0, 'can_manage_appointments' => 0, 'can_assign_tokens' => 0, 'can_generate_qr' => 0, 'can_download_pdf' => 0, 'can_consult_online' => 0]
 ];
 
+$presetRoleTitles = [
+    'upload_only' => 'Upload-Only Staff',
+    'view_only' => 'View-Only Staff',
+    'upload_view' => 'Records & Upload Staff',
+    'reception' => 'Front Desk Officer / Receptionist',
+    'lab_tech' => 'Laboratory Technician',
+    'doctor' => 'Medical Doctor',
+    'full_access' => 'System Administrator',
+    'blocked' => null
+];
+
 if ($action === 'get_permissions') {
     $staffId = (int)($_GET['staff_id'] ?? 0);
     if (!$staffId) {
@@ -61,8 +72,8 @@ if ($action === 'get_permissions') {
         }
     }
 
-    // Fetch account status, username, and plain_password
-    $statusStmt = $conn->prepare("SELECT username, plain_password, is_user, account_status FROM staff WHERE id = ?");
+    // Fetch account status, username, plain_password, and role
+    $statusStmt = $conn->prepare("SELECT role, username, plain_password, is_user, account_status FROM staff WHERE id = ?");
     $statusStmt->bind_param("i", $staffId);
     $statusStmt->execute();
     $statusRes = $statusStmt->get_result();
@@ -73,6 +84,7 @@ if ($action === 'get_permissions') {
         'status' => 'success',
         'permissions' => $perms,
         'account_status' => $accountStatus,
+        'role' => $statusRow['role'] ?? '',
         'username' => $statusRow['username'] ?? '',
         'plain_password' => $statusRow['plain_password'] ?? 'staff123',
         'is_user' => (int)($statusRow['is_user'] ?? 0)
@@ -83,6 +95,7 @@ if ($action === 'set_permissions') {
     $staffId = (int)($input['staff_id'] ?? 0);
     $perms = $input['permissions'] ?? [];
     $accountStatus = trim($input['account_status'] ?? 'Active');
+    $role = trim($input['role'] ?? '');
     
     if (!$staffId) {
         jsonResponse(['status' => 'error', 'message' => 'Staff ID is required.']);
@@ -100,12 +113,27 @@ if ($action === 'set_permissions') {
         $updStmt->execute();
     }
 
-    // Update account status in staff table
-    $statusStmt = $conn->prepare("UPDATE staff SET account_status = ? WHERE id = ?");
-    $statusStmt->bind_param("si", $accountStatus, $staffId);
-    $statusStmt->execute();
+    // Update role and account status in staff table
+    if ($role !== '') {
+        $statusStmt = $conn->prepare("UPDATE staff SET account_status = ?, role = ? WHERE id = ?");
+        $statusStmt->bind_param("ssi", $accountStatus, $role, $staffId);
+        $statusStmt->execute();
+    } else {
+        // If upload only (can_upload = 1 and can_view_files = 0)
+        $isUploadOnly = (!empty($perms['can_upload']) && empty($perms['can_view_files']));
+        if ($isUploadOnly) {
+            $autoRole = 'Upload-Only Staff';
+            $statusStmt = $conn->prepare("UPDATE staff SET account_status = ?, role = ? WHERE id = ?");
+            $statusStmt->bind_param("ssi", $accountStatus, $autoRole, $staffId);
+            $statusStmt->execute();
+        } else {
+            $statusStmt = $conn->prepare("UPDATE staff SET account_status = ? WHERE id = ?");
+            $statusStmt->bind_param("si", $accountStatus, $staffId);
+            $statusStmt->execute();
+        }
+    }
 
-    jsonResponse(['status' => 'success', 'message' => 'Permissions and account status updated successfully.']);
+    jsonResponse(['status' => 'success', 'message' => 'Permissions and role updated successfully.']);
 }
 
 if ($action === 'quick_preset') {
@@ -129,15 +157,23 @@ if ($action === 'quick_preset') {
         $updStmt->execute();
     }
 
+    $newRoleTitle = $presetRoleTitles[$presetKey] ?? null;
     if ($presetKey === 'blocked') {
         $conn->query("UPDATE staff SET account_status = 'Blocked' WHERE id = $staffId");
     } else {
-        $conn->query("UPDATE staff SET account_status = 'Active' WHERE id = $staffId AND account_status = 'Blocked'");
+        if ($newRoleTitle) {
+            $updRole = $conn->prepare("UPDATE staff SET role = ?, account_status = 'Active' WHERE id = ?");
+            $updRole->bind_param("si", $newRoleTitle, $staffId);
+            $updRole->execute();
+        } else {
+            $conn->query("UPDATE staff SET account_status = 'Active' WHERE id = $staffId AND account_status = 'Blocked'");
+        }
     }
 
     jsonResponse([
         'status' => 'success',
         'message' => "Preset '" . ucfirst(str_replace('_', ' ', $presetKey)) . "' applied successfully.",
+        'new_role' => $newRoleTitle,
         'permissions' => $targetPerms
     ]);
 }

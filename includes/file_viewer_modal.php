@@ -180,7 +180,7 @@
 
 </style>
 
-<div id="modal-file-viewer" class="hidden fixed inset-0 z-[250] flex items-center justify-center bg-[#0f172a]/90 backdrop-blur-md overflow-hidden">
+<div id="modal-file-viewer" class="hidden fixed inset-0 z-[250] flex items-center justify-center bg-[#182026]/90 overflow-hidden">
     <div class="modal-content w-full h-full flex flex-col relative max-w-[1600px] mx-auto shadow-2xl">
         
         <!-- Header -->

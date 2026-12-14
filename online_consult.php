@@ -1,6 +1,7 @@
 <?php
 require_once 'auth.php';
 require_once 'db.php';
+require_once __DIR__ . '/includes/hospital_config.php';
 
 $hospital_id = $_SESSION['hospital_id'] ?? 1;
 
@@ -33,7 +34,7 @@ $consultation_fee = $feeRow ? (float)$feeRow['amount'] : 500.00;
 
 include 'includes/header.php';
 
-if (!$patient): 
+if (!$patient):
     // Fetch recent/today online consultations or appointments
     $today = date('Y-m-d');
     $apptsStmt = $conn->prepare("
@@ -52,124 +53,234 @@ if (!$patient):
     $teleQueue = $apptsStmt->get_result()->fetch_all(MYSQLI_ASSOC);
 ?>
 
-<div class="max-w-7xl mx-auto space-y-6">
-    <!-- Hero Banner -->
-    <div class="apple-card bg-gradient-to-r from-indigo-900 via-slate-900 to-black text-white p-6 sm:p-8 rounded-3xl shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div>
-            <div class="flex items-center gap-2 mb-2">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-indigo-500/30 text-indigo-200 border border-indigo-400/30">
-                    <i class="fa-solid fa-laptop-medical"></i> TELEMEDICINE WORKSTATION
+<div class="max-w-[1440px] mx-auto space-y-5 sm:space-y-6 pb-10">
+
+    <!-- ================= ARCHITECTURAL HERO BANNER ================= -->
+    <section class="cp-card p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5" data-cp-enter>
+        <div class="min-w-0 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="cp-pill bg-[#FCEEE9] text-[#A8432A] border border-[#F2C9BE] text-[11px] uppercase tracking-wider">
+                    <i class="fa-solid fa-laptop-medical"></i>
+                    <span>Telemedicine Workstation</span>
                 </span>
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    Terminal Active
+                <span class="cp-pill bg-[#E7F5F1] text-[#0F6B58] border border-[#A7DFD2] text-[11px]">
+                    <span class="w-2 h-2 rounded-full bg-[#0F6B58] shrink-0"></span>
+                    <span>Terminal Active</span>
                 </span>
             </div>
-            <h1 class="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight">Online Consultations Terminal</h1>
-            <p class="text-slate-300 text-xs sm:text-sm mt-1 max-w-xl font-medium">Launch virtual doctor-patient clinical consultations, review lifetime electronic medical records, and issue digital prescriptions.</p>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-[#182026] tracking-tight">Online Consultations Terminal</h1>
+            <p class="text-xs sm:text-sm text-[#4B5563] font-medium max-w-2xl">Launch virtual doctor-patient clinical consultations, review lifetime electronic medical records, and issue digital prescriptions.</p>
         </div>
 
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
-            <div class="bg-white/10 backdrop-blur border border-white/15 px-4 py-3 rounded-2xl">
-                <div class="text-[10px] font-bold text-slate-300 uppercase">Consultation Fee</div>
-                <div class="text-xl font-black text-white">₹<?php echo number_format($consultation_fee, 2); ?></div>
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div class="bg-[#FAF7F2] border border-[#E2D9CC] px-4 py-2 rounded-xl">
+                <div class="text-[10px] font-extrabold text-[#5C6470] uppercase tracking-wider">Consultation Fee</div>
+                <div class="text-lg font-extrabold text-[#182026] cp-mono cp-num">₹<?php echo number_format($consultation_fee, 2); ?></div>
             </div>
-            <button onclick="openQRScannerModal()" class="px-5 py-3 rounded-2xl bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-xs transition flex items-center justify-center gap-2 shadow-md cursor-pointer active:scale-95">
-                <i class="fa-solid fa-qrcode text-indigo-600"></i>
+            <button
+                type="button"
+                data-cp-privacy-toggle
+                onclick="toggleCarePulsePrivacy()"
+                aria-pressed="false"
+                class="cp-btn cp-btn-secondary !min-h-[44px] !px-3.5 text-xs"
+                title="Mask patient full names on shared monitors"
+            >
+                <i class="fa-regular fa-eye-slash text-xs"></i>
+                <span class="cp-privacy-label">Privacy: Off</span>
+            </button>
+            <button type="button" onclick="openQRScannerModal()" class="cp-btn cp-btn-primary !min-h-[44px] !px-4 text-xs">
+                <i class="fa-solid fa-qrcode"></i>
                 <span>Scan Patient QR</span>
             </button>
         </div>
-    </div>
+    </section>
 
-    <!-- Patient Fast Search & Selection Bar -->
-    <div class="dash-card p-6 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-4">
+    <!-- ================= PATIENT FAST SEARCH & SELECTION BAR ================= -->
+    <section class="cp-card p-5 sm:p-6 space-y-4" data-cp-enter>
         <div>
-            <h2 class="text-base sm:text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
-                <i class="fa-solid fa-magnifying-glass text-indigo-600"></i> Select Patient to Start Consultation
+            <h2 class="text-base sm:text-lg font-extrabold text-[#182026] tracking-tight flex items-center gap-2">
+                <i class="fa-solid fa-magnifying-glass text-[#A8432A]"></i>
+                <span>Select Patient to Start Consultation</span>
             </h2>
-            <p class="text-xs text-slate-500 font-medium">Type patient name, phone number, or Patient ID (e.g., CP-2026-001) to begin instant consultation.</p>
+            <p class="text-xs text-[#4B5563] font-medium mt-0.5">Type patient name, phone number, or Patient MRN (e.g., <span class="cp-mono">CP-2026-001</span>) to begin an online session.</p>
         </div>
 
         <div class="relative">
-            <div class="flex items-center bg-slate-50 border-2 border-slate-200 focus-within:border-slate-900 rounded-2xl p-2 pl-4 transition shadow-2xs">
-                <i class="fa-solid fa-user-magnifying-glass text-slate-400 text-sm mr-2.5"></i>
-                <input 
-                    type="text" 
-                    id="tele-search-input" 
-                    placeholder="Search patient by Name, Phone, or MRN..." 
-                    autocomplete="off" 
-                    class="w-full bg-transparent text-sm font-semibold text-slate-900 placeholder:text-slate-400 outline-none" 
-                    oninput="handleTeleSearch(this.value)" 
-                />
-            </div>
-            <div id="tele-search-results" class="hidden absolute left-0 right-0 top-full mt-2 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-50 max-h-80 overflow-y-auto"></div>
+            <label for="tele-search-input" class="sr-only">Search patient by name, phone, or MRN</label>
+            <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-[#5C6470] text-sm pointer-events-none"></i>
+            <input
+                type="text"
+                id="tele-search-input"
+                placeholder="Search patient by Name, Phone, or MRN..."
+                autocomplete="off"
+                class="cp-input !pl-11 !min-h-[48px] text-sm font-semibold bg-[#FAF7F2] focus:bg-white"
+                oninput="handleTeleSearch(this.value)"
+            />
+            <div id="tele-search-results" class="hidden absolute left-0 right-0 top-full mt-2 bg-white rounded-2xl shadow-xl border border-[#E2D9CC] py-2 z-50 max-h-80 overflow-y-auto custom-scrollbar"></div>
         </div>
-    </div>
+    </section>
 
-    <!-- Active Patient Queue for Online Review -->
-    <div class="dash-card p-6 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-4">
-        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-            <h3 class="text-base font-black text-slate-900 flex items-center gap-2">
-                <i class="fa-solid fa-hospital-user text-slate-700"></i> Recent Patients &amp; Scheduled Visits
-            </h3>
-            <a href="queue.php" class="text-xs font-bold text-indigo-600 hover:text-indigo-800 transition flex items-center gap-1">
-                <span>View Full Pipeline</span> &rarr;
+    <!-- ================= RECENT PATIENTS & SCHEDULED VISITS ================= -->
+    <section class="cp-card p-5 sm:p-6 space-y-4" data-cp-enter>
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E2D9CC]">
+            <div>
+                <h2 class="text-base font-extrabold text-[#182026] flex items-center gap-2">
+                    <i class="fa-solid fa-hospital-user text-[#0F6B58]"></i>
+                    <span>Recent Patients &amp; Scheduled Visits</span>
+                </h2>
+                <p class="text-xs text-[#5C6470] font-medium mt-0.5">Tap any patient record to open their active consultation terminal.</p>
+            </div>
+            <a href="queue.php" class="cp-btn cp-btn-secondary !min-h-[44px] sm:!min-h-[38px] !px-3.5 text-xs">
+                <span>View Full Pipeline</span>
+                <i class="fa-solid fa-arrow-right text-[11px]"></i>
             </a>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs border-collapse">
+        <?php if (empty($teleQueue)): ?>
+        <div class="py-10 px-4 text-center rounded-2xl bg-[#FAF7F2] border border-[#E2D9CC] space-y-2">
+            <div class="w-12 h-12 rounded-2xl bg-[#FCEEE9] border border-[#F2C9BE] text-[#A8432A] flex items-center justify-center text-xl mx-auto">
+                <i class="fa-solid fa-laptop-medical"></i>
+            </div>
+            <p class="text-sm font-bold text-[#182026]">No recent appointments found</p>
+            <p class="text-xs text-[#5C6470]">Use the search bar above or scan a patient QR pass to start an online consultation.</p>
+        </div>
+        <?php else: ?>
+
+        <!-- Mobile Consult Cards (< 768px) -->
+        <div class="md:hidden space-y-3">
+            <?php foreach ($teleQueue as $row):
+                $pName = trim(($row['name'] ?? '') . ' ' . ($row['surname'] ?? '')) ?: 'Patient';
+                $pId = $row['patient_id'] ?: '';
+                $statusText = $row['status'] ?: 'Scheduled';
+                $stageNum = (int)($row['stage'] ?? 0);
+                if ($statusText === 'Cancelled') {
+                    $badgeCls = 'bg-[#FEE2E2] text-[#C81E1E] border-[#FCA5A5]';
+                } elseif ($stageNum >= 5 || strpos($statusText, 'Discharged') !== false) {
+                    $badgeCls = 'bg-[#E7F5F1] text-[#0F6B58] border-[#A7DFD2]';
+                } elseif ($stageNum === 4 || $statusText === 'In Consultation') {
+                    $badgeCls = 'bg-[#FCEEE9] text-[#A8432A] border-[#F2C9BE]';
+                } else {
+                    $badgeCls = 'bg-[#FEF3C7] text-[#78350F] border-[#FCD34D]';
+                }
+            ?>
+            <article class="cp-card bg-[#FAF7F2] p-4 space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <h3 class="font-extrabold text-sm text-[#182026] truncate cp-phi-mask"><?php echo htmlspecialchars($pName); ?></h3>
+                        <div class="flex flex-wrap items-center gap-2 mt-1 text-[11px] text-[#5C6470]">
+                            <span class="cp-mono cp-num font-bold text-[#A8432A]"><?php echo htmlspecialchars($pId); ?></span>
+                            <?php if (!empty($row['phone'])): ?>
+                                <a href="tel:<?php echo htmlspecialchars($row['phone']); ?>" class="cp-mono cp-num font-semibold text-[#182026] hover:underline">
+                                    <?php echo htmlspecialchars($row['phone']); ?>
+                                </a>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                    <span class="cp-pill text-[10px] border <?php echo $badgeCls; ?> shrink-0"><?php echo htmlspecialchars($statusText); ?></span>
+                </div>
+
+                <div class="bg-white border border-[#E2D9CC] rounded-xl p-3 text-xs space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[#5C6470] font-semibold">Doctor</span>
+                        <span class="font-bold text-[#182026] truncate"><?php echo htmlspecialchars($row['doctor_name'] ?: 'General Physician'); ?></span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[#5C6470] font-semibold">Schedule</span>
+                        <span class="cp-mono cp-num font-bold text-[#182026]"><?php echo htmlspecialchars(trim(($row['date'] ?? '') . ' ' . ($row['slot'] ?? ''))); ?></span>
+                    </div>
+                </div>
+
+                <a href="online_consult.php?patient_id=<?php echo urlencode($pId); ?>" class="cp-btn cp-btn-primary w-full !min-h-[44px] text-xs">
+                    <i class="fa-solid fa-video"></i>
+                    <span>Start Consult</span>
+                </a>
+            </article>
+            <?php endforeach; ?>
+        </div>
+
+        <!-- Desktop Consult Table (>= 768px) -->
+        <div class="hidden md:block overflow-x-auto border border-[#E2D9CC] rounded-2xl">
+            <table class="w-full text-left text-xs text-[#4B5563] border-collapse">
                 <thead>
-                    <tr class="text-[10px] font-bold text-slate-400 uppercase border-b border-slate-100">
-                        <th class="py-2.5 px-3">Patient</th>
-                        <th class="py-2.5 px-3">MRN / ID</th>
-                        <th class="py-2.5 px-3">Doctor</th>
-                        <th class="py-2.5 px-3">Date &amp; Time</th>
-                        <th class="py-2.5 px-3 text-right">Action</th>
+                    <tr class="bg-[#FAF7F2] text-[11px] font-extrabold text-[#182026] uppercase tracking-wider border-b border-[#E2D9CC]">
+                        <th class="py-3.5 px-4">Patient</th>
+                        <th class="py-3.5 px-4 text-right">MRN / ID</th>
+                        <th class="py-3.5 px-4">Doctor</th>
+                        <th class="py-3.5 px-4">Status</th>
+                        <th class="py-3.5 px-4 text-right">Date &amp; Time</th>
+                        <th class="py-3.5 px-4 text-right">Action</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
-                    <?php if (empty($teleQueue)): ?>
-                    <tr>
-                        <td colspan="5" class="py-8 text-center text-slate-400">
-                            No appointments found. Use the search bar above to look up any patient and launch consultation.
-                        </td>
-                    </tr>
-                    <?php else: ?>
-                    <?php foreach ($teleQueue as $row): 
+                <tbody class="divide-y divide-[#E2D9CC] bg-white">
+                    <?php foreach ($teleQueue as $row):
                         $pName = trim(($row['name'] ?? '') . ' ' . ($row['surname'] ?? '')) ?: 'Patient';
                         $pId = $row['patient_id'] ?: '';
+                        $statusText = $row['status'] ?: 'Scheduled';
+                        $stageNum = (int)($row['stage'] ?? 0);
+                        if ($statusText === 'Cancelled') {
+                            $badgeCls = 'bg-[#FEE2E2] text-[#C81E1E] border-[#FCA5A5]';
+                        } elseif ($stageNum >= 5 || strpos($statusText, 'Discharged') !== false) {
+                            $badgeCls = 'bg-[#E7F5F1] text-[#0F6B58] border-[#A7DFD2]';
+                        } elseif ($stageNum === 4 || $statusText === 'In Consultation') {
+                            $badgeCls = 'bg-[#FCEEE9] text-[#A8432A] border-[#F2C9BE]';
+                        } else {
+                            $badgeCls = 'bg-[#FEF3C7] text-[#78350F] border-[#FCD34D]';
+                        }
                     ?>
-                    <tr class="hover:bg-slate-50 transition">
-                        <td class="py-3 px-3 font-bold text-slate-900">
-                            <?php echo htmlspecialchars($pName); ?>
+                    <tr class="hover:bg-[#FAF7F2] transition">
+                        <td class="py-3.5 px-4">
+                            <div class="font-extrabold text-[#182026] text-sm cp-phi-mask"><?php echo htmlspecialchars($pName); ?></div>
+                            <?php if (!empty($row['phone'])): ?>
+                                <div class="text-[11px] cp-mono cp-num text-[#5C6470]"><?php echo htmlspecialchars($row['phone']); ?></div>
+                            <?php endif; ?>
                         </td>
-                        <td class="py-3 px-3 font-mono font-bold text-indigo-600">
+                        <td class="py-3.5 px-4 text-right cp-mono cp-num font-bold text-[#A8432A] whitespace-nowrap">
                             <?php echo htmlspecialchars($pId); ?>
                         </td>
-                        <td class="py-3 px-3 font-semibold text-slate-700">
+                        <td class="py-3.5 px-4 font-bold text-[#182026]">
                             <?php echo htmlspecialchars($row['doctor_name'] ?: 'General Physician'); ?>
                         </td>
-                        <td class="py-3 px-3 text-slate-500 font-medium">
-                            <?php echo htmlspecialchars($row['date'] . ' ' . ($row['slot'] ?: '')); ?>
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                            <span class="cp-pill text-[11px] border <?php echo $badgeCls; ?>"><?php echo htmlspecialchars($statusText); ?></span>
                         </td>
-                        <td class="py-3 px-3 text-right">
-                            <a href="online_consult.php?patient_id=<?php echo urlencode($pId); ?>" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-black text-white font-extrabold text-xs transition shadow-2xs inline-flex items-center gap-1.5">
-                                <i class="fa-solid fa-video text-[10px] text-emerald-400"></i>
+                        <td class="py-3.5 px-4 text-right cp-mono cp-num text-[#182026] font-semibold whitespace-nowrap">
+                            <?php echo htmlspecialchars(trim(($row['date'] ?? '') . ' ' . ($row['slot'] ?? ''))); ?>
+                        </td>
+                        <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                            <a href="online_consult.php?patient_id=<?php echo urlencode($pId); ?>" class="cp-btn cp-btn-ink !min-h-[38px] !py-1.5 !px-3.5 !text-xs">
+                                <i class="fa-solid fa-video text-[#A7DFD2] text-[11px]"></i>
                                 <span>Start Consult</span>
                             </a>
                         </td>
                     </tr>
                     <?php endforeach; ?>
-                    <?php endif; ?>
                 </tbody>
             </table>
         </div>
-    </div>
+        <?php endif; ?>
+    </section>
 </div>
 
 <script>
 let teleSearchTimer = null;
+
+function escapeHtmlTele(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+document.addEventListener('click', (e) => {
+    const input = document.getElementById('tele-search-input');
+    const drop = document.getElementById('tele-search-results');
+    if (drop && input && !drop.contains(e.target) && e.target !== input) {
+        drop.classList.add('hidden');
+    }
+});
+
 function handleTeleSearch(val) {
     clearTimeout(teleSearchTimer);
     const q = (val || '').trim();
@@ -181,28 +292,35 @@ function handleTeleSearch(val) {
         return;
     }
     drop.classList.remove('hidden');
-    drop.innerHTML = '<div class="p-4 text-center text-xs text-slate-400 font-semibold"><i class="fa-solid fa-circle-notch fa-spin mr-1.5"></i> Searching patients...</div>';
+    drop.innerHTML = `
+        <div class="p-3 space-y-2">
+            <div class="cp-skel h-10 w-full rounded-xl"></div>
+            <div class="cp-skel h-10 w-full rounded-xl"></div>
+        </div>
+    `;
     teleSearchTimer = setTimeout(async () => {
         try {
             const res = await fetch(`api/patients.php?action=search&q=${encodeURIComponent(q)}`);
             const data = await res.json();
             if (data.status === 'success' && data.patients && data.patients.length > 0) {
-                let html = '<div class="divide-y divide-slate-100">';
+                let html = '<div class="divide-y divide-[#F2ECE1]">';
                 data.patients.forEach(p => {
                     const fullName = p.full_name || `${p.name || ''} ${p.surname || ''}`.trim() || 'Patient';
+                    const initial = p.name ? p.name.charAt(0).toUpperCase() : 'P';
                     html += `
-                        <a href="online_consult.php?patient_id=${encodeURIComponent(p.id)}" class="flex items-center justify-between p-3 hover:bg-slate-50 transition group">
+                        <a href="online_consult.php?patient_id=${encodeURIComponent(p.id)}" class="flex items-center justify-between gap-3 p-3 hover:bg-[#FAF7F2] transition">
                             <div class="flex items-center gap-2.5 min-w-0">
-                                <div class="w-8 h-8 rounded-full bg-indigo-50 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0">
-                                    ${p.name ? p.name.charAt(0).toUpperCase() : 'P'}
+                                <div class="w-9 h-9 rounded-xl bg-[#FCEEE9] border border-[#F2C9BE] text-[#A8432A] font-extrabold text-xs flex items-center justify-center shrink-0">
+                                    ${escapeHtmlTele(initial)}
                                 </div>
                                 <div class="min-w-0">
-                                    <div class="text-xs sm:text-sm font-bold text-slate-900">${fullName}</div>
-                                    <div class="text-[11px] text-slate-400 font-mono">${p.id} &bull; ${p.phone || 'No phone'}</div>
+                                    <div class="text-xs sm:text-sm font-extrabold text-[#182026] truncate cp-phi-mask">${escapeHtmlTele(fullName)}</div>
+                                    <div class="text-[11px] text-[#5C6470] cp-mono cp-num truncate">${escapeHtmlTele(p.id)} | ${escapeHtmlTele(p.phone || 'No phone')}</div>
                                 </div>
                             </div>
-                            <span class="shrink-0 px-3 py-1 rounded-full bg-slate-900 text-white text-[11px] font-bold">
-                                Consult &rarr;
+                            <span class="shrink-0 cp-btn cp-btn-ink !min-h-[36px] !py-1 !px-3 !text-xs">
+                                <span>Consult</span>
+                                <i class="fa-solid fa-arrow-right text-[10px]"></i>
                             </span>
                         </a>
                     `;
@@ -210,133 +328,194 @@ function handleTeleSearch(val) {
                 html += '</div>';
                 drop.innerHTML = html;
             } else {
-                drop.innerHTML = '<div class="p-4 text-center text-xs text-slate-400">No matching patients found.</div>';
+                drop.innerHTML = '<div class="p-4 text-center text-xs font-semibold text-[#5C6470]">No matching patients found.</div>';
             }
         } catch(e) {
-            drop.innerHTML = '<div class="p-3 text-center text-xs text-rose-500">Error searching patients.</div>';
+            drop.innerHTML = '<div class="p-3 text-center text-xs font-bold text-[#C81E1E]">Error searching patients.</div>';
         }
     }, 200);
 }
 </script>
 
-<?php 
+<?php
 include 'includes/footer.php';
 return;
 endif;
 
-
-
+$patientFullName = trim(($patient['name'] ?? '') . ' ' . ($patient['surname'] ?? '')) ?: 'Patient';
+$patientInitials = function_exists('cp_initials') ? cp_initials($patientFullName, 'PT') : strtoupper(substr($patientFullName, 0, 2));
 ?>
 
-<div class="max-w-7xl mx-auto space-y-6">
-    <div class="flex items-center justify-between">
-        <div>
-            <h1 class="text-2xl font-black tracking-tight text-slate-900">Online Consultation</h1>
-            <p class="text-sm text-slate-500 font-medium mt-1">Consulting with patient: <?php echo htmlspecialchars($patient['name']); ?></p>
-        </div>
-        <div class="bg-blue-50 text-blue-700 px-4 py-2 rounded-xl text-sm font-bold shadow-sm">
-            Consultation Fee: ₹<?php echo number_format($consultation_fee, 2); ?>
-        </div>
-    </div>
+<div class="max-w-[1440px] mx-auto space-y-5 sm:space-y-6 pb-10">
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        <!-- Left Column: Patient Profile & Files -->
-        <div class="lg:col-span-1 space-y-6">
-            <!-- Profile Summary -->
-            <div class="apple-card bg-white border border-slate-200/90 rounded-2xl shadow-sm p-6">
-                <div class="flex items-center gap-4 mb-4">
-                    <div class="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center text-2xl text-slate-400">
-                        <i class="fa-solid fa-user"></i>
-                    </div>
-                    <div>
-                        <h2 class="text-lg font-black text-slate-900"><?php echo htmlspecialchars($patient['name']); ?></h2>
-                        <p class="text-xs font-bold text-slate-500"><?php echo htmlspecialchars($patient['id']); ?></p>
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 gap-4 text-sm mt-6">
-                    <div>
-                        <span class="block text-xs font-bold text-slate-400 uppercase">Age/Gender</span>
-                        <span class="font-semibold text-slate-800"><?php echo htmlspecialchars($patient['age'] ?: '-'); ?> / <?php echo htmlspecialchars($patient['gender'] ?: '-'); ?></span>
-                    </div>
-                    <div>
-                        <span class="block text-xs font-bold text-slate-400 uppercase">Blood Group</span>
-                        <span class="font-semibold text-slate-800"><?php echo htmlspecialchars($patient['blood_group'] ?: '-'); ?></span>
-                    </div>
-                    <div>
-                        <span class="block text-xs font-bold text-slate-400 uppercase">Phone</span>
-                        <span class="font-semibold text-slate-800"><?php echo htmlspecialchars($patient['phone'] ?: '-'); ?></span>
-                    </div>
-                </div>
+    <!-- ================= CONSULTATION ROOM HEADER ================= -->
+    <section class="cp-card p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4" data-cp-enter>
+        <div class="min-w-0 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="cp-pill bg-[#FCEEE9] text-[#A8432A] border border-[#F2C9BE] text-[11px] uppercase tracking-wider">
+                    <i class="fa-solid fa-video"></i>
+                    <span>Consultation Room</span>
+                </span>
+                <span id="consult-session-badge" class="cp-pill bg-[#FAF7F2] text-[#4B5563] border border-[#E2D9CC] text-[11px] cp-num">
+                    Initializing session...
+                </span>
             </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#182026]">Online Consultation</h1>
+            <p class="text-xs sm:text-sm text-[#4B5563] font-medium">
+                Consulting with patient: <span class="font-extrabold text-[#182026] cp-phi-mask"><?php echo htmlspecialchars($patientFullName); ?></span>
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div class="bg-[#E7F5F1] text-[#0F6B58] border border-[#A7DFD2] px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold cp-mono cp-num">
+                Fee: ₹<?php echo number_format($consultation_fee, 2); ?>
+            </div>
+            <button
+                type="button"
+                data-cp-privacy-toggle
+                onclick="toggleCarePulsePrivacy()"
+                aria-pressed="false"
+                class="cp-btn cp-btn-secondary !min-h-[44px] !px-3.5 text-xs"
+                title="Mask patient full names on shared monitors"
+            >
+                <i class="fa-regular fa-eye-slash text-xs"></i>
+                <span class="cp-privacy-label">Privacy: Off</span>
+            </button>
+            <a href="online_consult.php" class="cp-btn cp-btn-secondary !min-h-[44px] !px-4 text-xs">
+                <i class="fa-solid fa-arrow-left text-[#A8432A]"></i>
+                <span>All Consults</span>
+            </a>
+        </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6 items-start">
+
+        <!-- Left Column: Patient Profile & Files -->
+        <div class="lg:col-span-1 space-y-5">
+            <!-- Profile Summary -->
+            <section class="cp-card p-5 sm:p-6 space-y-5" data-cp-enter>
+                <div class="flex items-center gap-3.5 pb-4 border-b border-[#E2D9CC]">
+                    <div class="w-14 h-14 rounded-2xl bg-[#FCEEE9] border border-[#F2C9BE] text-[#A8432A] flex items-center justify-center text-lg font-extrabold shrink-0">
+                        <?php echo htmlspecialchars($patientInitials); ?>
+                    </div>
+                    <div class="min-w-0">
+                        <h2 class="text-lg font-extrabold text-[#182026] truncate cp-phi-mask"><?php echo htmlspecialchars($patientFullName); ?></h2>
+                        <p class="text-xs font-bold text-[#A8432A] cp-mono cp-num mt-0.5"><?php echo htmlspecialchars($patient['id']); ?></p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 text-xs">
+                    <div class="p-3 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC]">
+                        <span class="block text-[10px] font-extrabold text-[#5C6470] uppercase tracking-wider">Age / Gender</span>
+                        <span class="font-extrabold text-[#182026] cp-num mt-0.5 block">
+                            <?php echo htmlspecialchars($patient['age'] ?: '-'); ?> / <?php echo htmlspecialchars($patient['gender'] ?: '-'); ?>
+                        </span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC]">
+                        <span class="block text-[10px] font-extrabold text-[#5C6470] uppercase tracking-wider">Blood Group</span>
+                        <span class="font-extrabold text-[#C81E1E] mt-0.5 block"><?php echo htmlspecialchars($patient['blood_group'] ?: '-'); ?></span>
+                    </div>
+                    <div class="col-span-2 p-3 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC] flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-extrabold text-[#5C6470] uppercase tracking-wider">Phone</span>
+                        <?php if (!empty($patient['phone'])): ?>
+                            <a href="tel:<?php echo htmlspecialchars($patient['phone']); ?>" class="font-extrabold text-[#182026] cp-mono cp-num hover:text-[#A8432A] hover:underline">
+                                <?php echo htmlspecialchars($patient['phone']); ?>
+                            </a>
+                        <?php else: ?>
+                            <span class="font-bold text-[#5C6470]">-</span>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+                <a href="patient_profile.php?id=<?php echo urlencode($patient['id']); ?>" class="cp-btn cp-btn-secondary w-full !min-h-[44px] text-xs">
+                    <i class="fa-solid fa-folder-open text-[#0F6B58]"></i>
+                    <span>Open Full Dossier</span>
+                </a>
+            </section>
 
             <!-- Previous Files Gallery -->
-            <div class="apple-card bg-white border border-slate-200/90 rounded-2xl shadow-sm p-6">
-                <h3 class="font-black text-slate-900 mb-4">Patient Files Gallery</h3>
-                <div class="grid grid-cols-2 gap-3" id="filesGallery">
-                    <!-- Loaded via JS -->
+            <section class="cp-card p-5 sm:p-6 space-y-4" data-cp-enter>
+                <div class="flex items-center justify-between">
+                    <h3 class="font-extrabold text-[#182026] text-base">Patient Files Gallery</h3>
+                    <span id="files-count-badge" class="cp-pill cp-num text-[11px] bg-[#FAF7F2] text-[#4B5563] border border-[#E2D9CC]">0</span>
                 </div>
-                <button onclick="loadFiles()" class="w-full mt-4 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold py-2 rounded-xl text-xs transition border border-slate-200">
-                    Refresh Files
+                <div class="grid grid-cols-2 gap-3" id="filesGallery" aria-live="polite">
+                    <div class="cp-skel aspect-square rounded-xl"></div>
+                    <div class="cp-skel aspect-square rounded-xl"></div>
+                </div>
+                <button type="button" onclick="loadFiles()" class="cp-btn cp-btn-secondary w-full !min-h-[44px] text-xs">
+                    <i class="fa-solid fa-arrows-rotate text-[#A8432A]"></i>
+                    <span>Refresh Files</span>
                 </button>
-            </div>
+            </section>
         </div>
 
-        <!-- Right Column: Consultation Form -->
-        <div class="lg:col-span-2 space-y-6">
-            <div class="apple-card bg-white border border-slate-200/90 rounded-2xl shadow-sm p-6">
-                <h3 class="text-lg font-black text-slate-900 mb-6 border-b border-slate-100 pb-4">Consultation Details</h3>
-                
-                <form id="consultationForm" onsubmit="submitConsultation(event)" class="space-y-5">
+        <!-- Right Column: Consultation Form & History -->
+        <div class="lg:col-span-2 space-y-5">
+            <section class="cp-card p-5 sm:p-7" data-cp-enter>
+                <h2 class="text-lg font-extrabold text-[#182026] mb-5 border-b border-[#E2D9CC] pb-3.5">Consultation Details</h2>
+
+                <form id="consultationForm" onsubmit="submitConsultation(event)" class="space-y-4 sm:space-y-5">
                     <input type="hidden" id="consultation_id" value="">
-                    
+
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase mb-2">Diagnosis</label>
-                        <textarea id="diagnosis" rows="2" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:bg-white focus:ring-2 focus:ring-black focus:border-black transition" placeholder="Enter patient diagnosis"></textarea>
+                        <label for="diagnosis" class="block text-xs font-extrabold text-[#5C6470] uppercase tracking-wider mb-1.5">Diagnosis</label>
+                        <textarea id="diagnosis" rows="2" class="cp-input bg-[#FAF7F2] focus:bg-white text-sm" placeholder="Enter patient diagnosis"></textarea>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase mb-2">Prescription Notes</label>
-                        <textarea id="prescription_notes" rows="3" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:bg-white focus:ring-2 focus:ring-black focus:border-black transition" placeholder="Enter medicines and dosages"></textarea>
+                        <label for="prescription_notes" class="block text-xs font-extrabold text-[#5C6470] uppercase tracking-wider mb-1.5">Prescription Notes</label>
+                        <textarea id="prescription_notes" rows="3" class="cp-input bg-[#FAF7F2] focus:bg-white text-sm" placeholder="Enter medicines and dosages"></textarea>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase mb-2">Upload Prescription Images (Optional)</label>
-                        <input type="file" id="prescription_files" multiple accept="image/*,application/pdf" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-sm focus:bg-white focus:ring-2 focus:ring-black focus:border-black transition file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-black file:text-white hover:file:bg-neutral-800">
+                        <label for="prescription_files" class="block text-xs font-extrabold text-[#5C6470] uppercase tracking-wider mb-1.5">Upload Prescription Images (Optional)</label>
+                        <input
+                            type="file"
+                            id="prescription_files"
+                            multiple
+                            accept="image/*,application/pdf"
+                            class="cp-input !py-2 text-xs sm:text-sm bg-[#FAF7F2] focus:bg-white file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#182026] file:text-white hover:file:bg-[#253038] file:cursor-pointer"
+                        >
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase mb-2">Doctor Notes (Private)</label>
-                        <textarea id="doctor_notes" rows="2" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:bg-white focus:ring-2 focus:ring-black focus:border-black transition" placeholder="Internal notes"></textarea>
+                        <label for="doctor_notes" class="block text-xs font-extrabold text-[#5C6470] uppercase tracking-wider mb-1.5">Doctor Notes (Private)</label>
+                        <textarea id="doctor_notes" rows="2" class="cp-input bg-[#FAF7F2] focus:bg-white text-sm" placeholder="Internal clinical notes"></textarea>
                     </div>
 
-                    <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
-                        <button type="button" onclick="saveConsultation()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-5 py-2.5 rounded-xl font-bold transition shadow-sm border border-slate-200">
-                            Save Draft
+                    <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-4 border-t border-[#E2D9CC]">
+                        <button type="button" id="btn-save-draft" onclick="saveConsultation()" class="cp-btn cp-btn-secondary !min-h-[44px] !px-5 text-xs sm:text-sm">
+                            <i class="fa-regular fa-floppy-disk"></i>
+                            <span>Save Draft</span>
                         </button>
-                        <button type="submit" class="bg-black hover:bg-neutral-800 text-white px-6 py-2.5 rounded-xl font-bold transition shadow-md flex items-center gap-2">
-                            <i class="fa-solid fa-check"></i> Complete Consultation
+                        <button type="submit" id="btn-complete-consult" class="cp-btn cp-btn-primary !min-h-[44px] !px-6 text-xs sm:text-sm">
+                            <i class="fa-solid fa-check"></i>
+                            <span>Complete Consultation</span>
                         </button>
                     </div>
                 </form>
-            </div>
-            
+            </section>
+
             <!-- Previous Consultations -->
-            <div class="apple-card bg-white border border-slate-200/90 rounded-2xl shadow-sm p-6">
-                <h3 class="font-black text-slate-900 mb-4 border-b border-slate-100 pb-4">Previous Consultations</h3>
-                <div class="space-y-4" id="previousConsultations">
-                    <!-- Loaded via JS -->
+            <section class="cp-card p-5 sm:p-6 space-y-4" data-cp-enter>
+                <h2 class="font-extrabold text-[#182026] text-base border-b border-[#E2D9CC] pb-3.5">Previous Consultations</h2>
+                <div class="space-y-3" id="previousConsultations" aria-live="polite">
+                    <div class="cp-skel h-20 w-full rounded-xl"></div>
+                    <div class="cp-skel h-20 w-full rounded-xl"></div>
                 </div>
-            </div>
+            </section>
         </div>
 
     </div>
 </div>
 
 <!-- Simple Lightbox Modal -->
-<div id="lightbox" class="hidden fixed inset-0 z-[200] bg-black/90 flex items-center justify-center" onclick="closeLightbox()">
-    <img id="lightboxImg" src="" class="max-w-full max-h-full object-contain p-4" onclick="event.stopPropagation()">
-    <button onclick="closeLightbox()" class="absolute top-4 right-4 text-white text-3xl"><i class="fa-solid fa-xmark"></i></button>
+<div id="lightbox" class="hidden fixed inset-0 z-[200] bg-[#182026]/90 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Medical file preview" onclick="closeLightbox()">
+    <img id="lightboxImg" src="" alt="Medical file preview" class="max-w-full max-h-full object-contain rounded-xl" onclick="event.stopPropagation()">
+    <button type="button" onclick="closeLightbox()" aria-label="Close file preview" class="fixed top-4 right-4 w-11 h-11 rounded-xl bg-white text-[#182026] hover:bg-[#FAF7F2] flex items-center justify-center text-lg shadow-lg cursor-pointer">
+        <i class="fa-solid fa-xmark"></i>
+    </button>
 </div>
 
 <script>
@@ -344,13 +523,37 @@ const patientId = "<?php echo htmlspecialchars($patient_id); ?>";
 const fee = <?php echo $consultation_fee; ?>;
 let currentConsultationId = null;
 
+function escapeHtmlConsult(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+const PDF_THUMB_SVG = 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#FAF7F2"/><rect x="28" y="20" width="64" height="80" rx="8" fill="#FFFFFF" stroke="#E2D9CC" stroke-width="2"/><rect x="38" y="34" width="44" height="16" rx="4" fill="#FCEEE9"/><text x="60" y="46" font-family="sans-serif" font-size="10" font-weight="bold" fill="#A8432A" text-anchor="middle">PDF</text><line x1="38" y1="64" x2="82" y2="64" stroke="#CBBFA9" stroke-width="3" stroke-linecap="round"/><line x1="38" y1="76" x2="74" y2="76" stroke="#E2D9CC" stroke-width="3" stroke-linecap="round"/></svg>');
+const FILE_FALLBACK_SVG = 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#FAF7F2"/><text x="60" y="64" font-family="sans-serif" font-size="13" font-weight="bold" fill="#5C6470" text-anchor="middle">File</text></svg>');
+
 document.addEventListener('DOMContentLoaded', () => {
     initiateConsultation();
     loadFiles();
     loadPreviousConsultations();
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeLightbox();
+    });
 });
 
 async function initiateConsultation() {
+    const badge = document.getElementById('consult-session-badge');
+    if (window.HospitalPreloader) {
+        window.HospitalPreloader.show({
+            title: 'Preparing consultation room...',
+            subtitle: 'Initializing session and loading clinical records.'
+        });
+    }
+
     try {
         const res = await fetch('api/online_consultation.php', {
             method: 'POST',
@@ -358,50 +561,91 @@ async function initiateConsultation() {
             body: JSON.stringify({ action: 'initiate', patient_id: patientId })
         });
         const data = await res.json();
-        if(data.status === 'success') {
+        if (data.status === 'success') {
             currentConsultationId = data.consultation_id;
             document.getElementById('consultation_id').value = currentConsultationId;
+            if (badge) {
+                badge.textContent = `Session #${currentConsultationId} Active`;
+                badge.className = 'cp-pill bg-[#E7F5F1] text-[#0F6B58] border border-[#A7DFD2] text-[11px] cp-num';
+            }
+            if (window.HospitalPreloader) {
+                window.HospitalPreloader.setSuccess(`Consultation session #${currentConsultationId} active.`);
+            }
         } else {
-            showToast('Error', 'Failed to initiate session', 'error');
+            if (badge) {
+                badge.textContent = 'Session Error';
+                badge.className = 'cp-pill bg-[#FEE2E2] text-[#C81E1E] border border-[#FCA5A5] text-[11px]';
+            }
+            if (window.HospitalPreloader) {
+                window.HospitalPreloader.showError({
+                    title: 'Session error',
+                    message: data.message || 'Failed to initiate consultation session.',
+                    onRetry: initiateConsultation
+                });
+            }
+            showToast('Error', data.message || 'Failed to initiate session', 'error');
         }
-    } catch(err) {
+    } catch (err) {
         console.error(err);
+        if (window.HospitalPreloader) {
+            window.HospitalPreloader.showError({
+                title: 'Connection error',
+                message: 'Unable to initiate consultation session.',
+                onRetry: initiateConsultation
+            });
+        }
     }
 }
 
 async function loadFiles() {
+    const gallery = document.getElementById('filesGallery');
+    const countBadge = document.getElementById('files-count-badge');
+    if (gallery) {
+        gallery.innerHTML = '<div class="cp-skel aspect-square rounded-xl"></div><div class="cp-skel aspect-square rounded-xl"></div>';
+    }
+
     try {
         const res = await fetch(`api/pdf.php?action=get_pdf_data&patient_id=${encodeURIComponent(patientId)}`);
         const data = await res.json();
-        
+
         if (data.status === 'success' && data.files) {
-            const gallery = document.getElementById('filesGallery');
             gallery.innerHTML = '';
-            
+            if (countBadge) countBadge.textContent = String(data.files.length);
+
             if (data.files.length === 0) {
-                gallery.innerHTML = '<div class="col-span-2 text-sm text-slate-500 text-center py-4">No files found</div>';
+                gallery.innerHTML = '<div class="col-span-2 text-xs font-semibold text-[#5C6470] text-center py-6 bg-[#FAF7F2] rounded-xl border border-[#E2D9CC]">No medical files uploaded</div>';
                 return;
             }
 
             data.files.forEach(f => {
-                const isImg = f.file_url.toLowerCase().match(/\.(jpg|jpeg|png|gif)$/i) || f.file_url.includes('api/file');
-                const thumb = isImg ? f.file_url : 'images/doc_placeholder.png'; // fallback
-                
-                const div = document.createElement('div');
-                div.className = "relative group rounded-xl overflow-hidden border border-slate-200 cursor-pointer bg-slate-50 aspect-square flex items-center justify-center";
-                div.innerHTML = `
-                    <img src="${thumb}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9IiNlMmU4ZjAiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiM2NDc0OGIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5GaWxlPC90ZXh0Pjwvc3ZnPg=='" />
-                    <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-2 text-white">
-                        <p class="text-xs font-bold truncate">${f.title}</p>
-                        <p class="text-[10px]">${f.record_date}</p>
+                const isPdf = Boolean(f.is_pdf) || (f.file_url || '').toLowerCase().endsWith('.pdf');
+                const thumb = isPdf ? PDF_THUMB_SVG : (f.thumb_url || f.file_url);
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = "relative group rounded-xl overflow-hidden border border-[#E2D9CC] hover:border-[#A8432A] cursor-pointer bg-[#FAF7F2] aspect-square flex flex-col justify-between text-left transition";
+                btn.innerHTML = `
+                    <img src="${escapeHtmlConsult(thumb)}" alt="${escapeHtmlConsult(f.title)}" class="w-full h-full object-cover transition duration-200" onerror="this.src='${FILE_FALLBACK_SVG}'" />
+                    <div class="absolute inset-x-0 bottom-0 bg-[#182026]/85 p-2 text-white">
+                        <p class="text-[11px] font-bold truncate">${escapeHtmlConsult(f.title)}</p>
+                        <p class="text-[10px] text-[#E2D9CC] cp-mono cp-num truncate">${escapeHtmlConsult(f.record_date || '')}</p>
                     </div>
                 `;
-                div.onclick = () => openLightbox(f.file_url);
-                gallery.appendChild(div);
+                btn.onclick = () => {
+                    if (isPdf) {
+                        window.open(f.file_url, '_blank', 'noopener');
+                    } else {
+                        openLightbox(f.file_url);
+                    }
+                };
+                gallery.appendChild(btn);
             });
         }
-    } catch(err) {
+    } catch (err) {
         console.error(err);
+        if (gallery) {
+            gallery.innerHTML = '<div class="col-span-2 text-xs font-bold text-[#C81E1E] text-center py-4">Unable to load files</div>';
+        }
     }
 }
 
@@ -416,43 +660,52 @@ function closeLightbox() {
 }
 
 async function loadPreviousConsultations() {
+    const container = document.getElementById('previousConsultations');
+    if (container) {
+        container.innerHTML = '<div class="cp-skel h-20 w-full rounded-xl"></div><div class="cp-skel h-20 w-full rounded-xl"></div>';
+    }
+
     try {
         const res = await fetch(`api/online_consultation.php?action=get_patient_consultations&patient_id=${encodeURIComponent(patientId)}`);
         const data = await res.json();
-        const container = document.getElementById('previousConsultations');
         container.innerHTML = '';
-        
-        if (data.status === 'success' && data.data.length > 0) {
+
+        if (data.status === 'success' && Array.isArray(data.data) && data.data.length > 0) {
             data.data.forEach(c => {
-                // Skip the current one if it's new
                 if (c.id == currentConsultationId) return;
-                
-                const div = document.createElement('div');
-                div.className = "p-4 rounded-xl border border-slate-200 bg-slate-50";
+
+                const div = document.createElement('article');
+                div.className = "p-4 rounded-xl border border-[#E2D9CC] bg-[#FAF7F2] space-y-2";
                 div.innerHTML = `
-                    <div class="flex justify-between items-start mb-2">
-                        <span class="text-xs font-bold bg-blue-100 text-blue-800 px-2 py-1 rounded">Dr. ${c.doctor_name || c.doctor_id}</span>
-                        <span class="text-xs text-slate-500 font-semibold">${c.started_at}</span>
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <span class="cp-pill text-[11px] bg-[#FCEEE9] text-[#A8432A] border border-[#F2C9BE]">Dr. ${escapeHtmlConsult(c.doctor_name || c.doctor_id)}</span>
+                        <span class="text-[11px] text-[#5C6470] cp-mono cp-num font-semibold">${escapeHtmlConsult(c.started_at || '')}</span>
                     </div>
-                    <p class="text-sm font-bold text-slate-900 mt-2">Diagnosis: <span class="font-normal">${c.diagnosis || 'N/A'}</span></p>
-                    <p class="text-sm font-bold text-slate-900 mt-1">Prescription: <span class="font-normal text-slate-600">${c.prescription_notes || 'N/A'}</span></p>
+                    <p class="text-xs sm:text-sm font-bold text-[#182026]">Diagnosis: <span class="font-normal text-[#4B5563]">${escapeHtmlConsult(c.diagnosis || 'N/A')}</span></p>
+                    <p class="text-xs sm:text-sm font-bold text-[#182026]">Prescription: <span class="font-normal text-[#4B5563]">${escapeHtmlConsult(c.prescription_notes || 'N/A')}</span></p>
                 `;
                 container.appendChild(div);
             });
             if (container.children.length === 0) {
-                 container.innerHTML = '<p class="text-sm text-slate-500">No previous completed consultations.</p>';
+                container.innerHTML = '<p class="text-xs sm:text-sm text-[#5C6470] font-medium">No previous completed consultations.</p>';
             }
         } else {
-            container.innerHTML = '<p class="text-sm text-slate-500">No previous consultations.</p>';
+            container.innerHTML = '<p class="text-xs sm:text-sm text-[#5C6470] font-medium">No previous consultations.</p>';
         }
-    } catch(err) {
+    } catch (err) {
         console.error(err);
+        if (container) {
+            container.innerHTML = '<p class="text-xs font-bold text-[#C81E1E]">Could not load previous consultations.</p>';
+        }
     }
 }
 
 async function saveConsultation() {
     if (!currentConsultationId) return;
-    
+
+    const draftBtn = document.getElementById('btn-save-draft');
+    if (draftBtn) draftBtn.disabled = true;
+
     const formData = new FormData();
     formData.append('action', 'save_consultation');
     formData.append('id', currentConsultationId);
@@ -461,54 +714,70 @@ async function saveConsultation() {
     formData.append('prescription_notes', document.getElementById('prescription_notes').value);
     formData.append('doctor_notes', document.getElementById('doctor_notes').value);
     formData.append('consultation_fee', fee);
-    
+
     const filesInput = document.getElementById('prescription_files');
     if (filesInput.files.length > 0) {
         for (let i = 0; i < filesInput.files.length; i++) {
             formData.append('prescription_files[]', filesInput.files[i]);
         }
     }
-    
+
     try {
         const res = await fetch('api/online_consultation.php', { method: 'POST', body: formData });
         const data = await res.json();
-        if(data.status === 'success') {
+        if (data.status === 'success') {
             showToast('Success', 'Draft saved successfully');
-            loadFiles(); // Refresh gallery in case prescriptions were uploaded
+            loadFiles();
         } else {
-            showToast('Error', data.message, 'error');
+            showToast('Error', data.message || 'Failed to save', 'error');
         }
-    } catch(err) {
+    } catch (err) {
         showToast('Error', 'Failed to save', 'error');
+    } finally {
+        if (draftBtn) draftBtn.disabled = false;
     }
 }
 
 async function submitConsultation(e) {
     e.preventDefault();
     if (!currentConsultationId) return;
-    
-    // First save
+
+    const completeBtn = document.getElementById('btn-complete-consult');
+    if (completeBtn) {
+        completeBtn.disabled = true;
+        completeBtn.textContent = 'Completing...';
+    }
+
     await saveConsultation();
-    
-    // Then complete
+
     const formData = new FormData();
     formData.append('action', 'complete');
     formData.append('id', currentConsultationId);
     formData.append('patient_id', patientId);
-    
+
     try {
         const res = await fetch('api/online_consultation.php', { method: 'POST', body: formData });
         const data = await res.json();
-        if(data.status === 'success') {
+        if (data.status === 'success') {
+            const badge = document.getElementById('consult-session-badge');
+            if (badge) badge.textContent = `Session #${currentConsultationId} Completed`;
             showToast('Success', 'Consultation marked as complete');
             setTimeout(() => {
                 window.location.href = 'patients.php';
-            }, 1500);
+            }, 1200);
         } else {
-            showToast('Error', data.message, 'error');
+            showToast('Error', data.message || 'Failed to complete', 'error');
+            if (completeBtn) {
+                completeBtn.disabled = false;
+                completeBtn.innerHTML = '<i class="fa-solid fa-check"></i> <span>Complete Consultation</span>';
+            }
         }
-    } catch(err) {
+    } catch (err) {
         showToast('Error', 'Failed to complete', 'error');
+        if (completeBtn) {
+            completeBtn.disabled = false;
+            completeBtn.innerHTML = '<i class="fa-solid fa-check"></i> <span>Complete Consultation</span>';
+        }
     }
 }
 </script>

@@ -1,392 +1,609 @@
-<?php 
-require_once 'auth.php'; 
-include 'includes/header.php'; 
+<?php
+require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/includes/hospital_config.php';
 
-$hospital_name = $_SESSION['hospital_name'] ?? 'BHOOMA Medicare Hospital & I.C.U';
-$user_name = $_SESSION['username'] ?? 'Administrator';
+$isLoggedIn = !empty($_SESSION['hospital_id']);
+$hospitalId = $isLoggedIn ? (int)$_SESSION['hospital_id'] : 1;
+$hospital_name = $isLoggedIn ? ($_SESSION['hospital_name'] ?? CP_HOSPITAL_FULL_NAME) : CP_HOSPITAL_FULL_NAME;
+$isProfileConfirmed = defined('CP_HOSPITAL_PROFILE_CONFIRMED') && CP_HOSPITAL_PROFILE_CONFIRMED;
+
+// Fetch verified live hospital counts via shared helper, with safe fallback for departments/beds
+$liveCounts = cp_get_live_hospital_counts($conn ?? null, $hospitalId);
+$liveDepartments = [];
+
+if (isset($conn) && $conn instanceof mysqli && !$conn->connect_error) {
+    try {
+        if ($liveCounts['departments'] === null) {
+            $depRes = @$conn->query("SELECT COUNT(*) AS c FROM departments WHERE hospital_id = $hospitalId OR hospital_id IS NULL");
+            if ($depRes && ($depRow = $depRes->fetch_assoc())) {
+                $liveCounts['departments'] = (int)$depRow['c'];
+            }
+        }
+        if ($liveCounts['beds_total'] === null) {
+            $bedRes = @$conn->query("SELECT COUNT(*) AS total, SUM(CASE WHEN status='Available' THEN 1 ELSE 0 END) AS avail, SUM(CASE WHEN type='ICU' THEN 1 ELSE 0 END) AS icu FROM beds");
+            if ($bedRes && ($bedRow = $bedRes->fetch_assoc())) {
+                $liveCounts['beds_total'] = (int)($bedRow['total'] ?? 0);
+                $liveCounts['beds_available'] = (int)($bedRow['avail'] ?? 0);
+                $liveCounts['beds_icu'] = (int)($bedRow['icu'] ?? 0);
+            }
+        }
+        $deptListRes = @$conn->query("SELECT name, icon FROM departments WHERE hospital_id = $hospitalId OR hospital_id IS NULL ORDER BY name ASC");
+        if ($deptListRes) {
+            while ($dRow = $deptListRes->fetch_assoc()) {
+                if (!empty($dRow['name'])) {
+                    $liveDepartments[] = $dRow;
+                }
+            }
+        }
+    } catch (Throwable $e) {
+        // Safe fallback when database tables are not yet initialized
+    }
+}
+
+$doctorsMetric = $liveCounts['doctors'] !== null ? number_format((int)$liveCounts['doctors']) : '--';
+$departmentsMetric = $liveCounts['departments'] !== null ? number_format((int)$liveCounts['departments']) : '--';
+$bedsMetric = $liveCounts['beds_total'] !== null
+    ? ((int)$liveCounts['beds_available'] . ' / ' . (int)$liveCounts['beds_total'])
+    : '--';
+$icuSubtext = $liveCounts['beds_icu'] !== null
+    ? ((int)$liveCounts['beds_icu'] . ' ICU beds monitored')
+    : 'ICU, HDU & General Wards';
+
+$departmentDescriptions = [
+    'General Medicine' => 'Comprehensive outpatient consultations, fever diagnostics, chronic care, and preventive health check-ups.',
+    'Cardiology' => 'Cardiac screening, ECG diagnostics, coronary care monitoring, and acute chest evaluation.',
+    'Orthopedics' => 'Fracture stabilization, bone trauma management, joint care, and physical rehabilitation.',
+    'Pediatrics' => 'Infant, child, and adolescent wellness consultations, growth tracking, and immunization support.',
+    'Neurology' => 'Clinical evaluation and continuity care for stroke, migraine, neuropathy, and seizure disorders.',
+    'Pulmonology' => 'Respiratory assessment, asthma management, acute chest infections, and oxygen therapy support.',
+    'Dermatology' => 'Outpatient skin, hair, and allergy diagnostics with targeted clinical treatment plans.',
+    'Emergency Trauma' => '24/7 rapid casualty triage, acute stabilization, and immediate inpatient or ICU handover.'
+];
+
+if ($isLoggedIn) {
+    include __DIR__ . '/includes/header.php';
+} else {
+    $publicPageTitle = 'About Hospital | ' . $hospital_name;
+    include __DIR__ . '/includes/public_header.php';
+}
 ?>
 
-<div class="space-y-8 pb-12 max-w-7xl mx-auto">
+<div class="space-y-6 sm:space-y-8 pb-8 <?php echo $isLoggedIn ? 'max-w-[1440px] mx-auto' : ''; ?>">
 
-    <!-- ========================================================================= -->
-    <!-- 1. HERO HEADER: ABOUT BHOOMA MEDICARE HOSPITAL & CLINICAL OS              -->
-    <!-- ========================================================================= -->
-    <div class="relative overflow-hidden bg-white p-6 sm:p-10 rounded-3xl border border-slate-200/80 shadow-[0_10px_35px_rgb(0,0,0,0.03)]">
-        <div class="absolute -right-20 -top-20 w-96 h-96 bg-gradient-to-br from-blue-100/60 via-indigo-100/40 to-teal-100/30 rounded-full blur-3xl pointer-events-none"></div>
-        <div class="absolute -left-20 -bottom-20 w-80 h-80 bg-gradient-to-tr from-purple-100/40 to-pink-100/30 rounded-full blur-3xl pointer-events-none"></div>
-
-        <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-            <div class="max-w-3xl">
-                <div class="flex flex-wrap items-center gap-2.5 mb-3">
-                    <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/60 shadow-2xs">
-                        <i class="fa-solid fa-hospital-user text-indigo-600"></i>
-                        <span>About Our Institution</span>
-                    </span>
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                        <span>NABH Accredited &bull; 24/7 Care</span>
-                    </span>
-                </div>
-
-                <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 leading-tight">
-                    Compassionate Care Powered by Modern Clinical Technology
-                </h1>
-                
-                <p class="text-slate-600 mt-4 text-base sm:text-lg font-normal leading-relaxed">
-                    <strong class="font-extrabold text-slate-900"><?php echo htmlspecialchars($hospital_name); ?></strong> is a premier multi-specialty healthcare institution dedicated to providing comprehensive inpatient, outpatient, and intensive emergency clinical services. Integrated with our paperless <strong>Clinical OS</strong>, we deliver synchronized patient triage, real-time queues, and secure electronic health records.
-                </p>
-
-                <div class="flex flex-wrap items-center gap-3 mt-6">
-                    <a href="guide.php" class="px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-md shadow-indigo-600/25 transition-all flex items-center gap-2">
-                        <i class="fa-solid fa-book-open"></i>
-                        <span>Explore System User Guide</span>
-                        <i class="fa-solid fa-arrow-right text-xs"></i>
-                    </a>
-                    <a href="dashboard.php" class="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition-all flex items-center gap-2">
-                        <i class="fa-solid fa-chart-pie"></i>
-                        <span>Live Hospital Dashboard</span>
-                    </a>
-                </div>
-            </div>
-
-            <!-- Visual Badge Card -->
-            <div class="bg-gradient-to-br from-indigo-500 via-indigo-600 to-blue-700 p-7 rounded-3xl text-white shadow-xl shadow-indigo-600/20 max-w-sm w-full shrink-0 flex flex-col justify-between relative overflow-hidden">
-                <div class="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl"></div>
-                <div class="relative z-10">
-                    <div class="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center text-2xl mb-4 border border-white/30 shadow-inner">
-                        <i class="fa-solid fa-shield-heart"></i>
-                    </div>
-                    <span class="text-[10px] font-black uppercase tracking-wider bg-white/20 px-2.5 py-1 rounded-md text-indigo-100">Care Commitment</span>
-                    <h3 class="text-2xl font-black mt-2 leading-tight">24 Hours Emergency &amp; Intensive Care</h3>
-                    <p class="text-indigo-100 text-xs mt-2 leading-relaxed">
-                        Round-the-clock intensive trauma care, high dependency beds, cardiac monitoring, and dedicated medical specialists on standby.
-                    </p>
-                </div>
-                <div class="relative z-10 pt-5 mt-5 border-t border-white/20 flex items-center justify-between text-xs font-mono font-bold">
-                    <span>EMERGENCY HELPLINE</span>
-                    <span class="bg-white text-indigo-900 px-2.5 py-1 rounded-lg shadow-sm">108 / +91-9898989898</span>
-                </div>
-            </div>
+  <!-- ========================================================================= -->
+  <!-- 1. ARCHITECTURAL HERO & BUILDING SHOWCASE                                 -->
+  <!-- ========================================================================= -->
+  <section class="cp-card cp-about-reveal overflow-hidden grid grid-cols-1 lg:grid-cols-12 bg-white">
+    <div class="lg:col-span-7 p-5 sm:p-8 lg:p-10 flex flex-col justify-between gap-6">
+      <div class="space-y-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="cp-pill bg-[#FCEEE9] text-[#A8432A] border border-[#F2C9BE] text-[11px]">
+            <i class="fa-solid fa-hospital"></i>
+            <span><?php echo htmlspecialchars(CP_HOSPITAL_CITY); ?></span>
+          </span>
+          <span class="cp-pill bg-[#E7F5F1] text-[#0F6B58] border border-[#A7DFD2] text-[11px] cp-num">
+            <i class="fa-solid fa-shield-heart"></i>
+            <span><?php echo htmlspecialchars(CP_EMERGENCY_HOURS); ?></span>
+          </span>
+          <?php if (!$isProfileConfirmed): ?>
+          <span class="cp-pill bg-[#FEF3C7] text-[#78350F] border border-[#FCD34D] text-[11px]">
+            <i class="fa-solid fa-circle-info"></i>
+            <span>Pending hospital confirmation</span>
+          </span>
+          <?php endif; ?>
         </div>
+
+        <div class="flex items-center gap-3 pt-1">
+          <img src="images/Logo.png" alt="<?php echo htmlspecialchars($hospital_name); ?>" class="h-10 sm:h-11 w-auto object-contain" onerror="this.style.display='none';">
+        </div>
+
+        <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#182026] leading-tight">
+          Calm, Timely Care Backed by Real-Time Clinical Coordination
+        </h1>
+
+        <p class="text-sm sm:text-base text-[#4B5563] font-medium leading-relaxed max-w-2xl">
+          <strong class="font-extrabold text-[#182026]"><?php echo htmlspecialchars($hospital_name); ?></strong> combines outpatient consultations, emergency trauma response, and monitored ICU/ward inpatient care on a single on-premises clinical operating system (<strong class="font-bold text-[#182026]"><?php echo htmlspecialchars(CP_PLATFORM_NAME); ?></strong>).
+        </p>
+      </div>
+
+      <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-2">
+        <?php if ($isLoggedIn): ?>
+          <a href="dashboard.php" class="cp-btn cp-btn-primary !min-h-[46px] !px-6">
+            <i class="fa-solid fa-gauge-high"></i>
+            <span>Open Command Dashboard</span>
+          </a>
+          <a href="guide.php" class="cp-btn cp-btn-secondary !min-h-[46px] !px-5">
+            <i class="fa-solid fa-book-open text-[#A8432A]"></i>
+            <span>System User Guide</span>
+          </a>
+          <a href="patient_book.php" class="cp-btn cp-btn-secondary !min-h-[46px] !px-5">
+            <i class="fa-solid fa-calendar-check text-[#0F6B58]"></i>
+            <span>Public Booking View</span>
+          </a>
+        <?php else: ?>
+          <a href="patient_book.php" class="cp-btn cp-btn-primary !min-h-[48px] !px-6 text-sm sm:text-base">
+            <i class="fa-solid fa-calendar-check"></i>
+            <span>Book OPD Appointment</span>
+            <i class="fa-solid fa-arrow-right text-xs"></i>
+          </a>
+          <a href="tel:<?php echo htmlspecialchars(CP_HELPLINE_TEL); ?>" class="cp-btn cp-btn-secondary !min-h-[48px] !px-5 cp-num">
+            <i class="fa-solid fa-phone text-[#0F6B58]"></i>
+            <span>Helpline: <?php echo htmlspecialchars(CP_HELPLINE_DISPLAY); ?></span>
+          </a>
+          <a href="login.php" class="cp-btn cp-btn-ink !min-h-[48px] !px-5">
+            <i class="fa-solid fa-user-doctor text-[#F2C9BE]"></i>
+            <span>Staff Sign In</span>
+          </a>
+        <?php endif; ?>
+      </div>
     </div>
 
-    <!-- ========================================================================= -->
-    <!-- 2. CORE STATS STRIP                                                       -->
-    <!-- ========================================================================= -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-        <div class="apple-card p-6 bg-white border border-slate-200/80 text-center">
-            <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl mx-auto mb-3 shadow-inner">
-                <i class="fa-solid fa-user-doctor"></i>
-            </div>
-            <div class="text-3xl font-black text-slate-900">15+</div>
-            <div class="text-xs font-bold text-slate-500 mt-1 uppercase tracking-wider">Expert Consultants</div>
-            <p class="text-[11px] text-slate-400 mt-1">Multi-specialty physicians</p>
+    <!-- Real Facility Photo & Emergency Plaque -->
+    <div class="lg:col-span-5 bg-[#182026] text-white flex flex-col justify-between border-t lg:border-t-0 lg:border-l border-[#E2D9CC]">
+      <div class="relative min-h-[210px] sm:min-h-[250px] flex-1 overflow-hidden">
+        <img
+          src="images/Login.png"
+          alt="<?php echo htmlspecialchars($hospital_name); ?> Exterior"
+          class="absolute inset-0 w-full h-full object-cover opacity-90"
+          onerror="this.onerror=null; this.src='images/Consulting.png';"
+        >
+        <div class="absolute inset-0 bg-gradient-to-t from-[#182026] via-[#182026]/35 to-transparent"></div>
+        <div class="relative z-10 h-full flex flex-col justify-end p-5 sm:p-6">
+          <span class="inline-block w-fit text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-md bg-white/15 border border-white/25 text-[#F6F2EB] mb-2">
+            <?php echo $isProfileConfirmed ? htmlspecialchars($hospital_name . ' Campus') : 'Hospital Campus (Pending hospital confirmation)'; ?>
+          </span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-white leading-snug">
+            Integrated OPD, Trauma &amp; I.C.U. Facility
+          </h2>
         </div>
+      </div>
 
-        <div class="apple-card p-6 bg-white border border-slate-200/80 text-center">
-            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl mx-auto mb-3 shadow-inner">
-                <i class="fa-solid fa-bed-pulse"></i>
+      <div class="p-5 sm:p-6 bg-[#182026] border-t border-white/10 space-y-3">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#A7DFD2]">24/7 Emergency &amp; Ambulance</div>
+            <div class="text-lg sm:text-xl font-extrabold cp-mono cp-num text-white mt-0.5">
+              <?php echo htmlspecialchars(CP_EMERGENCY_HOTLINE); ?> / <?php echo htmlspecialchars(CP_HELPLINE_DISPLAY); ?>
             </div>
-            <div class="text-3xl font-black text-slate-900">50+</div>
-            <div class="text-xs font-bold text-slate-500 mt-1 uppercase tracking-wider">Inpatient Ward Beds</div>
-            <p class="text-[11px] text-slate-400 mt-1">ICU, HDU &amp; General Wards</p>
+          </div>
+          <a href="tel:<?php echo htmlspecialchars(CP_HELPLINE_TEL); ?>" class="cp-btn cp-btn-pine !min-h-[44px] !px-4 !text-xs shrink-0" aria-label="Call Hospital Helpline">
+            <i class="fa-solid fa-phone-volume"></i>
+            <span>Call Desk</span>
+          </a>
         </div>
+        <div class="text-xs text-[#E2D9CC] cp-num flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <span><strong class="text-white">OPD:</strong> <?php echo htmlspecialchars(CP_OPD_HOURS); ?></span>
+          <?php if (!$isProfileConfirmed): ?>
+            <span class="text-[10px] font-bold text-[#FCD34D]">Pending hospital confirmation</span>
+          <?php endif; ?>
+        </div>
+      </div>
+    </div>
+  </section>
 
-        <div class="apple-card p-6 bg-white border border-slate-200/80 text-center">
-            <div class="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl mx-auto mb-3 shadow-inner">
-                <i class="fa-solid fa-heart-pulse"></i>
-            </div>
-            <div class="text-3xl font-black text-slate-900">24/7</div>
-            <div class="text-xs font-bold text-slate-500 mt-1 uppercase tracking-wider">Trauma &amp; ICU Care</div>
-            <p class="text-[11px] text-slate-400 mt-1">Uninterrupted medical triage</p>
-        </div>
-
-        <div class="apple-card p-6 bg-white border border-slate-200/80 text-center">
-            <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl mx-auto mb-3 shadow-inner">
-                <i class="fa-solid fa-award"></i>
-            </div>
-            <div class="text-3xl font-black text-slate-900">100%</div>
-            <div class="text-xs font-bold text-slate-500 mt-1 uppercase tracking-wider">Digital &amp; Paperless</div>
-            <p class="text-[11px] text-slate-400 mt-1">Real-time Clinical OS</p>
-        </div>
+  <!-- ========================================================================= -->
+  <!-- 2. LIVE HOSPITAL CENSUS METRICS (SOURCED FROM MARIADB)                    -->
+  <!-- ========================================================================= -->
+  <section aria-label="Live Hospital Capacity" class="cp-about-reveal grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+    <div class="cp-card p-5 bg-white flex flex-col justify-between">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#5C6470]">Consultants</span>
+        <span class="w-9 h-9 rounded-xl bg-[#FCEEE9] border border-[#F2C9BE] text-[#A8432A] flex items-center justify-center text-sm shrink-0">
+          <i class="fa-solid fa-user-doctor"></i>
+        </span>
+      </div>
+      <div>
+        <div class="text-2xl sm:text-3xl font-extrabold text-[#182026] cp-num cp-mono"><?php echo htmlspecialchars($doctorsMetric); ?></div>
+        <div class="text-xs font-bold text-[#182026] mt-1">Registered Doctors</div>
+        <p class="text-[11px] text-[#5C6470] mt-0.5">Live active physician roster</p>
+      </div>
     </div>
 
-    <!-- ========================================================================= -->
-    <!-- 3. MISSION, VISION & ETHICAL PILLARS                                      -->
-    <!-- ========================================================================= -->
-    <div class="apple-card p-6 sm:p-10 bg-white border border-slate-200/90 shadow-sm space-y-8">
+    <div class="cp-card p-5 bg-white flex flex-col justify-between">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#5C6470]">Departments</span>
+        <span class="w-9 h-9 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC] text-[#182026] flex items-center justify-center text-sm shrink-0">
+          <i class="fa-solid fa-stethoscope"></i>
+        </span>
+      </div>
+      <div>
+        <div class="text-2xl sm:text-3xl font-extrabold text-[#182026] cp-num cp-mono"><?php echo htmlspecialchars($departmentsMetric); ?></div>
+        <div class="text-xs font-bold text-[#182026] mt-1">Clinical Specialties</div>
+        <p class="text-[11px] text-[#5C6470] mt-0.5">OPD &amp; inpatient units</p>
+      </div>
+    </div>
+
+    <div class="cp-card p-5 bg-white flex flex-col justify-between">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#5C6470]">Ward &amp; I.C.U.</span>
+        <span class="w-9 h-9 rounded-xl bg-[#E7F5F1] border border-[#A7DFD2] text-[#0F6B58] flex items-center justify-center text-sm shrink-0">
+          <i class="fa-solid fa-bed-pulse"></i>
+        </span>
+      </div>
+      <div>
+        <div class="text-2xl sm:text-3xl font-extrabold text-[#0F6B58] cp-num cp-mono"><?php echo htmlspecialchars($bedsMetric); ?></div>
+        <div class="text-xs font-bold text-[#182026] mt-1">Available / Total Beds</div>
+        <p class="text-[11px] text-[#5C6470] mt-0.5 cp-num"><?php echo htmlspecialchars($icuSubtext); ?></p>
+      </div>
+    </div>
+
+    <div class="cp-card p-5 bg-white flex flex-col justify-between">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#5C6470]">Emergency</span>
+        <span class="w-9 h-9 rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[#C81E1E] flex items-center justify-center text-sm shrink-0">
+          <i class="fa-solid fa-truck-medical"></i>
+        </span>
+      </div>
+      <div>
+        <div class="text-2xl sm:text-3xl font-extrabold text-[#182026] cp-num cp-mono">24/7</div>
+        <div class="text-xs font-bold text-[#182026] mt-1">Trauma &amp; Critical Care</div>
+        <p class="text-[11px] text-[#5C6470] mt-0.5 cp-num">Hotline <?php echo htmlspecialchars(CP_EMERGENCY_HOTLINE); ?> always open</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================= -->
+  <!-- 3. TRANSPARENT 4-STEP PATIENT CARE JOURNEY                                -->
+  <!-- ========================================================================= -->
+  <section class="cp-card cp-about-reveal p-5 sm:p-8 bg-white space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-[#E2D9CC]">
+      <div>
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#A8432A]">Transparent Patient Journey</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-[#182026] tracking-tight mt-1">
+          What to Expect From Arrival to Discharge
+        </h2>
+        <p class="text-xs sm:text-sm text-[#4B5563] mt-1 max-w-2xl">
+          Every visit follows four predictable stages with live token tracking and a permanent digital QR health pass.
+        </p>
+      </div>
+      <?php if (!$isLoggedIn): ?>
+      <a href="patient_book.php" class="cp-btn cp-btn-secondary !min-h-[44px] !text-xs self-start sm:self-auto shrink-0">
+        <span>Start Step 1 Online</span>
+        <i class="fa-solid fa-arrow-right text-[11px] text-[#A8432A]"></i>
+      </a>
+      <?php endif; ?>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="p-5 rounded-2xl bg-[#FAF7F2] border border-[#E2D9CC] flex flex-col justify-between gap-3">
         <div>
-            <div class="flex items-center gap-2 mb-1">
-                <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm font-bold">
-                    <i class="fa-solid fa-bullseye"></i>
-                </span>
-                <h2 class="text-2xl font-black text-slate-900 tracking-tight">Our Mission &amp; Guiding Principles</h2>
-            </div>
-            <p class="text-sm text-slate-500 max-w-2xl">
-                The foundational healthcare values that guide every consultation, surgery, patient encounter, and technological advancement.
-            </p>
+          <div class="flex items-center justify-between mb-3">
+            <span class="w-8 h-8 rounded-xl bg-[#A8432A] text-white font-extrabold text-xs flex items-center justify-center cp-num">01</span>
+            <span class="text-[11px] font-bold text-[#5C6470] uppercase tracking-wider">Check-In</span>
+          </div>
+          <h3 class="text-base font-extrabold text-[#182026]">Book or Walk-In Reception</h3>
+          <p class="text-xs text-[#4B5563] mt-1.5 leading-relaxed">
+            Reserve an outpatient slot online with your mobile number or check in at the front desk to receive your MRN and daily queue token.
+          </p>
         </div>
+        <div class="text-[11px] font-bold text-[#A8432A] cp-mono">MRN + OPD Token Issued</div>
+      </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <!-- Mission -->
-            <div class="p-6 rounded-3xl bg-slate-50/70 border border-slate-100 hover:border-blue-200 hover:bg-blue-50/30 transition-all space-y-3">
-                <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center text-xl shadow-sm">
-                    <i class="fa-solid fa-hand-holding-medical"></i>
-                </div>
-                <h3 class="text-lg font-black text-slate-900">Clinical Mission</h3>
-                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    To deliver empathetic, high-precision clinical care accessible to everyone, ensuring minimal waiting periods through intelligent digital triage and transparent medical communications.
-                </p>
-            </div>
-
-            <!-- Vision -->
-            <div class="p-6 rounded-3xl bg-slate-50/70 border border-slate-100 hover:border-indigo-200 hover:bg-indigo-50/30 transition-all space-y-3">
-                <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-xl shadow-sm">
-                    <i class="fa-solid fa-eye"></i>
-                </div>
-                <h3 class="text-lg font-black text-slate-900">Technological Vision</h3>
-                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    To pioneer healthcare automation by integrating real-time live queues, instant digital prescriptions, and cloud-synced patient medical dossiers that empower physicians and safeguard patient privacy.
-                </p>
-            </div>
-
-            <!-- Ethical Standard -->
-            <div class="p-6 rounded-3xl bg-slate-50/70 border border-slate-100 hover:border-emerald-200 hover:bg-emerald-50/30 transition-all space-y-3">
-                <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl shadow-sm">
-                    <i class="fa-solid fa-shield-halved"></i>
-                </div>
-                <h3 class="text-lg font-black text-slate-900">Quality &amp; Ethics</h3>
-                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    Upholding the strictest clinical safety protocols, NABH-aligned diagnostic hygiene, strict data encryption, and zero medical errors across our pharmacy and ward networks.
-                </p>
-            </div>
-        </div>
-    </div>
-
-    <!-- ========================================================================= -->
-    <!-- 4. CLINICAL DEPARTMENTS & SPECIALTIES                                      -->
-    <!-- ========================================================================= -->
-    <div class="space-y-4">
+      <div class="p-5 rounded-2xl bg-[#FAF7F2] border border-[#E2D9CC] flex flex-col justify-between gap-3">
         <div>
-            <div class="flex items-center gap-2 mb-1">
-                <span class="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-sm font-bold">
-                    <i class="fa-solid fa-stethoscope"></i>
-                </span>
-                <h2 class="text-2xl font-black text-slate-900 tracking-tight">Specialized Clinical Departments</h2>
-            </div>
-            <p class="text-sm text-slate-500">Comprehensive medical specialties housed within our integrated hospital complex.</p>
+          <div class="flex items-center justify-between mb-3">
+            <span class="w-8 h-8 rounded-xl bg-[#0F6B58] text-white font-extrabold text-xs flex items-center justify-center cp-num">02</span>
+            <span class="text-[11px] font-bold text-[#5C6470] uppercase tracking-wider">Triage</span>
+          </div>
+          <h3 class="text-base font-extrabold text-[#182026]">Vitals &amp; Waiting Lounge</h3>
+          <p class="text-xs text-[#4B5563] mt-1.5 leading-relaxed">
+            Nursing staff verify baseline vitals and direct urgent emergency cases straight to priority triage without waiting in routine lines.
+          </p>
         </div>
+        <div class="text-[11px] font-bold text-[#0F6B58] cp-mono">Live Queue Visibility</div>
+      </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-            
-            <!-- Cardiology -->
-            <div class="apple-card p-5 bg-white border border-slate-200/80 hover:border-rose-300 hover:shadow-md transition group">
-                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg mb-3 group-hover:scale-110 transition-transform">
-                    <i class="fa-solid fa-heart-pulse"></i>
-                </div>
-                <h4 class="font-extrabold text-slate-900 text-base">Cardiology &amp; CCU</h4>
-                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Advanced ECG, echocardiography, cardiac intensive monitoring, and emergency intervention.</p>
-            </div>
-
-            <!-- General Medicine -->
-            <div class="apple-card p-5 bg-white border border-slate-200/80 hover:border-blue-300 hover:shadow-md transition group">
-                <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg mb-3 group-hover:scale-110 transition-transform">
-                    <i class="fa-solid fa-user-doctor"></i>
-                </div>
-                <h4 class="font-extrabold text-slate-900 text-base">General Medicine</h4>
-                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Comprehensive outpatient consultations, internal medicine, fever diagnostics, and preventive check-ups.</p>
-            </div>
-
-            <!-- Emergency & Trauma -->
-            <div class="apple-card p-5 bg-white border border-slate-200/80 hover:border-amber-300 hover:shadow-md transition group">
-                <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg mb-3 group-hover:scale-110 transition-transform">
-                    <i class="fa-solid fa-truck-medical"></i>
-                </div>
-                <h4 class="font-extrabold text-slate-900 text-base">Emergency &amp; Trauma</h4>
-                <p class="text-xs text-slate-500 mt-1 leading-relaxed">24/7 rapid triage desk, acute emergency care, accident trauma resuscitation, and critical stabilization.</p>
-            </div>
-
-            <!-- Neurology -->
-            <div class="apple-card p-5 bg-white border border-slate-200/80 hover:border-purple-300 hover:shadow-md transition group">
-                <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-lg mb-3 group-hover:scale-110 transition-transform">
-                    <i class="fa-solid fa-brain"></i>
-                </div>
-                <h4 class="font-extrabold text-slate-900 text-base">Neurology</h4>
-                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Diagnosis and therapeutic management for stroke, neuropathy, epilepsy, and neurological rehabilitation.</p>
-            </div>
-
-            <!-- Orthopedics -->
-            <div class="apple-card p-5 bg-white border border-slate-200/80 hover:border-teal-300 hover:shadow-md transition group">
-                <div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center text-lg mb-3 group-hover:scale-110 transition-transform">
-                    <i class="fa-solid fa-bone"></i>
-                </div>
-                <h4 class="font-extrabold text-slate-900 text-base">Orthopedics</h4>
-                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Fracture care, bone trauma, joint replacement surgery, spine health, and physical rehabilitation.</p>
-            </div>
-
-            <!-- Pediatrics -->
-            <div class="apple-card p-5 bg-white border border-slate-200/80 hover:border-pink-300 hover:shadow-md transition group">
-                <div class="w-10 h-10 rounded-xl bg-pink-50 text-pink-600 flex items-center justify-center text-lg mb-3 group-hover:scale-110 transition-transform">
-                    <i class="fa-solid fa-baby"></i>
-                </div>
-                <h4 class="font-extrabold text-slate-900 text-base">Pediatrics</h4>
-                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Child health wellness, pediatric immunization, neonatal observation, and adolescent medicine.</p>
-            </div>
-
-            <!-- Pulmonology -->
-            <div class="apple-card p-5 bg-white border border-slate-200/80 hover:border-cyan-300 hover:shadow-md transition group">
-                <div class="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center text-lg mb-3 group-hover:scale-110 transition-transform">
-                    <i class="fa-solid fa-lungs"></i>
-                </div>
-                <h4 class="font-extrabold text-slate-900 text-base">Pulmonology &amp; Chest</h4>
-                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Respiratory care, asthma management, acute lung infections, and ventilator oxygen therapy.</p>
-            </div>
-
-            <!-- Dermatology -->
-            <div class="apple-card p-5 bg-white border border-slate-200/80 hover:border-indigo-300 hover:shadow-md transition group">
-                <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-lg mb-3 group-hover:scale-110 transition-transform">
-                    <i class="fa-solid fa-hand-dots"></i>
-                </div>
-                <h4 class="font-extrabold text-slate-900 text-base">Dermatology</h4>
-                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Clinical dermatology, skin infection treatments, allergy testing, and therapeutic skincare.</p>
-            </div>
-
+      <div class="p-5 rounded-2xl bg-[#FAF7F2] border border-[#E2D9CC] flex flex-col justify-between gap-3">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <span class="w-8 h-8 rounded-xl bg-[#182026] text-white font-extrabold text-xs flex items-center justify-center cp-num">03</span>
+            <span class="text-[11px] font-bold text-[#5C6470] uppercase tracking-wider">Consult</span>
+          </div>
+          <h3 class="text-base font-extrabold text-[#182026]">Doctor Examination</h3>
+          <p class="text-xs text-[#4B5563] mt-1.5 leading-relaxed">
+            Your specialist reviews prior lab reports and prescriptions inside your unified dossier, records clinical notes, and prescribes treatment.
+          </p>
         </div>
+        <div class="text-[11px] font-bold text-[#182026] cp-mono">Digital Rx &amp; Lab Vault</div>
+      </div>
+
+      <div class="p-5 rounded-2xl bg-[#FAF7F2] border border-[#E2D9CC] flex flex-col justify-between gap-3">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <span class="w-8 h-8 rounded-xl bg-[#B45309] text-white font-extrabold text-xs flex items-center justify-center cp-num">04</span>
+            <span class="text-[11px] font-bold text-[#5C6470] uppercase tracking-wider">Continuity</span>
+          </div>
+          <h3 class="text-base font-extrabold text-[#182026]">Ward Care or QR Follow-Up</h3>
+          <p class="text-xs text-[#4B5563] mt-1.5 leading-relaxed">
+            Inpatients transition to monitored HDU, ICU, or general ward beds; outpatients leave with a lifetime QR pass for instant future visits.
+          </p>
+        </div>
+        <div class="text-[11px] font-bold text-[#B45309] cp-mono">Zero-Login QR Health Pass</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================= -->
+  <!-- 4. INPATIENT ENVIRONMENT & HOSPITAL PHOTOGRAPHY                           -->
+  <!-- ========================================================================= -->
+  <section class="cp-about-reveal grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+    <div class="lg:col-span-5 cp-card overflow-hidden bg-white flex flex-col">
+      <div class="relative h-56 sm:h-64 bg-[#FAF7F2] overflow-hidden">
+        <img
+          src="images/Waiting Lounge.png"
+          alt="Waiting Lounge and Care Facilities at <?php echo htmlspecialchars($hospital_name); ?>"
+          class="w-full h-full object-cover"
+          onerror="this.onerror=null; this.src='images/Consulting.png';"
+        >
+      </div>
+      <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-3">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#0F6B58]">Inpatient &amp; Critical Care</span>
+          <h3 class="text-lg font-extrabold text-[#182026] mt-1">Monitored Ward &amp; I.C.U. Stations</h3>
+          <p class="text-xs sm:text-sm text-[#4B5563] mt-1.5 leading-relaxed">
+            Dedicated ICU, HDU, and general recovery beds equipped with structured hourly vital logging (pulse, BP, SpO2, temperature, respiration) directly linked to the patient dossier.
+          </p>
+        </div>
+        <div class="pt-3 border-t border-[#E2D9CC] flex items-center justify-between text-xs">
+          <span class="font-bold text-[#5C6470]">Live Occupancy Status</span>
+          <span class="font-extrabold text-[#0F6B58] cp-num cp-mono"><?php echo htmlspecialchars($bedsMetric); ?> Available</span>
+        </div>
+      </div>
     </div>
 
-    <!-- ========================================================================= -->
-    <!-- 5. ABOUT THE CLINICAL OS: SYSTEM ARCHITECTURE & FEATURES                   -->
-    <!-- ========================================================================= -->
-    <div class="apple-card p-6 sm:p-10 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl shadow-xl space-y-6 relative overflow-hidden">
-        <div class="absolute -right-20 -bottom-20 w-80 h-80 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
+    <!-- Mission & Clinical Governance Pillars -->
+    <div class="lg:col-span-7 cp-card p-5 sm:p-8 bg-white flex flex-col justify-between gap-6">
+      <div>
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#A8432A]">Clinical Principles</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-[#182026] tracking-tight mt-1">
+          Built for Patient Safety &amp; Zero Paperwork Delays
+        </h2>
+        <p class="text-xs sm:text-sm text-[#4B5563] mt-1.5 leading-relaxed">
+          Every workflow in CarePulse OS keeps clinical data accurate, on-premises, and immediately accessible to authorized doctors and nursing teams.
+        </p>
+      </div>
 
-        <div class="relative z-10 max-w-3xl">
-            <span class="text-xs font-mono font-bold uppercase tracking-wider text-indigo-300 bg-indigo-900/60 px-3 py-1 rounded-full border border-indigo-700/60">
-                Hospital Operating System
-            </span>
-            <h2 class="text-2xl sm:text-3xl font-black mt-3 tracking-tight text-white">
-                Engineered for Modern Clinical Workflow &amp; Operational Excellence
-            </h2>
-            <p class="text-slate-300 text-sm sm:text-base mt-2 leading-relaxed">
-                The BHOOMA Hospital Management System is designed to replace cumbersome paper logs with an ultra-responsive, real-time operating workspace. Designed for doctors, nurses, receptionists, and hospital administrators.
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E2D9CC] space-y-2">
+          <div class="w-10 h-10 rounded-xl bg-[#FCEEE9] border border-[#F2C9BE] text-[#A8432A] flex items-center justify-center text-base">
+            <i class="fa-solid fa-hand-holding-medical"></i>
+          </div>
+          <h3 class="text-sm font-extrabold text-[#182026]">Empathetic Triage</h3>
+          <p class="text-xs text-[#4B5563] leading-relaxed">
+            Transparent queue progression reduces reception crowding and prioritizes urgent cases safely.
+          </p>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E2D9CC] space-y-2">
+          <div class="w-10 h-10 rounded-xl bg-[#E7F5F1] border border-[#A7DFD2] text-[#0F6B58] flex items-center justify-center text-base">
+            <i class="fa-solid fa-folder-open"></i>
+          </div>
+          <h3 class="text-sm font-extrabold text-[#182026]">Unified Dossiers</h3>
+          <p class="text-xs text-[#4B5563] leading-relaxed">
+            Prescriptions, lab uploads, and bed observations remain archived under one lifetime patient MRN.
+          </p>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E2D9CC] space-y-2">
+          <div class="w-10 h-10 rounded-xl bg-[#182026] text-white flex items-center justify-center text-base">
+            <i class="fa-solid fa-shield-halved"></i>
+          </div>
+          <h3 class="text-sm font-extrabold text-[#182026]">On-Premises Privacy</h3>
+          <p class="text-xs text-[#4B5563] leading-relaxed">
+            Role-based access controls, audit logs, and local SQL backups protect every clinical record.
+          </p>
+        </div>
+      </div>
+
+      <div class="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E2D9CC] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <img src="images/Available.png" alt="Bhooma Medicare Front Desk" class="w-14 h-14 rounded-xl object-cover border border-[#E2D9CC] shrink-0" onerror="this.style.display='none';">
+          <div>
+            <div class="text-xs font-extrabold text-[#182026]">Revisit Ready in One Scan</div>
+            <p class="text-[11px] text-[#4B5563] mt-0.5">
+              Every registered patient receives a permanent QR pass for instant front-desk check-in and medical file retrieval.
             </p>
+          </div>
         </div>
+        <?php if ($isLoggedIn): ?>
+          <a href="patients.php" class="cp-btn cp-btn-secondary !min-h-[44px] !text-xs shrink-0">Patient Directory</a>
+        <?php else: ?>
+          <a href="patient_book.php" class="cp-btn cp-btn-secondary !min-h-[44px] !text-xs shrink-0">Book Consultation</a>
+        <?php endif; ?>
+      </div>
+    </div>
+  </section>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 pt-4 relative z-10">
-            <div class="bg-white/5 backdrop-blur-md p-5 rounded-2xl border border-white/10 space-y-2">
-                <div class="text-indigo-400 text-xl font-bold"><i class="fa-solid fa-bolt"></i></div>
-                <h4 class="font-bold text-white text-base">Live 4-Stage Kanban Pipeline</h4>
-                <p class="text-xs text-slate-300 leading-relaxed">Visual token progression from Reception Check-In to Waiting Lounge, Doctor Consulting Room, and Final Discharge.</p>
-            </div>
-
-            <div class="bg-white/5 backdrop-blur-md p-5 rounded-2xl border border-white/10 space-y-2">
-                <div class="text-emerald-400 text-xl font-bold"><i class="fa-solid fa-chart-line"></i></div>
-                <h4 class="font-bold text-white text-base">Interactive Intelligence &amp; Analytics</h4>
-                <p class="text-xs text-slate-300 leading-relaxed">Filter appointment trends by doctor and timeline using interactive Chart.js graphs, status doughnuts, and department load charts.</p>
-            </div>
-
-            <div class="bg-white/5 backdrop-blur-md p-5 rounded-2xl border border-white/10 space-y-2">
-                <div class="text-purple-400 text-xl font-bold"><i class="fa-solid fa-folder-medical"></i></div>
-                <h4 class="font-bold text-white text-base">Electronic Medical Vault</h4>
-                <p class="text-xs text-slate-300 leading-relaxed">Perpetual patient histories, digital prescriptions, laboratory test files, diagnostic records, and timeline event logs.</p>
-            </div>
-
-            <div class="bg-white/5 backdrop-blur-md p-5 rounded-2xl border border-white/10 space-y-2">
-                <div class="text-amber-400 text-xl font-bold"><i class="fa-solid fa-clipboard-user"></i></div>
-                <h4 class="font-bold text-white text-base">Workforce &amp; Attendance</h4>
-                <p class="text-xs text-slate-300 leading-relaxed">Automatic shift tracking, daily attendance rates, duty rosters, and role-based staff authentication.</p>
-            </div>
-
-            <div class="bg-white/5 backdrop-blur-md p-5 rounded-2xl border border-white/10 space-y-2">
-                <div class="text-rose-400 text-xl font-bold"><i class="fa-solid fa-bed-pulse"></i></div>
-                <h4 class="font-bold text-white text-base">Ward &amp; Bed Occupancy</h4>
-                <p class="text-xs text-slate-300 leading-relaxed">Real-time bed availability tracking across ICU, High Dependency Units, and General Wards with one-click admissions.</p>
-            </div>
-
-            <div class="bg-white/5 backdrop-blur-md p-5 rounded-2xl border border-white/10 space-y-2">
-                <div class="text-sky-400 text-xl font-bold"><i class="fa-solid fa-database"></i></div>
-                <h4 class="font-bold text-white text-base">Disaster Recovery Backups</h4>
-                <p class="text-xs text-slate-300 leading-relaxed">Instant one-click SQL database snapshot generation, archive downloads, and safe data restoration protection.</p>
-            </div>
-        </div>
-
-        <div class="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-400 relative z-10">
-            <span>Powered by PHP 8.2 &bull; MySQL &bull; Tailwind CSS &bull; Chart.js</span>
-            <a href="guide.php" class="text-indigo-300 hover:text-white font-bold flex items-center gap-1.5 transition">
-                <span>View Complete Beginner System Guide</span> <i class="fa-solid fa-arrow-right text-xs"></i>
-            </a>
-        </div>
+  <!-- ========================================================================= -->
+  <!-- 5. CLINICAL DEPARTMENTS (LIVE FROM MARIADB WHEN AVAILABLE)                -->
+  <!-- ========================================================================= -->
+  <section class="cp-about-reveal space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+      <div>
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#0F6B58]">Medical Specialties</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-[#182026] tracking-tight mt-0.5">
+          Clinical Departments
+        </h2>
+      </div>
+      <span class="text-xs font-semibold text-[#5C6470] cp-num">
+        <?php echo count($liveDepartments); ?> Active Care Units
+      </span>
     </div>
 
-    <!-- ========================================================================= -->
-    <!-- 6. CONTACT, LOCATION & EMERGENCY ACCESS                                   -->
-    <!-- ========================================================================= -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        <!-- Emergency Triage Contact -->
-        <div class="apple-card p-6 bg-white border border-slate-200/80 flex flex-col justify-between">
-            <div>
-                <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-xl mb-4">
-                    <i class="fa-solid fa-phone-volume"></i>
-                </div>
-                <h3 class="text-lg font-black text-slate-900">Emergency &amp; Ambulance</h3>
-                <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-                    Direct hotline for casualty admission, ICU bed reservation, and emergency ambulance dispatch.
-                </p>
-                <div class="mt-4 p-3 bg-rose-50/70 border border-rose-200 rounded-xl space-y-1">
-                    <div class="text-xs font-bold text-rose-800">24/7 Hotline:</div>
-                    <div class="text-lg font-mono font-black text-rose-700">+91 98989 89898 / 108</div>
-                </div>
-            </div>
-            <div class="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-400">
-                Staffed round the clock by emergency coordinators.
-            </div>
-        </div>
-
-        <!-- OPD & Consultation Desk -->
-        <div class="apple-card p-6 bg-white border border-slate-200/80 flex flex-col justify-between">
-            <div>
-                <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl mb-4">
-                    <i class="fa-regular fa-clock"></i>
-                </div>
-                <h3 class="text-lg font-black text-slate-900">OPD Consultation Hours</h3>
-                <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-                    General Outpatient and specialist consultation timings across morning and evening slots.
-                </p>
-                <div class="mt-4 p-3 bg-indigo-50/70 border border-indigo-200 rounded-xl space-y-1 text-xs text-indigo-900">
-                    <div><strong>Morning Slot:</strong> 09:00 AM &ndash; 01:00 PM</div>
-                    <div><strong>Evening Slot:</strong> 02:00 PM &ndash; 07:00 PM</div>
-                    <div><strong>Emergency Trauma:</strong> Open 24 Hours (All 7 Days)</div>
-                </div>
-            </div>
-            <div class="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-400">
-                Prior booking recommended via the portal.
-            </div>
-        </div>
-
-        <!-- Campus Location & Address -->
-        <div class="apple-card p-6 bg-white border border-slate-200/80 flex flex-col justify-between">
-            <div>
-                <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center text-xl mb-4">
-                    <i class="fa-solid fa-location-dot"></i>
-                </div>
-                <h3 class="text-lg font-black text-slate-900">Hospital Campus</h3>
-                <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-                    Centrally located healthcare campus with dedicated ambulance parking and visitor reception.
-                </p>
-                <div class="mt-4 p-3 bg-teal-50/70 border border-teal-200 rounded-xl space-y-1 text-xs text-teal-900">
-                    <div class="font-bold">BHOOMA Medicare Hospital &amp; I.C.U Campus</div>
-                    <div class="text-[11px] text-teal-800 leading-relaxed">Opp. Civil Hospital Road, Medical Hub, Ahmedabad, Gujarat, India.</div>
-                    <div class="text-[11px] font-mono text-teal-700">info@bhoomamedicare.com</div>
-                </div>
-            </div>
-            <div class="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-400">
-                Wheelchair and stretcher accessible entrance.
-            </div>
-        </div>
-
+    <?php if (empty($liveDepartments)): ?>
+    <div class="cp-card p-6 sm:p-8 bg-white text-center space-y-2">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-[#FAF7F2] border border-[#E2D9CC] text-[#5C6470] flex items-center justify-center text-lg">
+        <i class="fa-solid fa-stethoscope"></i>
+      </div>
+      <h3 class="text-base font-extrabold text-[#182026]">No clinical departments configured yet</h3>
+      <p class="text-xs sm:text-sm text-[#4B5563] max-w-md mx-auto">
+        Active clinical specialties will appear here once hospital departments are added.
+      </p>
     </div>
+    <?php else: ?>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <?php foreach ($liveDepartments as $dept):
+        $dName = $dept['name'];
+        $dIconRaw = trim((string)($dept['icon'] ?? 'fa-stethoscope'));
+        $dIcon = preg_match('/^fa-(solid|regular|brands)\s+/', $dIconRaw)
+            ? $dIconRaw
+            : (strpos($dIconRaw, 'fa-') === 0 ? 'fa-solid ' . $dIconRaw : 'fa-solid fa-stethoscope');
+        $dDesc = $departmentDescriptions[$dName] ?? 'Specialized outpatient consultations, diagnostic evaluation, and continuity care.';
+      ?>
+      <div class="cp-card p-5 bg-white flex flex-col justify-between gap-3">
+        <div>
+          <div class="w-10 h-10 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC] text-[#A8432A] flex items-center justify-center text-base mb-3">
+            <i class="<?php echo htmlspecialchars($dIcon); ?>"></i>
+          </div>
+          <h3 class="text-sm sm:text-base font-extrabold text-[#182026]"><?php echo htmlspecialchars($dName); ?></h3>
+          <p class="text-xs text-[#4B5563] mt-1 leading-relaxed"><?php echo htmlspecialchars($dDesc); ?></p>
+        </div>
+      </div>
+      <?php endforeach; ?>
+    </div>
+    <?php endif; ?>
+  </section>
+
+  <!-- ========================================================================= -->
+  <!-- 6. CONTACT, HOURS & CAMPUS DETAILS                                        -->
+  <!-- ========================================================================= -->
+  <section class="cp-about-reveal space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+      <div>
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#0F6B58]">Desk &amp; Campus Directory</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-[#182026] tracking-tight mt-0.5">
+          Contact, Hours &amp; Campus Details
+        </h2>
+      </div>
+      <?php if (!$isProfileConfirmed): ?>
+      <span class="cp-pill bg-[#FEF3C7] text-[#78350F] border border-[#FCD34D] text-[11px] self-start sm:self-auto">
+        <i class="fa-solid fa-circle-info"></i>
+        <span>Pending hospital confirmation</span>
+      </span>
+      <?php endif; ?>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+      <!-- Emergency Helpline -->
+      <div class="cp-card p-6 bg-white flex flex-col justify-between gap-4">
+        <div>
+          <div class="w-11 h-11 rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[#C81E1E] flex items-center justify-center text-lg mb-4">
+            <i class="fa-solid fa-phone-volume"></i>
+          </div>
+          <h3 class="text-base sm:text-lg font-extrabold text-[#182026]">Emergency &amp; Helpline</h3>
+          <p class="text-xs text-[#4B5563] mt-1 leading-relaxed">
+            Direct desk contact for casualty triage, I.C.U. bed inquiry, and outpatient appointment support.
+          </p>
+          <div class="mt-4 p-3.5 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC] space-y-1">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#5C6470]">24/7 Hospital Helpline</span>
+              <?php if (!$isProfileConfirmed): ?>
+                <span class="text-[10px] font-bold text-[#B45309]">Pending hospital confirmation</span>
+              <?php endif; ?>
+            </div>
+            <div class="text-base font-extrabold cp-mono cp-num text-[#182026]">
+              <?php echo htmlspecialchars(CP_HELPLINE_DISPLAY); ?>
+            </div>
+            <div class="text-xs font-bold text-[#C81E1E] cp-num">
+              Emergency Ambulance: <?php echo htmlspecialchars(CP_EMERGENCY_HOTLINE); ?>
+            </div>
+          </div>
+        </div>
+        <a href="tel:<?php echo htmlspecialchars(CP_HELPLINE_TEL); ?>" class="cp-btn cp-btn-primary w-full !min-h-[44px] !text-xs cp-num">
+          <i class="fa-solid fa-phone"></i>
+          <span>Call <?php echo htmlspecialchars(CP_HELPLINE_DISPLAY); ?></span>
+        </a>
+      </div>
+
+      <!-- OPD Hours -->
+      <div class="cp-card p-6 bg-white flex flex-col justify-between gap-4">
+        <div>
+          <div class="w-11 h-11 rounded-xl bg-[#FCEEE9] border border-[#F2C9BE] text-[#A8432A] flex items-center justify-center text-lg mb-4">
+            <i class="fa-regular fa-clock"></i>
+          </div>
+          <h3 class="text-base sm:text-lg font-extrabold text-[#182026]">Consultation Hours</h3>
+          <p class="text-xs text-[#4B5563] mt-1 leading-relaxed">
+            Scheduled outpatient specialist hours and continuous round-the-clock critical care coverage.
+          </p>
+          <div class="mt-4 p-3.5 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC] space-y-2 text-xs text-[#182026]">
+            <div>
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#5C6470]">Outpatient (OPD)</span>
+                <?php if (!$isProfileConfirmed): ?>
+                  <span class="text-[10px] font-bold text-[#B45309]">Pending hospital confirmation</span>
+                <?php endif; ?>
+              </div>
+              <strong class="cp-num"><?php echo htmlspecialchars(CP_OPD_HOURS); ?></strong>
+            </div>
+            <div class="pt-1.5 border-t border-[#E2D9CC]">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#0F6B58] block">Emergency &amp; I.C.U.</span>
+              <strong class="cp-num"><?php echo htmlspecialchars(CP_EMERGENCY_HOURS); ?></strong>
+            </div>
+          </div>
+        </div>
+        <a href="<?php echo $isLoggedIn ? 'book.php' : 'patient_book.php'; ?>" class="cp-btn cp-btn-secondary w-full !min-h-[44px] !text-xs">
+          <i class="fa-solid fa-calendar-plus text-[#A8432A]"></i>
+          <span>Schedule Outpatient Visit</span>
+        </a>
+      </div>
+
+      <!-- Campus & Desk -->
+      <div class="cp-card p-6 bg-white flex flex-col justify-between gap-4">
+        <div>
+          <div class="w-11 h-11 rounded-xl bg-[#E7F5F1] border border-[#A7DFD2] text-[#0F6B58] flex items-center justify-center text-lg mb-4">
+            <i class="fa-solid fa-location-dot"></i>
+          </div>
+          <h3 class="text-base sm:text-lg font-extrabold text-[#182026]">Hospital Campus</h3>
+          <p class="text-xs text-[#4B5563] mt-1 leading-relaxed">
+            Accessible ground-floor reception desk with stretcher and wheelchair entry for inpatient and outpatient visits.
+          </p>
+          <div class="mt-4 p-3.5 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC] space-y-1.5 text-xs">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="font-extrabold text-[#182026]"><?php echo htmlspecialchars($hospital_name); ?></span>
+              <?php if (!$isProfileConfirmed): ?>
+                <span class="text-[10px] font-bold text-[#B45309]">Pending hospital confirmation</span>
+              <?php endif; ?>
+            </div>
+            <div class="text-[#4B5563] font-medium">
+              <?php
+                $campusLocation = (defined('CP_HOSPITAL_ADDRESS') && CP_HOSPITAL_ADDRESS !== '')
+                    ? CP_HOSPITAL_ADDRESS . ', ' . CP_HOSPITAL_CITY
+                    : CP_HOSPITAL_CITY;
+                echo htmlspecialchars($campusLocation);
+              ?>
+            </div>
+            <div class="cp-mono text-[11px] text-[#0F6B58] font-bold break-all"><?php echo htmlspecialchars(CP_HOSPITAL_EMAIL); ?></div>
+          </div>
+        </div>
+        <?php if ($isLoggedIn): ?>
+        <a href="guide.php" class="cp-btn cp-btn-ink w-full !min-h-[44px] !text-xs">
+          <i class="fa-solid fa-book-open text-[#F2C9BE]"></i>
+          <span>Read CarePulse OS Manual</span>
+        </a>
+        <?php else: ?>
+        <a href="login.php" class="cp-btn cp-btn-ink w-full !min-h-[44px] !text-xs">
+          <i class="fa-solid fa-right-to-bracket text-[#F2C9BE]"></i>
+          <span>Staff Workspace Login</span>
+        </a>
+        <?php endif; ?>
+      </div>
+    </div>
+  </section>
 
 </div>
 
-<?php include 'includes/footer.php'; ?>
+<script>
+  window.addEventListener('DOMContentLoaded', () => {
+    if (window.CarePulseMotion) {
+      CarePulseMotion.staggerEnter('.cp-about-reveal', { y: 12, duration: 0.24, stagger: 0.04 });
+    }
+  });
+</script>
+
+<?php
+if ($isLoggedIn) {
+    include __DIR__ . '/includes/footer.php';
+} else {
+    include __DIR__ . '/includes/public_footer.php';
+}
+?>

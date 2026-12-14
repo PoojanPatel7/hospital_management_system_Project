@@ -1,6 +1,12 @@
 <?php
 require_once __DIR__ . '/../db.php';
 
+// Support upload action routed to files.php
+if (isset($_REQUEST['action']) && $_REQUEST['action'] === 'upload') {
+    require __DIR__ . '/files.php';
+    exit;
+}
+
 // Discard any previous buffer/whitespace so binary headers are clean
 while (ob_get_level()) {
     ob_end_clean();
@@ -51,26 +57,36 @@ if ($fileId > 0) {
     $row = $stmt->get_result()->fetch_assoc();
 
     if (!$row) {
+        // Fallback: check images table
+        $imgStmt = $conn->prepare("SELECT id, patient_id, image_name as title, image_name as file_name, image_type as mime_type, file_size, image_data as file_data, image_path as file_path, thumbnail_path, uploaded_by_id FROM images WHERE id = ?");
+        if ($imgStmt) {
+            $imgStmt->bind_param("i", $fileId);
+            $imgStmt->execute();
+            $row = $imgStmt->get_result()->fetch_assoc();
+        }
+    }
+
+    if (!$row) {
         http_response_code(404);
         die("404 Not Found: Medical record file not found.");
     }
 
     // Permission check
-    $is_admin = (!empty($_SESSION['is_admin']) || (!empty($_SESSION['hospital_id']) && empty($_SESSION['staff_id'])));
+    $is_admin = (!empty($_SESSION['is_admin']) 
+        || (isset($_SESSION['user_type']) && $_SESSION['user_type'] === 'admin') 
+        || (!empty($_SESSION['hospital_id']) && empty($_SESSION['staff_id']))
+        || (isset($_SESSION['staff_role']) && (strtolower($_SESSION['staff_role']) === 'system administrator' || strpos(strtolower($_SESSION['staff_role']), 'admin') !== false)));
     $current_staff_id = (int)($_SESSION['staff_id'] ?? 0);
     
     $can_view = $is_admin;
     if (!$can_view && $current_staff_id > 0) {
-        if (checkStaffPermission($conn, $current_staff_id, 'can_view_files') || 
-            checkStaffPermission($conn, $current_staff_id, 'can_upload_files') || 
-            checkStaffPermission($conn, $current_staff_id, 'can_upload') ||
-            ((int)($row['uploaded_by_id'] ?? 0) === $current_staff_id)) {
+        if (checkStaffPermission($conn, $current_staff_id, 'can_view_files')) {
             $can_view = true;
         }
     }
     
-    // Allow public patient access via lifetime QR token
-    if (!$can_view && !empty($qrToken)) {
+    // Allow public patient access via lifetime QR token ONLY IF not a logged-in staff member
+    if (!$can_view && $current_staff_id === 0 && !$is_admin && !empty($qrToken)) {
         $qrCheck = $conn->prepare("SELECT id FROM patients WHERE id = ? AND qr_token = ?");
         if ($qrCheck) {
             $qrCheck->bind_param("ss", $row['patient_id'], $qrToken);
@@ -83,7 +99,7 @@ if ($fileId > 0) {
 
     if (!$can_view) {
         http_response_code(403);
-        die("403 Forbidden: You do not have permission to view patient files.");
+        die("403 Forbidden: You do not have permission to view patient files. (Upload-Only authorization)");
     }
 
     $patient_id = $row['patient_id'];
@@ -120,6 +136,25 @@ if ($fileId > 0) {
         $binaryData = file_get_contents($servePath);
         if (!$mimeType) {
             $mimeType = mime_content_type($servePath);
+        }
+    }
+
+    // Additional fallback paths in case files moved to normal/ or bed_time/
+    if (empty($binaryData) && !empty($fileName)) {
+        $baseName = basename($fileName);
+        $candidatePaths = [
+            __DIR__ . "/../uploads/patients/{$patient_id}/normal/{$baseName}",
+            __DIR__ . "/../uploads/patients/{$patient_id}/normal/thumbnails/{$baseName}",
+            __DIR__ . "/../uploads/patients/{$patient_id}/originals/{$baseName}",
+            __DIR__ . "/../uploads/patients/{$patient_id}/thumbnails/{$baseName}",
+            __DIR__ . "/../uploads/{$baseName}"
+        ];
+        foreach ($candidatePaths as $cp) {
+            if (file_exists($cp) && is_file($cp)) {
+                $binaryData = file_get_contents($cp);
+                if (!$mimeType) $mimeType = @mime_content_type($cp);
+                break;
+            }
         }
     }
     
