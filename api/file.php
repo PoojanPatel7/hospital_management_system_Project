@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../db.php';
+require_once __DIR__ . '/_guard.php';
 
 // Support upload action routed to files.php
 if (isset($_REQUEST['action']) && $_REQUEST['action'] === 'upload') {
@@ -14,26 +14,71 @@ while (ob_get_level()) {
 
 $fileId = (int)($_GET['id'] ?? ($_GET['patient_file_id'] ?? 0));
 $staffId = (int)($_GET['staff_id'] ?? 0);
+$hospitalLogoId = (int)($_GET['hospital_logo'] ?? 0);
 $download = isset($_GET['download']);
 $thumb = isset($_GET['thumb']);
 $qrToken = trim($_GET['token'] ?? '');
 
 // -------------------------------------------------------------
-// 1. STREAM STAFF AVATAR
+// 0. STREAM HOSPITAL BRANDING LOGO (Public/Session safe branding asset)
+// -------------------------------------------------------------
+if ($hospitalLogoId > 0) {
+    $stmt = $conn->prepare("SELECT logo_data, logo_mime, logo_path FROM hospitals WHERE id = ? LIMIT 1");
+    if ($stmt) {
+        $stmt->bind_param("i", $hospitalLogoId);
+        $stmt->execute();
+        $hRow = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+
+        if ($hRow && !empty($hRow['logo_data'])) {
+            $mime = $hRow['logo_mime'] ?: 'image/png';
+            header("Content-Type: " . $mime);
+            header("Content-Length: " . strlen($hRow['logo_data']));
+            header("Cache-Control: public, max-age=3600");
+            echo $hRow['logo_data'];
+            exit;
+        }
+        if ($hRow && !empty($hRow['logo_path'])) {
+            $disk = __DIR__ . '/../' . ltrim($hRow['logo_path'], '/');
+            if (is_file($disk)) {
+                header("Content-Type: " . (@mime_content_type($disk) ?: 'image/png'));
+                header("Content-Length: " . filesize($disk));
+                header("Cache-Control: public, max-age=3600");
+                readfile($disk);
+                exit;
+            }
+        }
+    }
+    $fallbackLogo = __DIR__ . '/../images/Logo.png';
+    if (is_file($fallbackLogo)) {
+        header("Content-Type: image/png");
+        header("Content-Length: " . filesize($fallbackLogo));
+        readfile($fallbackLogo);
+        exit;
+    }
+    http_response_code(404);
+    exit;
+}
+
+// -------------------------------------------------------------
+// 1. STREAM STAFF AVATAR (Authenticated Hospital Member Only)
 // -------------------------------------------------------------
 if ($staffId > 0) {
-    $stmt = $conn->prepare("SELECT id, first_name, last_name, avatar_data, avatar_mime FROM staff WHERE id = ?");
-    $stmt->bind_param("i", $staffId);
+    $auth = cp_require_auth();
+    $hid = $auth['hospital_id'];
+    $stmt = $conn->prepare("SELECT id, first_name, last_name, avatar, avatar_data, avatar_mime FROM staff WHERE id = ? AND hospital_id = ? LIMIT 1");
+    $stmt->bind_param("ii", $staffId, $hid);
     $stmt->execute();
     $row = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
 
     if ($row && !empty($row['avatar_data'])) {
         $data = $row['avatar_data'];
         $mime = $row['avatar_mime'] ?: 'image/jpeg';
-        
+
         header("Content-Type: " . $mime);
         header("Content-Length: " . strlen($data));
-        header("Cache-Control: public, max-age=86400");
+        header("Cache-Control: private, max-age=3600");
         $etag = md5('staff_' . $staffId . '_' . strlen($data));
         header("ETag: \"$etag\"");
 
@@ -45,6 +90,18 @@ if ($staffId > 0) {
         echo $data;
         exit;
     }
+    if ($row && !empty($row['avatar']) && strpos($row['avatar'], 'uploads/') !== false) {
+        $diskAv = __DIR__ . '/../' . ltrim($row['avatar'], '/');
+        if (is_file($diskAv)) {
+            header("Content-Type: " . (@mime_content_type($diskAv) ?: 'image/jpeg'));
+            header("Content-Length: " . filesize($diskAv));
+            header("Cache-Control: private, max-age=3600");
+            readfile($diskAv);
+            exit;
+        }
+    }
+    http_response_code(404);
+    die("Avatar not found.");
 }
 
 // -------------------------------------------------------------
@@ -208,30 +265,33 @@ if ($fileId > 0) {
 }
 
 // -------------------------------------------------------------
-// 3. STREAM BY FILE NAME OR PATH
+// 3. STREAM BY FILE NAME OR PATH (Authenticated & Permission-Guarded)
 // -------------------------------------------------------------
 $rawPath = trim($_GET['path'] ?? ($_GET['file'] ?? ''));
 if ($rawPath !== '') {
+    $auth = cp_require_permission('can_view_files', 'Permission denied: Viewing patient archive files requires can_view_files authorization.');
     $cleanPath = basename(preg_replace('/\?.*$/', '', $rawPath));
     $stmt = $conn->prepare("SELECT id, file_data, mime_type, file_name FROM patient_files WHERE file_name = ? OR file_path LIKE ? LIMIT 1");
     $likePath = "%" . $cleanPath . "%";
     $stmt->bind_param("ss", $cleanPath, $likePath);
     $stmt->execute();
     $row = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
 
     if ($row && !empty($row['file_data'])) {
         $mime = $row['mime_type'] ?: 'application/octet-stream';
         header("Content-Type: " . $mime);
         header("Content-Length: " . strlen($row['file_data']));
         header("Content-Disposition: inline; filename=\"" . addslashes($row['file_name']) . "\"");
-        header("Cache-Control: public, max-age=86400");
+        header("Cache-Control: private, max-age=3600");
         echo $row['file_data'];
         exit;
     }
 
-    $diskPath = __DIR__ . '/../uploads/' . $cleanPath;
-    if (file_exists($diskPath) && !str_ends_with(strtolower($cleanPath), '.php')) {
-        header("Content-Type: " . mime_content_type($diskPath));
+    $uploadsRoot = realpath(__DIR__ . '/../uploads');
+    $diskPath = $uploadsRoot ? realpath(__DIR__ . '/../uploads/' . $cleanPath) : false;
+    if ($diskPath && $uploadsRoot && str_starts_with($diskPath, $uploadsRoot) && is_file($diskPath) && !str_ends_with(strtolower($cleanPath), '.php')) {
+        header("Content-Type: " . (@mime_content_type($diskPath) ?: 'application/octet-stream'));
         header("Content-Length: " . filesize($diskPath));
         readfile($diskPath);
         exit;

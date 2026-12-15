@@ -1,21 +1,15 @@
 <?php
-require_once __DIR__ . '/../db.php';
-if (session_status() === PHP_SESSION_NONE) session_start();
+require_once __DIR__ . '/_guard.php';
 
 header('Content-Type: application/json');
+$auth = cp_require_auth();
 $action = $_GET['action'] ?? '';
-$hospital_id = (int)($_SESSION['hospital_id'] ?? 0);
-$is_admin = (bool)($_SESSION['is_admin'] ?? false);
-$staff_id = (int)($_SESSION['staff_id'] ?? 0);
+$hospital_id = $auth['hospital_id'];
+$is_admin = !empty($auth['is_admin']);
+$staff_id = (int)$auth['staff_id'];
 
-if (!$hospital_id && !$staff_id) {
-    http_response_code(401);
-    echo json_encode(['status' => 'error', 'message' => 'Authentication required.']);
-    exit;
-}
-
-if (!$hospital_id) {
-    $hospital_id = 1;
+if (strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    cp_verify_csrf();
 }
 
 if ($action === 'get_all') {

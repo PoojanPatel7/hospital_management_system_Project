@@ -101,8 +101,8 @@ async function generatePatientPDF(patientId, options = {}) {
         // ================= PAGE 1: COVER PAGE =================
         let currentY = 20;
 
-        // Hospital Logo
-        const logoUrl = 'images/Logo.png';
+        // Hospital Logo (dynamic hospital_settings / profile logo with fallback)
+        const logoUrl = String(data.hospital?.logo_url || 'images/Logo.png');
         const logoObj = await loadImageAsBase64(logoUrl);
         if (logoObj && logoObj.dataUrl && logoObj.width > 0 && logoObj.height > 0) {
             try {
@@ -402,3 +402,247 @@ async function generatePatientPDF(patientId, options = {}) {
         }
     }
 }
+
+/**
+ * Generates an official CarePulse OS Inpatient / Clinical Discharge Summary PDF
+ * using hospital profile metadata, vitals logs, diagnoses, prescriptions, and discharge advice.
+ */
+async function generateDischargeSummaryPdf(patientId, options = {}) {
+    if (!patientId) return;
+
+    try {
+        if (typeof window.jspdf === 'undefined' || typeof window.jspdf.jsPDF !== 'function') {
+            throw new Error("PDF generator library (jsPDF) is not loaded on this page.");
+        }
+
+        if (typeof showToast === 'function') {
+            showToast('Generating Discharge PDF', 'Compiling inpatient vitals, diagnoses & discharge advice...', 'info');
+        }
+
+        const res = await fetch(`api/pdf.php?action=get_pdf_data&patient_id=${encodeURIComponent(patientId)}`);
+        const data = await res.json();
+        if (data.status !== 'success') {
+            throw new Error(data.message || 'Unable to load clinical discharge data.');
+        }
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+        const pageW = Number(doc.internal.pageSize.getWidth().toFixed(2));
+        const pageH = Number(doc.internal.pageSize.getHeight().toFixed(2));
+        const margin = 16;
+        const contentW = pageW - (margin * 2);
+
+        const h = data.hospital || {};
+        const pt = data.patient || {};
+        const appts = Array.isArray(data.appointments) ? data.appointments : [];
+        const obsList = Array.isArray(data.bed_observations) ? data.bed_observations : [];
+        const latestAppt = appts[0] || {};
+        const latestObs = obsList[0] || {};
+
+        let y = 14;
+
+        // Letterhead Header
+        const logoUrl = String(h.logo_url || 'images/Logo.png');
+        const logoObj = await loadImageAsBase64(logoUrl);
+        if (logoObj && logoObj.dataUrl && logoObj.width > 0 && logoObj.height > 0) {
+            try {
+                const maxW = 24;
+                const maxH = 18;
+                let w = maxW;
+                let ht = (logoObj.height * maxW) / logoObj.width;
+                if (ht > maxH) {
+                    ht = maxH;
+                    w = (logoObj.width * maxH) / logoObj.height;
+                }
+                doc.addImage(logoObj.dataUrl, 'JPEG', margin, y, Number(w.toFixed(2)), Number(ht.toFixed(2)), undefined, 'FAST');
+            } catch (e) {}
+        }
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(15);
+        doc.setTextColor(24, 32, 38);
+        doc.text(String(h.name || 'CarePulse Hospital').toUpperCase(), margin + 28, y + 5);
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8.5);
+        doc.setTextColor(92, 100, 112);
+        const addrLine = [h.address, h.phone ? `Tel: ${h.phone}` : ''].filter(Boolean).join('  |  ');
+        if (addrLine) doc.text(addrLine, margin + 28, y + 10);
+        const regLine = [h.registration_no ? `Reg: ${h.registration_no}` : '', h.gst_no ? `GSTIN: ${h.gst_no}` : ''].filter(Boolean).join('  |  ');
+        if (regLine) doc.text(regLine, margin + 28, y + 14.5);
+
+        y += 22;
+        doc.setDrawColor(168, 67, 42);
+        doc.setLineWidth(0.7);
+        doc.line(margin, y, pageW - margin, y);
+        y += 6;
+
+        // Title Banner
+        doc.setFillColor(24, 32, 38);
+        doc.roundedRect(margin, y, contentW, 9, 2, 2, 'F');
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(11);
+        doc.setTextColor(255, 255, 255);
+        doc.text("DISCHARGE & CLINICAL SUMMARY", pageW / 2, y + 6, { align: 'center' });
+        y += 13;
+
+        function ensureSpace(needed = 24) {
+            if (y + needed > pageH - 22) {
+                doc.addPage();
+                y = 18;
+            }
+        }
+
+        function sectionTitle(label) {
+            ensureSpace(16);
+            doc.setFillColor(250, 247, 242);
+            doc.roundedRect(margin, y, contentW, 7, 1.5, 1.5, 'F');
+            doc.setDrawColor(226, 217, 204);
+            doc.roundedRect(margin, y, contentW, 7, 1.5, 1.5, 'D');
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(9.5);
+            doc.setTextColor(168, 67, 42);
+            doc.text(label.toUpperCase(), margin + 3, y + 4.8);
+            y += 10;
+        }
+
+        // Patient Demographics Box
+        const pName = String(pt.full_name || `${pt.name || ''} ${pt.surname || ''}`.trim() || 'Patient');
+        const bedLabel = String(options.bedNumber || pt.current_bed || latestAppt.bed_number || latestObs.bed_number || 'OPD / General');
+        const dischargedAt = new Date().toLocaleString();
+
+        doc.setFillColor(252, 250, 247);
+        doc.roundedRect(margin, y, contentW, 28, 2, 2, 'F');
+        doc.setDrawColor(226, 217, 204);
+        doc.roundedRect(margin, y, contentW, 28, 2, 2, 'D');
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(10);
+        doc.setTextColor(24, 32, 38);
+        doc.text(`${pName} (${pt.id || patientId})`, margin + 4, y + 6.5);
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8.5);
+        doc.setTextColor(75, 85, 99);
+        doc.text(`Age / Gender: ${pt.age || '--'} Yrs / ${pt.gender || '--'}   |   Blood Group: ${pt.blood_group || '--'}`, margin + 4, y + 12.5);
+        doc.text(`Contact: ${pt.phone || 'N/A'}   |   Bed / Unit: ${bedLabel}`, margin + 4, y + 18);
+        doc.text(`Attending Consultant: ${latestAppt.doctor_name ? 'Dr. ' + latestAppt.doctor_name : 'Hospital Duty Team'}   |   Issued: ${dischargedAt}`, margin + 4, y + 23.5);
+        y += 33;
+
+        // Diagnoses & Presenting Complaints
+        sectionTitle("Diagnosis & Clinical Findings");
+        const diags = Array.isArray(latestAppt.diagnoses) && latestAppt.diagnoses.length ? latestAppt.diagnoses.join(', ') : (latestAppt.symptoms || 'Routine clinical evaluation & inpatient observation');
+        const allergyText = latestAppt.allergies || 'NKDA / None Reported';
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(9);
+        doc.setTextColor(24, 32, 38);
+        const diagLines = doc.splitTextToSize(`Primary Diagnosis / Complaints: ${diags}`, contentW - 4);
+        doc.text(diagLines, margin + 2, y);
+        y += diagLines.length * 4.5 + 2;
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8.5);
+        doc.setTextColor(185, 28, 28);
+        doc.text(`Known Allergies: ${allergyText}`, margin + 2, y);
+        y += 7;
+
+        // Discharge Medications
+        const meds = Array.isArray(latestAppt.medicines) ? latestAppt.medicines : [];
+        if (meds.length > 0) {
+            sectionTitle("Discharge Medications (Rx)");
+            meds.slice(0, 12).forEach((m, idx) => {
+                ensureSpace(8);
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(8.5);
+                doc.setTextColor(24, 32, 38);
+                const medLine = `${idx + 1}. ${m.name || 'Medication'}  -  ${m.dose || m.dosage || ''}  (${m.freq || m.frequency || ''} ${m.days ? 'x ' + m.days + 'd' : ''})`;
+                doc.text(medLine.trim(), margin + 3, y);
+                y += 4.5;
+                if (m.note || m.instructions) {
+                    doc.setFont("helvetica", "normal");
+                    doc.setFontSize(8);
+                    doc.setTextColor(92, 100, 112);
+                    doc.text(`    Instructions: ${m.note || m.instructions}`, margin + 3, y);
+                    y += 4;
+                }
+            });
+            y += 3;
+        }
+
+        // Recent Inpatient Vitals / Monitor Summary
+        if (obsList.length > 0) {
+            sectionTitle("Inpatient Vitals & Course Summary");
+            obsList.slice(0, 6).forEach((obs) => {
+                ensureSpace(10);
+                const vitalsStr = [
+                    obs.vital_bp ? `BP ${obs.vital_bp}` : '',
+                    obs.vital_pulse ? `HR ${obs.vital_pulse}bpm` : '',
+                    obs.vital_spo2 ? `SpO2 ${obs.vital_spo2}` : '',
+                    obs.vital_temp ? `Temp ${obs.vital_temp}F` : '',
+                    obs.vital_resp ? `RR ${obs.vital_resp}` : ''
+                ].filter(Boolean).join(' | ');
+                const stamp = `${obs.observed_date || ''} ${obs.observed_time_12h || ''} (${obs.observation_hour || 'Round'})`.trim();
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(8);
+                doc.setTextColor(24, 32, 38);
+                doc.text(stamp, margin + 3, y);
+                doc.setFont("helvetica", "normal");
+                doc.setTextColor(75, 85, 99);
+                const vText = vitalsStr + (obs.notes ? ` — ${obs.notes}` : '');
+                const wrapped = doc.splitTextToSize(vText || 'Vitals stable.', contentW - 6);
+                doc.text(wrapped, margin + 3, y + 4);
+                y += 4 + wrapped.length * 4 + 2;
+            });
+            y += 2;
+        }
+
+        // Discharge Advice / Plan
+        sectionTitle("Discharge Advice & Follow-Up Plan");
+        const advice = String(options.dischargeNotes || latestAppt.doctor_notes || 'Patient condition stable on discharge. Continue prescribed medication, maintain hydration, and return immediately if red-flag symptoms appear.');
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9);
+        doc.setTextColor(24, 32, 38);
+        const adviceLines = doc.splitTextToSize(advice, contentW - 4);
+        ensureSpace(adviceLines.length * 4.8 + 18);
+        doc.text(adviceLines, margin + 2, y);
+        y += adviceLines.length * 4.8 + 10;
+
+        // Signatures & Footer
+        if (h.pdf_show_signature_line !== false) {
+            ensureSpace(22);
+            y += 6;
+            doc.setDrawColor(148, 163, 184);
+            doc.line(margin, y, margin + 60, y);
+            doc.line(pageW - margin - 60, y, pageW - margin, y);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(8);
+            doc.setTextColor(75, 85, 99);
+            doc.text("Attending Consultant", margin + 12, y + 4.5);
+            doc.text("Medical Superintendent / Nurse In-Charge", pageW - margin - 58, y + 4.5);
+        }
+
+        const totalPages = doc.internal.getNumberOfPages();
+        const footerNote = String(h.pdf_footer_text || 'Computer-generated clinical discharge record • Verify hospital seal if physical copy.');
+        for (let i = 1; i <= totalPages; i++) {
+            doc.setPage(i);
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(7.5);
+            doc.setTextColor(148, 163, 184);
+            doc.text(`${footerNote}  (Page ${i} of ${totalPages})`, pageW / 2, pageH - 8, { align: 'center' });
+        }
+
+        const safePtName = pName.replace(/[^a-zA-Z0-9_-]/g, '_');
+        const outFile = `${safePtName}_${patientId}_Discharge_Summary.pdf`;
+        doc.save(outFile);
+
+        if (typeof showToast === 'function') {
+            showToast('Discharge Summary Saved', `${outFile} downloaded.`, 'success');
+        }
+    } catch (err) {
+        console.error("Discharge PDF Error:", err);
+        if (typeof showToast === 'function') {
+            showToast('Discharge PDF Error', err?.message || 'Unable to create Discharge Summary PDF.', 'error');
+        }
+    }
+}
+window.generateDischargeSummaryPdf = generateDischargeSummaryPdf;

@@ -48,7 +48,7 @@ $avatarPath = trim((string)($staff['avatar'] ?? ''));
 include 'includes/header.php';
 ?>
 
-<div class="max-w-lg mx-auto w-full pb-12 space-y-4">
+<div class="max-w-lg mx-auto w-full pb-24 md:pb-12 space-y-4">
 
   <!-- Focusable Inline Error Alert Banner (Replaces browser alert popups) -->
   <div id="selfie-error-summary" role="alert" tabindex="-1" class="hidden cp-card p-4 bg-[#FEE2E2] !border-[#FCA5A5] flex items-start justify-between gap-3">
@@ -68,7 +68,7 @@ include 'includes/header.php';
   <div id="selfie-enroll-prompt" role="status" class="hidden cp-card p-4 sm:p-5 bg-[#FEF3C7] !border-[#FCD34D] space-y-3">
     <div class="flex items-start gap-3">
       <div class="w-10 h-10 rounded-xl bg-white border border-[#FCD34D] text-[#B45309] flex items-center justify-center shrink-0">
-        <i class="fa-solid fa-face-viewfinder"></i>
+        <i class="fa-solid fa-user-check"></i>
       </div>
       <div class="min-w-0 flex-1">
         <h2 class="text-sm font-extrabold text-[#78350F]">Face Biometrics Not Enrolled</h2>
@@ -76,7 +76,7 @@ include 'includes/header.php';
       </div>
     </div>
     <div class="flex flex-col sm:flex-row gap-2">
-      <a href="staff_face_test.php" class="cp-btn cp-btn-primary flex-1 min-h-[44px]">
+      <a href="staff.php?tab=biometrics" class="cp-btn cp-btn-primary flex-1 min-h-[44px]">
         <i class="fa-solid fa-camera"></i>
         <span>Open Face Lab</span>
       </a>
@@ -155,7 +155,7 @@ include 'includes/header.php';
         <div class="p-3 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC]">
           <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#5C6470]">Step 2</div>
           <div class="text-xs font-bold text-[#182026] mt-0.5 flex items-center gap-1.5">
-            <i class="fa-solid fa-face-viewfinder text-[#A8432A]"></i>
+            <i class="fa-solid fa-user-check text-[#A8432A]"></i>
             <span>Face Match</span>
           </div>
         </div>

@@ -441,4 +441,153 @@
   }
 
   window.HospitalPreloader = new InlinePreloaderManager();
+
+  // Global Same-Origin CSRF Transport Layer for fetch() and XMLHttpRequest
+  window.getCpCsrfToken = function () {
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    return (meta && meta.getAttribute('content')) || window.CP_CSRF_TOKEN || '';
+  };
+
+  window.setCpCsrfToken = function (token) {
+    if (!token) return;
+    window.CP_CSRF_TOKEN = token;
+    let meta = document.querySelector('meta[name="csrf-token"]');
+    if (!meta && document.head) {
+      meta = document.createElement('meta');
+      meta.name = 'csrf-token';
+      document.head.appendChild(meta);
+    }
+    if (meta) meta.setAttribute('content', token);
+  };
+
+  function isSameOriginUrl(url) {
+    try {
+      const parsed = new URL(url, window.location.href);
+      return parsed.origin === window.location.origin;
+    } catch (e) {
+      return !/^[a-zA-Z][a-zA-Z0-9+\-.]*:/.test(String(url || ''));
+    }
+  }
+
+  if (typeof window.fetch === 'function') {
+    const origFetch = window.fetch.bind(window);
+
+    function applyCsrfHeader(init, token) {
+      const next = init ? Object.assign({}, init) : {};
+      if (!next.credentials) next.credentials = 'same-origin';
+      if (token) {
+        if (next.headers instanceof Headers) {
+          next.headers.set('X-CSRF-Token', token);
+        } else {
+          next.headers = Object.assign({}, next.headers || {});
+          delete next.headers['x-csrf-token'];
+          next.headers['X-CSRF-Token'] = token;
+        }
+      }
+      return next;
+    }
+
+    async function refreshSameOriginCsrf() {
+      try {
+        const res = await origFetch('api/auth.php?action=csrf', { credentials: 'same-origin', cache: 'no-store' });
+        if (!res.ok) return '';
+        const d = await res.json();
+        if (d && d.csrf_token) {
+          window.setCpCsrfToken(d.csrf_token);
+          return d.csrf_token;
+        }
+      } catch (e) {}
+      return '';
+    }
+
+    window.refreshCpCsrfToken = refreshSameOriginCsrf;
+
+    window.fetch = function (input, init) {
+      const reqUrl = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+      const reqMethod = String((init && init.method) || (input && typeof input !== 'string' && input.method) || 'GET').toUpperCase();
+      const sameOrigin = isSameOriginUrl(reqUrl);
+      const isMutation = sameOrigin && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(reqMethod);
+
+      if (sameOrigin) {
+        init = init ? Object.assign({}, init) : {};
+        if (!init.credentials) init.credentials = 'same-origin';
+      }
+
+      if (isMutation) {
+        const token = window.getCpCsrfToken();
+        if (token) {
+          if (init.headers instanceof Headers) {
+            if (!init.headers.has('X-CSRF-Token')) init.headers.set('X-CSRF-Token', token);
+          } else {
+            init.headers = Object.assign({}, init.headers || {});
+            if (!init.headers['X-CSRF-Token'] && !init.headers['x-csrf-token']) {
+              init.headers['X-CSRF-Token'] = token;
+            }
+          }
+        }
+
+        const alreadyRetried = !!(init && init._cpCsrfRetried);
+        return origFetch(input, init).then(async (response) => {
+          if (response.status === 403 && !alreadyRetried && !String(reqUrl).includes('action=csrf')) {
+            try {
+              const cloned = response.clone();
+              const bodyData = await cloned.json();
+              if (bodyData && bodyData.csrf_error) {
+                const fresh = await refreshSameOriginCsrf();
+                if (fresh) {
+                  const retryInit = applyCsrfHeader(init, fresh);
+                  retryInit._cpCsrfRetried = true;
+                  if (typeof retryInit.body === 'string' && retryInit.body.trim().startsWith('{')) {
+                    try {
+                      const parsedBody = JSON.parse(retryInit.body);
+                      if (parsedBody && typeof parsedBody === 'object' && !Array.isArray(parsedBody)) {
+                        parsedBody.csrf_token = fresh;
+                        retryInit.body = JSON.stringify(parsedBody);
+                      }
+                    } catch (e) {}
+                  }
+                  return origFetch(input, retryInit);
+                }
+              }
+            } catch (e) {}
+          }
+          return response;
+        });
+      }
+
+      return origFetch(input, init);
+    };
+  }
+
+  if (typeof window.XMLHttpRequest === 'function') {
+    const origOpen = XMLHttpRequest.prototype.open;
+    const origSend = XMLHttpRequest.prototype.send;
+    const origSetHeader = XMLHttpRequest.prototype.setRequestHeader;
+
+    XMLHttpRequest.prototype.open = function (method, url) {
+      this._cpMethod = String(method || 'GET').toUpperCase();
+      this._cpUrl = url;
+      this._cpHasCsrf = false;
+      return origOpen.apply(this, arguments);
+    };
+
+    XMLHttpRequest.prototype.setRequestHeader = function (name, value) {
+      if (String(name || '').toLowerCase() === 'x-csrf-token') {
+        this._cpHasCsrf = true;
+      }
+      return origSetHeader.apply(this, arguments);
+    };
+
+    XMLHttpRequest.prototype.send = function () {
+      if (!this._cpHasCsrf && isSameOriginUrl(this._cpUrl) && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(this._cpMethod || 'GET')) {
+        const token = window.getCpCsrfToken();
+        if (token) {
+          try {
+            origSetHeader.call(this, 'X-CSRF-Token', token);
+          } catch (e) {}
+        }
+      }
+      return origSend.apply(this, arguments);
+    };
+  }
 })(window);

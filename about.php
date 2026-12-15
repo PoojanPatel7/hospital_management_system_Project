@@ -11,7 +11,7 @@ $isProfileConfirmed = defined('CP_HOSPITAL_PROFILE_CONFIRMED') && CP_HOSPITAL_PR
 $liveCounts = cp_get_live_hospital_counts($conn ?? null, $hospitalId);
 $liveDepartments = [];
 
-if (isset($conn) && $conn instanceof mysqli && !$conn->connect_error) {
+if (isset($conn) && is_object($conn) && method_exists($conn, 'query') && empty($conn->connect_error)) {
     try {
         if ($liveCounts['departments'] === null) {
             $depRes = @$conn->query("SELECT COUNT(*) AS c FROM departments WHERE hospital_id = $hospitalId OR hospital_id IS NULL");
@@ -27,7 +27,7 @@ if (isset($conn) && $conn instanceof mysqli && !$conn->connect_error) {
                 $liveCounts['beds_icu'] = (int)($bedRow['icu'] ?? 0);
             }
         }
-        $deptListRes = @$conn->query("SELECT name, icon FROM departments WHERE hospital_id = $hospitalId OR hospital_id IS NULL ORDER BY name ASC");
+        $deptListRes = @$conn->query("SELECT name, icon FROM departments WHERE (hospital_id = $hospitalId OR hospital_id IS NULL) AND COALESCE(is_active, 1) = 1 ORDER BY COALESCE(sort_order, 0) ASC, name ASC");
         if ($deptListRes) {
             while ($dRow = $deptListRes->fetch_assoc()) {
                 if (!empty($dRow['name'])) {
@@ -85,17 +85,10 @@ if ($isLoggedIn) {
             <i class="fa-solid fa-shield-heart"></i>
             <span><?php echo htmlspecialchars(CP_EMERGENCY_HOURS); ?></span>
           </span>
-          <?php if (!$isProfileConfirmed): ?>
-          <span class="cp-pill bg-[#FEF3C7] text-[#78350F] border border-[#FCD34D] text-[11px]">
-            <i class="fa-solid fa-circle-info"></i>
-            <span>Pending hospital confirmation</span>
-          </span>
-          <?php endif; ?>
+
         </div>
 
-        <div class="flex items-center gap-3 pt-1">
-          <img src="images/Logo.png" alt="<?php echo htmlspecialchars($hospital_name); ?>" class="h-10 sm:h-11 w-auto object-contain" onerror="this.style.display='none';">
-        </div>
+
 
         <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#182026] leading-tight">
           Calm, Timely Care Backed by Real-Time Clinical Coordination
@@ -150,7 +143,7 @@ if ($isLoggedIn) {
         <div class="absolute inset-0 bg-gradient-to-t from-[#182026] via-[#182026]/35 to-transparent"></div>
         <div class="relative z-10 h-full flex flex-col justify-end p-5 sm:p-6">
           <span class="inline-block w-fit text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-md bg-white/15 border border-white/25 text-[#F6F2EB] mb-2">
-            <?php echo $isProfileConfirmed ? htmlspecialchars($hospital_name . ' Campus') : 'Hospital Campus (Pending hospital confirmation)'; ?>
+            <?php echo htmlspecialchars($hospital_name . ' Campus'); ?>
           </span>
           <h2 class="text-lg sm:text-xl font-extrabold text-white leading-snug">
             Integrated OPD, Trauma &amp; I.C.U. Facility
@@ -173,9 +166,6 @@ if ($isLoggedIn) {
         </div>
         <div class="text-xs text-[#E2D9CC] cp-num flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <span><strong class="text-white">OPD:</strong> <?php echo htmlspecialchars(CP_OPD_HOURS); ?></span>
-          <?php if (!$isProfileConfirmed): ?>
-            <span class="text-[10px] font-bold text-[#FCD34D]">Pending hospital confirmation</span>
-          <?php endif; ?>
         </div>
       </div>
     </div>
@@ -476,10 +466,7 @@ if ($isLoggedIn) {
         </h2>
       </div>
       <?php if (!$isProfileConfirmed): ?>
-      <span class="cp-pill bg-[#FEF3C7] text-[#78350F] border border-[#FCD34D] text-[11px] self-start sm:self-auto">
-        <i class="fa-solid fa-circle-info"></i>
-        <span>Pending hospital confirmation</span>
-      </span>
+      <span class="text-xs font-medium text-[#5C6470] self-start sm:self-auto">Admin-configurable desk directory</span>
       <?php endif; ?>
     </div>
 
@@ -497,9 +484,6 @@ if ($isLoggedIn) {
           <div class="mt-4 p-3.5 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC] space-y-1">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#5C6470]">24/7 Hospital Helpline</span>
-              <?php if (!$isProfileConfirmed): ?>
-                <span class="text-[10px] font-bold text-[#B45309]">Pending hospital confirmation</span>
-              <?php endif; ?>
             </div>
             <div class="text-base font-extrabold cp-mono cp-num text-[#182026]">
               <?php echo htmlspecialchars(CP_HELPLINE_DISPLAY); ?>
@@ -529,9 +513,6 @@ if ($isLoggedIn) {
             <div>
               <div class="flex items-center justify-between gap-2 flex-wrap">
                 <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#5C6470]">Outpatient (OPD)</span>
-                <?php if (!$isProfileConfirmed): ?>
-                  <span class="text-[10px] font-bold text-[#B45309]">Pending hospital confirmation</span>
-                <?php endif; ?>
               </div>
               <strong class="cp-num"><?php echo htmlspecialchars(CP_OPD_HOURS); ?></strong>
             </div>
@@ -541,7 +522,7 @@ if ($isLoggedIn) {
             </div>
           </div>
         </div>
-        <a href="<?php echo $isLoggedIn ? 'book.php' : 'patient_book.php'; ?>" class="cp-btn cp-btn-secondary w-full !min-h-[44px] !text-xs">
+        <a href="<?php echo $isLoggedIn ? 'appointments.php?action=new' : 'patient_book.php'; ?>" class="cp-btn cp-btn-secondary w-full !min-h-[44px] !text-xs">
           <i class="fa-solid fa-calendar-plus text-[#A8432A]"></i>
           <span>Schedule Outpatient Visit</span>
         </a>
@@ -560,9 +541,6 @@ if ($isLoggedIn) {
           <div class="mt-4 p-3.5 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC] space-y-1.5 text-xs">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <span class="font-extrabold text-[#182026]"><?php echo htmlspecialchars($hospital_name); ?></span>
-              <?php if (!$isProfileConfirmed): ?>
-                <span class="text-[10px] font-bold text-[#B45309]">Pending hospital confirmation</span>
-              <?php endif; ?>
             </div>
             <div class="text-[#4B5563] font-medium">
               <?php

@@ -1,12 +1,12 @@
 <?php
-require_once __DIR__ . '/../db.php';
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once __DIR__ . '/_guard.php';
 
 $action = $_REQUEST['action'] ?? '';
-$hospital_id = isset($_SESSION['hospital_id']) ? (int)$_SESSION['hospital_id'] : 0;
-$is_authenticated = !empty($_SESSION['hospital_id']) || !empty($_SESSION['staff_id']) || !empty($_SESSION['is_admin']);
+$is_authenticated = cp_current_hospital_id() > 0;
+$hospital_id = $is_authenticated ? cp_current_hospital_id() : 0;
+if (strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    cp_verify_csrf();
+}
 
 function renderOfflineQrFallbackSvg($qrToken, $profileUrl) {
     $safeToken = htmlspecialchars($qrToken, ENT_QUOTES, 'UTF-8');

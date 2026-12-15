@@ -198,7 +198,7 @@ if (isset($conn) && $conn) {
             <span id="header-alarm-text">0 Critical Alarms</span>
           </span>
         </div>
-        <p class="text-xs text-[#5C6470] font-medium mt-0.5 sm:truncate">
+        <p class="text-xs text-[#5C6470] font-medium mt-0.5 leading-snug">
           Ward telemetry across ICU, HDU / Emergency &amp; General Ward beds with IEC 60601-1-8 alarm discipline.
         </p>
       </div>
@@ -282,7 +282,7 @@ if (isset($conn) && $conn) {
     </button>
   </div>
 
-  <section id="ward-census-grid" class="hidden md:grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-3">
+  <section id="ward-census-grid" class="hidden md:grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 2xl:grid-cols-6 gap-2.5 sm:gap-3">
     <div class="cp-card p-3.5 flex items-center justify-between gap-2">
       <div>
         <div class="text-[11px] font-bold text-[#5C6470]">Total Beds</div>
@@ -825,12 +825,18 @@ if (isset($conn) && $conn) {
         <div class="text-sm font-extrabold text-[#182026] cp-phi-mask" id="discharge-patient-name">Patient Name</div>
         <div class="text-xs text-[#7F1D1D] mt-0.5 cp-mono cp-num font-bold" id="discharge-bed-num">Bed #--</div>
         <input type="hidden" id="discharge-bed-val">
+        <input type="hidden" id="discharge-patient-id">
       </div>
 
       <div>
         <label for="discharge-notes" class="block text-xs font-bold text-[#182026] mb-1">Discharge Advice / Clinical Summary</label>
         <textarea id="discharge-notes" rows="2" class="cp-input !text-xs" placeholder="e.g. Patient recovered well. Discharged with home medication."></textarea>
       </div>
+
+      <label class="flex items-center gap-2 text-xs font-bold text-[#182026] bg-[#FAF7F2] px-3 py-2 rounded-xl border border-[#E2D9CC] cursor-pointer">
+        <input type="checkbox" id="discharge-auto-pdf" checked class="w-4 h-4 accent-[#0F6B58]">
+        <span>Auto-download Discharge Summary PDF on discharge</span>
+      </label>
 
       <div class="pt-1 flex items-center gap-2">
         <button type="button" onclick="closeDischargeModal()" class="cp-btn cp-btn-secondary flex-1 !min-h-[44px] !text-xs">Cancel</button>
@@ -902,6 +908,17 @@ if (isset($conn) && $conn) {
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
+        <button type="button" onclick="if (currentViewingPatientId) triggerDischargeSummaryPdf(currentViewingPatientId)" class="cp-btn cp-btn-pine !min-h-[38px] !px-3 !text-xs" title="Download Discharge Summary PDF">
+          <i class="fa-solid fa-file-signature text-xs"></i>
+          <span class="hidden sm:inline">Discharge PDF</span>
+        </button>
+        <button type="button" onclick="if (currentViewingPatientId && typeof openInvoiceDrawer === 'function') openInvoiceDrawer({ patient_id: currentViewingPatientId, invoice_type: 'ipd_discharge' })" class="cp-btn cp-btn-secondary !min-h-[38px] !px-2.5 !text-xs" title="Billing &amp; Final Invoice">
+          <i class="fa-solid fa-file-invoice-dollar text-xs text-[#0F6B58]"></i>
+          <span class="hidden sm:inline">Bill</span>
+        </button>
+        <button type="button" onclick="if (currentViewingPatientId && typeof showPatientQRCode === 'function') showPatientQRCode(currentViewingPatientId)" class="cp-btn cp-btn-secondary !min-h-[38px] !px-2.5 !text-xs" title="Patient QR Card">
+          <i class="fa-solid fa-qrcode text-xs text-[#A8432A]"></i>
+        </button>
         <a id="pop-btn-open-full" href="#" target="_blank" class="cp-btn cp-btn-secondary !min-h-[38px] !px-3 !text-xs">
           <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
           <span class="hidden sm:inline">Profile</span>
@@ -1845,9 +1862,9 @@ if (isset($conn) && $conn) {
         </span>
       `;
       alertBannerHtml = `
-        <div class="p-2.5 rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] text-[11px] font-extrabold flex items-center gap-2 cp-num">
-          <i class="fa-solid fa-bell text-[#C81E1E] shrink-0"></i>
-          <span class="truncate">${escapeHtml(st.reasons.join(' | '))}</span>
+        <div class="p-2.5 rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] text-[11px] font-extrabold flex items-start gap-2 cp-num leading-snug">
+          <i class="fa-solid fa-bell text-[#C81E1E] shrink-0 mt-0.5"></i>
+          <span>${escapeHtml(st.reasons.join(' | '))}</span>
         </div>
       `;
     } else if (st.level === 'caution') {
@@ -1859,9 +1876,9 @@ if (isset($conn) && $conn) {
         </span>
       `;
       alertBannerHtml = `
-        <div class="p-2 rounded-xl bg-[#FEF3C7] border border-[#FCD34D] text-[#78350F] text-[11px] font-bold flex items-center gap-2 cp-num">
-          <i class="fa-solid fa-circle-exclamation text-[#B45309] shrink-0"></i>
-          <span class="truncate">${escapeHtml(st.reasons.join(' | '))}</span>
+        <div class="p-2 rounded-xl bg-[#FEF3C7] border border-[#FCD34D] text-[#78350F] text-[11px] font-bold flex items-start gap-2 cp-num leading-snug">
+          <i class="fa-solid fa-circle-exclamation text-[#B45309] shrink-0 mt-0.5"></i>
+          <span>${escapeHtml(st.reasons.join(' | '))}</span>
         </div>
       `;
     }
@@ -2783,41 +2800,10 @@ if (isset($conn) && $conn) {
   }
 
   function renderObservationTimelineItemHtml(obs, compact = false) {
-    const imgs = obs.images || [];
-    const pills = [];
-    if (obs.vital_bp) pills.push(`BP ${escapeHtml(obs.vital_bp)} mmHg`);
-    if (obs.vital_pulse) pills.push(`HR ${escapeHtml(obs.vital_pulse)} bpm`);
-    if (obs.vital_spo2) pills.push(`SpO2 ${escapeHtml(obs.vital_spo2)}`);
-    if (obs.vital_temp) pills.push(`Temp ${escapeHtml(obs.vital_temp)} F`);
-    if (obs.vital_resp) pills.push(`RR ${escapeHtml(obs.vital_resp)}/min`);
-
-    return `
-      <div class="drawer-card bg-white rounded-xl p-3 border border-[#E2D9CC] space-y-2">
-        <div class="flex items-center justify-between gap-2 text-xs">
-          <div class="min-w-0">
-            <strong class="drawer-ink text-[#182026]">${escapeHtml(obs.observation_hour || 'Observation')}</strong>
-            <span class="text-[11px] cp-mono cp-num drawer-muted text-[#5C6470] ml-1.5">${escapeHtml(obs.observed_time_12h || '')} ${obs.observed_date ? '(' + escapeHtml(obs.observed_date) + ')' : ''}</span>
-          </div>
-          ${obs.recorded_by_name ? `<span class="text-[10px] font-bold drawer-muted text-[#5C6470] shrink-0">${escapeHtml(obs.recorded_by_name)}</span>` : ''}
-        </div>
-        ${pills.length ? `
-          <div class="flex flex-wrap gap-1.5">
-            ${pills.map(p => `<span class="px-2 py-0.5 rounded-md drawer-surface bg-[#FAF7F2] border border-[#E2D9CC] cp-mono cp-num text-[11px] font-bold">${p}</span>`).join('')}
-          </div>
-        ` : ''}
-        ${obs.notes ? `<p class="text-xs drawer-muted text-[#4B5563]">${escapeHtml(obs.notes)}</p>` : ''}
-        ${imgs.length ? `
-          <div class="grid ${compact ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'} gap-2 pt-1">
-            ${imgs.map(img => `
-              <div class="relative rounded-lg overflow-hidden aspect-video bg-[#0F1418] cursor-pointer border border-[#2A353E]" onclick="openImagePreview('${escJs(img.image_path)}', '${escJs(img.title || obs.observation_hour)}')">
-                <img src="${escapeHtml(img.thumbnail_path || img.image_path)}" class="w-full h-full object-cover" alt="Monitor snapshot">
-                <span class="absolute bottom-1 right-1 px-1 rounded bg-[#182026]/85 text-[9px] text-white cp-mono cp-num">${escapeHtml(img.captured_time || '')}</span>
-              </div>
-            `).join('')}
-          </div>
-        ` : ''}
-      </div>
-    `;
+    if (typeof window.cpRenderObservationItemHtml === 'function') {
+      return window.cpRenderObservationItemHtml(obs, compact);
+    }
+    return '';
   }
 
   // =========================================================================
@@ -3308,7 +3294,10 @@ if (isset($conn) && $conn) {
   }
 
   function promptDischarge(bedNumber, patientName) {
+    const activeBed = (Array.isArray(allBeds) ? allBeds : []).find(b => String(b.bed_number) === String(bedNumber));
     document.getElementById('discharge-bed-val').value = bedNumber;
+    const pidEl = document.getElementById('discharge-patient-id');
+    if (pidEl) pidEl.value = activeBed?.patient_id || (typeof currentViewingPatientId !== 'undefined' ? currentViewingPatientId : '') || '';
     document.getElementById('discharge-patient-name').textContent = patientName;
     document.getElementById('discharge-bed-num').textContent = `Hospital Bed #${bedNumber}`;
     document.getElementById('discharge-notes').value = 'Discharged from inpatient bed. Inpatient stay completed.';
@@ -3322,7 +3311,10 @@ if (isset($conn) && $conn) {
   async function handleConfirmDischarge(e) {
     e.preventDefault();
     const bedNumber = document.getElementById('discharge-bed-val').value;
+    const patientId = document.getElementById('discharge-patient-id')?.value || '';
+    const patientName = document.getElementById('discharge-patient-name')?.textContent || 'Patient';
     const notes = document.getElementById('discharge-notes').value;
+    const autoPdf = !!document.getElementById('discharge-auto-pdf')?.checked;
 
     try {
       const res = await fetch('api/beds.php?action=discharge', {
@@ -3336,7 +3328,12 @@ if (isset($conn) && $conn) {
         closePatientReportModal();
         closeBedDetailDrawer();
         fetchBeds();
+        window.cpLastDischargeContext = { patient_id: patientId, patient_name: patientName, bed_number: bedNumber, notes: notes };
         if (typeof showToast === 'function') showToast('Discharged', data.message || `Bed ${bedNumber} is now sanitized and available.`, 'success');
+        if (autoPdf && patientId && typeof triggerDischargeSummaryPdf === 'function') {
+          triggerDischargeSummaryPdf(patientId, { bedNumber: bedNumber, dischargeNotes: notes });
+        }
+        window.dispatchEvent(new CustomEvent('cp:patient-discharged', { detail: window.cpLastDischargeContext }));
       } else {
         if (typeof showToast === 'function') showToast('Error', data.message || 'Failed to discharge patient.', 'error');
       }
@@ -3697,4 +3694,23 @@ if (isset($conn) && $conn) {
   });
 </script>
 
+<?php
+include __DIR__ . '/includes/beds/observation_panel.php';
+include __DIR__ . '/includes/dossier/summary_pdf_trigger.php';
+include __DIR__ . '/includes/components/patient_qr_card_modal.php';
+include __DIR__ . '/includes/components/invoice_drawer.php';
+?>
+<script>
+window.addEventListener('cp:patient-discharged', function (ev) {
+  const d = ev?.detail || {};
+  if (d.patient_id && typeof window.openInvoiceDrawer === 'function') {
+    window.openInvoiceDrawer({
+      patient_id: d.patient_id,
+      patient_name: d.patient_name || d.patient_id,
+      bed_number: d.bed_number || '',
+      invoice_type: 'ipd_discharge'
+    });
+  }
+});
+</script>
 <?php include 'includes/footer.php'; ?>

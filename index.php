@@ -207,7 +207,7 @@ include 'includes/header.php';
             <span>View Full Patient Directory</span>
             <i class="fa-solid fa-arrow-right text-[10px]"></i>
           </a>
-          <a href="book.php" class="font-bold text-[#0F6B58] hover:text-[#0B5647] inline-flex items-center gap-1.5 transition">
+          <a href="appointments.php?action=new" class="font-bold text-[#0F6B58] hover:text-[#0B5647] inline-flex items-center gap-1.5 transition">
             <span>Book OPD Slot</span>
             <i class="fa-solid fa-calendar-plus text-[10px]"></i>
           </a>
@@ -630,7 +630,7 @@ include 'includes/header.php';
         <i class="fa-solid fa-print text-xs"></i>
         <span>Print QR Pass</span>
       </button>
-      <a href="book.php" class="cp-btn cp-btn-secondary min-h-[44px]">
+      <a href="appointments.php?action=new" class="cp-btn cp-btn-secondary min-h-[44px]">
         <i class="fa-solid fa-calendar-plus text-[#A8432A] text-xs"></i>
         <span>Book Appointment</span>
       </a>

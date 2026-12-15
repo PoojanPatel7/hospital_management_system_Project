@@ -49,10 +49,10 @@ include 'includes/header.php';
           <span>Scan QR</span>
         </button>
 
-        <a href="index.php" class="cp-btn cp-btn-primary !min-h-[44px] !px-4 text-xs">
+        <button type="button" onclick="openPatientRegisterModal({ onSuccess: () => { if (typeof loadPatients === 'function') loadPatients(); else window.location.reload(); } })" class="cp-btn cp-btn-primary !min-h-[44px] !px-4 text-xs">
           <i class="fa-solid fa-user-plus"></i>
           <span>Register Patient</span>
-        </a>
+        </button>
       </div>
     </div>
 
@@ -1036,7 +1036,10 @@ include 'includes/header.php';
   </div>
 </div>
 
-<?php include 'includes/booking_modal.php'; ?>
-<?php include 'includes/patient_qr_card_modal.php'; ?>
+<?php include 'includes/components/patient_register_modal.php'; ?>
+<?php include 'includes/components/booking_drawer.php'; ?>
+<?php include 'includes/components/file_upload_modal.php'; ?>
+<?php include 'includes/components/media_lightbox.php'; ?>
+<?php include 'includes/components/patient_qr_card_modal.php'; ?>
 
 <?php include 'includes/footer.php'; ?>

@@ -1,19 +1,14 @@
 <?php
-require_once __DIR__ . '/../db.php';
+require_once __DIR__ . '/_guard.php';
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+$auth = cp_require_admin();
+if (strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    cp_verify_csrf();
 }
 
-if (!isset($_SESSION['hospital_id'])) {
-    header('Content-Type: application/json');
-    echo json_encode(['status' => 'error', 'message' => 'Unauthorized. Please sign in to access backup management.']);
-    exit;
-}
-
-$hospitalId = (int)$_SESSION['hospital_id'];
+$hospitalId = $auth['hospital_id'];
 $hospitalName = $_SESSION['hospital_name'] ?? 'CarePulse Hospital';
-$action = $_GET['action'] ?? '';
+$action = $_GET['action'] ?? ($_POST['action'] ?? '');
 $backupDir = __DIR__ . '/../backups';
 
 // Ensure backups directory exists with secure .htaccess

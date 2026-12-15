@@ -1,4 +1,8 @@
 <?php
+if (php_sapi_name() !== 'cli' && !defined('CP_ALLOW_WEB_MAINT')) {
+    http_response_code(403);
+    exit('CLI access only.');
+}
 // End-to-end simulation of user queries in chatbot.php
 $_SESSION['hospital_id'] = 1;
 $_SESSION['hospital_name'] = 'BHOOMA Medicare Hospital';

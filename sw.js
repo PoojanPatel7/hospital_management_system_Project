@@ -1,10 +1,10 @@
 /* ==========================================================================
    BHOOMA MEDICARE HOSPITAL SYSTEM - SERVICE WORKER
-   Version: 1.0.2
+   Version: 1.0.4
    Strategy: Network-First for real-time medical data & PHP views.
    ========================================================================== */
 
-const CACHE_NAME = 'bhooma-hms-v1.0.2';
+const CACHE_NAME = 'bhooma-hms-v1.0.4';
 
 // Essential precache assets for instant install & offline capability
 const PRECACHE_ASSETS = [

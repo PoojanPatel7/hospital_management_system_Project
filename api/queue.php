@@ -1,17 +1,64 @@
 <?php
-require_once __DIR__ . '/../db.php';
-if (session_status() === PHP_SESSION_NONE) session_start();
+require_once __DIR__ . '/_guard.php';
 
+$auth = cp_require_auth();
+$hospital_id = $auth['hospital_id'];
 $action = $_GET['action'] ?? '';
-$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+$method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+if ($method === 'POST') {
+    cp_verify_csrf();
+}
 
 if ($method === 'GET') {
-    if ($action === 'get_queue') {
+    if ($action === 'get_tv_board') {
+        $today = date('Y-m-d');
+        $qSettings = cp_get_settings_group($conn, $hospital_id, 'appointments');
+        $showNames = ($qSettings['tv_show_patient_name'] ?? '1') === '1';
+        $refreshSec = max(5, (int)($qSettings['tv_refresh_seconds'] ?? 15));
+
+        $resLine = $conn->query("SELECT line_running FROM system_state WHERE id = 1");
+        $line_running = (int)($resLine ? ($resLine->fetch_assoc()['line_running'] ?? 1) : 1);
+
+        $stmt = $conn->prepare("
+            SELECT a.id, a.token_number, a.status, a.stage, a.type, a.slot,
+                   p.name AS patient_name, p.surname AS patient_surname,
+                   d.id AS doctor_id, d.name AS doctor_name
+            FROM appointments a
+            JOIN patients p ON a.patient_id = p.id
+            LEFT JOIN doctors d ON a.doctor_id = d.id
+            WHERE (a.hospital_id = ? OR a.hospital_id IS NULL)
+              AND a.date = ?
+              AND a.stage BETWEEN 1 AND 4
+              AND a.status != 'Cancelled'
+            ORDER BY FIELD(a.stage, 4, 3, 2, 1),
+                     CASE WHEN a.token_number IS NOT NULL AND a.token_number > 0 THEN a.token_number ELSE 999999 END ASC,
+                     a.id ASC
+        ");
+        $stmt->bind_param("is", $hospital_id, $today);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        $board = [];
+        while ($r = $res->fetch_assoc()) {
+            $full = trim(($r['patient_name'] ?? '') . ' ' . ($r['patient_surname'] ?? ''));
+            $r['display_patient'] = $showNames ? $full : ('Token #' . str_pad((string)($r['token_number'] ?: $r['id']), 2, '0', STR_PAD_LEFT));
+            unset($r['patient_name'], $r['patient_surname']);
+            $board[] = $r;
+        }
+        $stmt->close();
+
+        jsonResponse([
+            'status' => 'success',
+            'line_running' => $line_running,
+            'refresh_seconds' => $refreshSec,
+            'show_patient_names' => $showNames,
+            'server_time' => date('h:i A'),
+            'items' => $board,
+        ]);
+    }
+    else if ($action === 'get_queue') {
         // Get line running state
         $res = $conn->query("SELECT line_running FROM system_state WHERE id = 1");
         $line_running = $res->fetch_assoc()['line_running'] ?? 1;
-        
-        $hospital_id = !empty($_SESSION['hospital_id']) ? (int)$_SESSION['hospital_id'] : 1;
         
         // Date parameter support for Daily Hospital Register
         $selected_date = !empty($_GET['date']) ? trim($_GET['date']) : date('Y-m-d');
@@ -185,13 +232,17 @@ else if ($method === 'POST') {
         }
     }
     else if ($action === 'check_in_advance') {
+        cp_require_any_permission(['can_assign_tokens', 'can_manage_appointments']);
         $appointment_id = (int)($data['appointment_id'] ?? 0);
         if (!$appointment_id) {
             jsonResponse(['status' => 'error', 'message' => 'Appointment ID required']);
         }
-        
-        $pRes = $conn->query("SELECT a.*, d.name as doctor_name FROM appointments a LEFT JOIN doctors d ON a.doctor_id = d.id WHERE a.id = $appointment_id");
-        $appt = $pRes->fetch_assoc();
+
+        $pStmt = $conn->prepare("SELECT a.*, d.name as doctor_name FROM appointments a LEFT JOIN doctors d ON a.doctor_id = d.id WHERE a.id = ? AND (a.hospital_id = ? OR a.hospital_id IS NULL) LIMIT 1");
+        $pStmt->bind_param("ii", $appointment_id, $hospital_id);
+        $pStmt->execute();
+        $appt = $pStmt->get_result()->fetch_assoc();
+        $pStmt->close();
         if (!$appt) {
             jsonResponse(['status' => 'error', 'message' => 'Appointment not found']);
         }
@@ -199,30 +250,32 @@ else if ($method === 'POST') {
         $date = $appt['date'] ?: date('Y-m-d');
         $slot = $appt['slot'];
         $doc_id = $appt['doctor_id'];
-        
-        // Calculate next token number for this doctor on this date
+
         $tokStmt = $conn->prepare("SELECT COUNT(*) as cnt FROM appointments WHERE doctor_id = ? AND date = ? AND status NOT IN ('Cancelled', 'Online-Booked', 'Pre-Booked') AND stage >= 1");
         $tokStmt->bind_param("ss", $doc_id, $date);
         $tokStmt->execute();
         $tokRow = $tokStmt->get_result()->fetch_assoc();
+        $tokStmt->close();
         $token_number = (int)($tokRow['cnt'] ?? 0) + 1;
         $token_str = str_pad($token_number, 2, '0', STR_PAD_LEFT);
 
-        $staff_id = $_SESSION['staff_id'] ?? 0;
-        $staff_name = $_SESSION['staff_name'] ?? 'Admin';
+        $staff_id = (int)($_SESSION['staff_id'] ?? 0);
+        $staff_name = $_SESSION['staff_name'] ?? ($_SESSION['username'] ?? 'Admin');
 
-        $stmt = $conn->prepare("UPDATE appointments SET status = 'Checked-In', stage = 1, token_number = ?, token_assigned_at = NOW(), token_assigned_by = ? WHERE id = ?");
-        $stmt->bind_param("iii", $token_number, $staff_id, $appointment_id);
+        $stmt = $conn->prepare("UPDATE appointments SET status = 'Checked-In', stage = 1, token_number = ?, token_assigned_at = NOW(), token_assigned_by = ? WHERE id = ? AND (hospital_id = ? OR hospital_id IS NULL)");
+        $stmt->bind_param("iiii", $token_number, $staff_id, $appointment_id, $hospital_id);
         if ($stmt->execute()) {
+            $stmt->close();
             $time_now = date('h:i A');
             $desc = "Patient arrived at hospital and checked in at desk. Token #{$token_str} assigned by {$staff_name} (Date: $date, Slot: $slot).";
             if ($pid) {
                 $tStmt = $conn->prepare("INSERT INTO timeline_events (appointment_id, patient_id, event_time, event_description) VALUES (?, ?, ?, ?)");
                 $tStmt->bind_param("isss", $appointment_id, $pid, $time_now, $desc);
                 $tStmt->execute();
+                $tStmt->close();
             }
             jsonResponse([
-                'status' => 'success', 
+                'status' => 'success',
                 'message' => "Patient checked in! Token #{$token_str} assigned.",
                 'token_number' => $token_number,
                 'token_str' => $token_str
@@ -232,30 +285,33 @@ else if ($method === 'POST') {
         }
     }
     else if ($action === 'undo_check_in') {
+        cp_require_any_permission(['can_assign_tokens', 'can_manage_appointments']);
         $appointment_id = (int)($data['appointment_id'] ?? 0);
         if (!$appointment_id) {
             jsonResponse(['status' => 'error', 'message' => 'Appointment ID required']);
         }
-        
-        $pRes = $conn->query("SELECT patient_id, date, slot FROM appointments WHERE id = $appointment_id");
-        $pid = '';
-        $date = '';
-        $slot = '';
-        if ($pRow = $pRes->fetch_assoc()) {
-            $pid = $pRow['patient_id'];
-            $date = $pRow['date'];
-            $slot = $pRow['slot'];
-        }
-        
-        $stmt = $conn->prepare("UPDATE appointments SET status = 'Pre-Booked', stage = 0, token_number = NULL, token_assigned_at = NULL, token_assigned_by = NULL WHERE id = ?");
-        $stmt->bind_param("i", $appointment_id);
+
+        $pStmt = $conn->prepare("SELECT patient_id, date, slot FROM appointments WHERE id = ? AND (hospital_id = ? OR hospital_id IS NULL) LIMIT 1");
+        $pStmt->bind_param("ii", $appointment_id, $hospital_id);
+        $pStmt->execute();
+        $pRow = $pStmt->get_result()->fetch_assoc();
+        $pStmt->close();
+
+        $pid = $pRow['patient_id'] ?? '';
+        $date = $pRow['date'] ?? '';
+        $slot = $pRow['slot'] ?? '';
+
+        $stmt = $conn->prepare("UPDATE appointments SET status = 'Pre-Booked', stage = 0, token_number = NULL, token_assigned_at = NULL, token_assigned_by = NULL WHERE id = ? AND (hospital_id = ? OR hospital_id IS NULL)");
+        $stmt->bind_param("ii", $appointment_id, $hospital_id);
         if ($stmt->execute()) {
+            $stmt->close();
             $time_now = date('h:i A');
             $desc = "Check-in undone. Reverted to Pre-Booked status (Date: $date, Slot: $slot).";
             if ($pid) {
                 $tStmt = $conn->prepare("INSERT INTO timeline_events (appointment_id, patient_id, event_time, event_description) VALUES (?, ?, ?, ?)");
                 $tStmt->bind_param("isss", $appointment_id, $pid, $time_now, $desc);
                 $tStmt->execute();
+                $tStmt->close();
             }
             jsonResponse(['status' => 'success', 'message' => 'Appointment reverted back to Pre-Booked status.']);
         } else {
@@ -263,43 +319,55 @@ else if ($method === 'POST') {
         }
     }
     else if ($action === 'toggle_line') {
-        $state = (int)$data['running'];
-        $conn->query("UPDATE system_state SET line_running = $state WHERE id = 1");
+        cp_require_any_permission(['can_manage_appointments', 'can_assign_tokens']);
+        $state = !empty($data['running']) ? 1 : 0;
+        $st = $conn->prepare("UPDATE system_state SET line_running = ? WHERE id = 1");
+        $st->bind_param("i", $state);
+        $st->execute();
+        $st->close();
+        cp_audit_log($conn, 'queue_line_toggled', 'system_state', '1', "Queue line_running=$state", $hospital_id);
         jsonResponse(['status' => 'success']);
     }
     else if ($action === 'register_walkin') {
-        // Register patient first
-        $name = $data['name'];
-        $surname = $data['surname'];
-        $father = $data['father'];
-        $type = $data['type'];
-        $doctor_id = $data['doctor_id'];
-        $symptoms = $data['symptoms'];
+        cp_require_any_permission(['can_manage_appointments', 'can_assign_tokens']);
+        $name = trim((string)($data['name'] ?? ''));
+        $surname = trim((string)($data['surname'] ?? ''));
+        $father = trim((string)($data['father'] ?? ''));
+        $type = trim((string)($data['type'] ?? 'General Consultation'));
+        $doctor_id = trim((string)($data['doctor_id'] ?? ''));
+        $symptoms = trim((string)($data['symptoms'] ?? ''));
         $date = date('Y-m-d');
-        
+
+        if ($name === '' || $doctor_id === '') {
+            jsonResponse(['status' => 'error', 'message' => 'Patient name and doctor are required.']);
+        }
+
         $res = $conn->query("SELECT COUNT(*) as cnt FROM patients");
-        $count = $res->fetch_assoc()['cnt'] + 1;
+        $count = ($res ? (int)$res->fetch_assoc()['cnt'] : 0) + 1;
         $uniqueId = 'CP-' . date('Y') . '-' . str_pad($count, 3, '0', STR_PAD_LEFT);
-        
-        $conn->query("INSERT INTO patients (id, name, surname, father_name, phone, demographics) VALUES ('$uniqueId', '$name', '$surname', '$father', '+1 555-WALK', 'Walk-In')");
-        
-        // Book appointment at Stage 2
+
+        $pIns = $conn->prepare("INSERT INTO patients (id, name, surname, father_name, phone, demographics, hospital_id) VALUES (?, ?, ?, ?, '+1 555-WALK', 'Walk-In', ?)");
+        $pIns->bind_param("ssssi", $uniqueId, $name, $surname, $father, $hospital_id);
+        $pIns->execute();
+        $pIns->close();
+
         $status = 'Available at Hospital';
         $stage = 2;
-        
-        $stmt = $conn->prepare("INSERT INTO appointments (patient_id, doctor_id, type, date, slot, symptoms, allergies, status, stage) VALUES (?, ?, ?, ?, 'Immediate Walk-In', ?, 'None recorded', ?, ?)");
-        $stmt->bind_param("ssssssi", $uniqueId, $doctor_id, $type, $date, $symptoms, $status, $stage);
+
+        $stmt = $conn->prepare("INSERT INTO appointments (patient_id, doctor_id, type, date, slot, symptoms, allergies, status, stage, hospital_id) VALUES (?, ?, ?, ?, 'Immediate Walk-In', ?, 'None recorded', ?, ?, ?)");
+        $stmt->bind_param("ssssssii", $uniqueId, $doctor_id, $type, $date, $symptoms, $status, $stage, $hospital_id);
         $stmt->execute();
-        
         $app_id = $stmt->insert_id;
-        
+        $stmt->close();
+
         $time_now = date('h:i A');
         $event = "Walk-in registered by staff. Marked Available at Hospital ($uniqueId).";
         $tStmt = $conn->prepare("INSERT INTO timeline_events (appointment_id, patient_id, event_time, event_description) VALUES (?, ?, ?, ?)");
         $tStmt->bind_param("isss", $app_id, $uniqueId, $time_now, $event);
         $tStmt->execute();
-        
-        jsonResponse(['status' => 'success', 'message' => 'Walk-In registered successfully']);
+        $tStmt->close();
+
+        jsonResponse(['status' => 'success', 'message' => 'Walk-In registered successfully', 'patient_id' => $uniqueId, 'appointment_id' => $app_id]);
     }
     else if ($action === 'book_existing') {
         $input = json_decode(file_get_contents('php://input'), true);
@@ -396,37 +464,43 @@ else if ($method === 'POST') {
         }
     }
     else if ($action === 'edit_appointment') {
-        $data = json_decode(file_get_contents('php://input'), true);
+        cp_require_any_permission(['can_manage_appointments', 'can_assign_tokens']);
+        $data = cp_json_input();
         $appointment_id = (int)($data['appointment_id'] ?? 0);
         if (!$appointment_id) {
             jsonResponse(['status' => 'error', 'message' => 'Appointment ID is required']);
         }
 
-        $doctor_id = trim($data['doctor_id'] ?? '');
-        $type = trim($data['type'] ?? 'General Consultation');
-        $symptoms = trim($data['symptoms'] ?? '');
-        $date = trim($data['date'] ?? '');
-        $slot = trim($data['slot'] ?? '');
+        $doctor_id = trim((string)($data['doctor_id'] ?? ''));
+        $type = trim((string)($data['type'] ?? 'General Consultation'));
+        $symptoms = trim((string)($data['symptoms'] ?? ''));
+        $date = trim((string)($data['date'] ?? ''));
+        $slot = trim((string)($data['slot'] ?? ''));
 
-        $qAppt = $conn->query("SELECT * FROM appointments WHERE id = $appointment_id");
-        $curr = $qAppt ? $qAppt->fetch_assoc() : null;
+        $qStmt = $conn->prepare("SELECT * FROM appointments WHERE id = ? AND (hospital_id = ? OR hospital_id IS NULL) LIMIT 1");
+        $qStmt->bind_param("ii", $appointment_id, $hospital_id);
+        $qStmt->execute();
+        $curr = $qStmt->get_result()->fetch_assoc();
+        $qStmt->close();
         if (!$curr) {
             jsonResponse(['status' => 'error', 'message' => 'Appointment not found']);
         }
         $patient_id = $curr['patient_id'];
 
-        if (empty($date)) $date = $curr['date'];
-        if (empty($slot)) $slot = $curr['slot'];
-        if (empty($doctor_id)) $doctor_id = $curr['doctor_id'];
+        if ($date === '') $date = $curr['date'];
+        if ($slot === '') $slot = $curr['slot'];
+        if ($doctor_id === '') $doctor_id = $curr['doctor_id'];
 
-        $stmt = $conn->prepare("UPDATE appointments SET doctor_id = ?, type = ?, symptoms = ?, date = ?, slot = ? WHERE id = ?");
-        $stmt->bind_param("sssssi", $doctor_id, $type, $symptoms, $date, $slot, $appointment_id);
+        $stmt = $conn->prepare("UPDATE appointments SET doctor_id = ?, type = ?, symptoms = ?, date = ?, slot = ? WHERE id = ? AND (hospital_id = ? OR hospital_id IS NULL)");
+        $stmt->bind_param("sssssii", $doctor_id, $type, $symptoms, $date, $slot, $appointment_id, $hospital_id);
         if ($stmt->execute()) {
+            $stmt->close();
             $time_now = date('h:i A');
             $event_desc = "Appointment updated: Type: $type, Slot: $slot.";
             $tStmt = $conn->prepare("INSERT INTO timeline_events (appointment_id, patient_id, event_time, event_description) VALUES (?, ?, ?, ?)");
             $tStmt->bind_param("isss", $appointment_id, $patient_id, $time_now, $event_desc);
             $tStmt->execute();
+            $tStmt->close();
 
             jsonResponse(['status' => 'success', 'message' => 'Appointment updated successfully.']);
         } else {
@@ -434,20 +508,36 @@ else if ($method === 'POST') {
         }
     }
     else if ($action === 'delete_appointment') {
-        $data = json_decode(file_get_contents('php://input'), true);
+        cp_require_any_permission(['can_manage_appointments', 'can_assign_tokens']);
+        $data = cp_json_input();
         $appointment_id = (int)($data['appointment_id'] ?? 0);
         if (!$appointment_id) {
             jsonResponse(['status' => 'error', 'message' => 'Appointment ID is required']);
         }
 
-        $conn->query("DELETE FROM timeline_events WHERE appointment_id = $appointment_id");
-        $conn->query("DELETE FROM diagnoses WHERE appointment_id = $appointment_id");
-        $conn->query("DELETE FROM prescriptions WHERE appointment_id = $appointment_id");
-        $conn->query("DELETE FROM patient_files WHERE appointment_id = $appointment_id");
+        $chk = $conn->prepare("SELECT id FROM appointments WHERE id = ? AND (hospital_id = ? OR hospital_id IS NULL) LIMIT 1");
+        $chk->bind_param("ii", $appointment_id, $hospital_id);
+        $chk->execute();
+        if (!$chk->get_result()->fetch_assoc()) {
+            $chk->close();
+            jsonResponse(['status' => 'error', 'message' => 'Appointment not found']);
+        }
+        $chk->close();
 
-        $stmt = $conn->prepare("DELETE FROM appointments WHERE id = ?");
-        $stmt->bind_param("i", $appointment_id);
+        foreach (['timeline_events', 'diagnoses', 'prescriptions', 'patient_files'] as $tbl) {
+            $delSub = $conn->prepare("DELETE FROM `$tbl` WHERE appointment_id = ?");
+            if ($delSub) {
+                $delSub->bind_param("i", $appointment_id);
+                $delSub->execute();
+                $delSub->close();
+            }
+        }
+
+        $stmt = $conn->prepare("DELETE FROM appointments WHERE id = ? AND (hospital_id = ? OR hospital_id IS NULL)");
+        $stmt->bind_param("ii", $appointment_id, $hospital_id);
         if ($stmt->execute()) {
+            $stmt->close();
+            cp_audit_log($conn, 'appointment_deleted', 'appointments', (string)$appointment_id, "Deleted appointment #$appointment_id", $hospital_id);
             jsonResponse(['status' => 'success', 'message' => 'Appointment deleted successfully.']);
         } else {
             jsonResponse(['status' => 'error', 'message' => 'Failed to delete appointment: ' . $conn->error]);

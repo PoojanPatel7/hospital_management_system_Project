@@ -367,9 +367,10 @@ $patientInitials = function_exists('cp_initials') ? cp_initials($patientFullName
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-            <div class="bg-[#E7F5F1] text-[#0F6B58] border border-[#A7DFD2] px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold cp-mono cp-num">
-                Fee: ₹<?php echo number_format($consultation_fee, 2); ?>
-            </div>
+            <button type="button" onclick="openInvoiceDrawer({ patient_id: patientId, patient_name: <?php echo htmlspecialchars(json_encode($patientFullName), ENT_QUOTES, 'UTF-8'); ?>, appointment_id: currentConsultationId, invoice_type: 'online' })" class="bg-[#E7F5F1] hover:bg-[#D1EFE6] text-[#0F6B58] border border-[#A7DFD2] px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold cp-mono cp-num cursor-pointer transition flex items-center gap-2" title="Issue or view consultation invoice">
+                <i class="fa-solid fa-file-invoice-dollar"></i>
+                <span>Fee: ₹<?php echo number_format($consultation_fee, 2); ?> &bull; Invoice</span>
+            </button>
             <button
                 type="button"
                 data-cp-privacy-toggle
@@ -555,7 +556,7 @@ async function initiateConsultation() {
     }
 
     try {
-        const res = await fetch('api/online_consultation.php', {
+        const res = await fetch('api/consultation.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ action: 'initiate', patient_id: patientId })
@@ -666,7 +667,7 @@ async function loadPreviousConsultations() {
     }
 
     try {
-        const res = await fetch(`api/online_consultation.php?action=get_patient_consultations&patient_id=${encodeURIComponent(patientId)}`);
+        const res = await fetch(`api/consultation.php?action=get_patient_consultations&patient_id=${encodeURIComponent(patientId)}`);
         const data = await res.json();
         container.innerHTML = '';
 
@@ -723,7 +724,7 @@ async function saveConsultation() {
     }
 
     try {
-        const res = await fetch('api/online_consultation.php', { method: 'POST', body: formData });
+        const res = await fetch('api/consultation.php', { method: 'POST', body: formData });
         const data = await res.json();
         if (data.status === 'success') {
             showToast('Success', 'Draft saved successfully');
@@ -756,7 +757,7 @@ async function submitConsultation(e) {
     formData.append('patient_id', patientId);
 
     try {
-        const res = await fetch('api/online_consultation.php', { method: 'POST', body: formData });
+        const res = await fetch('api/consultation.php', { method: 'POST', body: formData });
         const data = await res.json();
         if (data.status === 'success') {
             const badge = document.getElementById('consult-session-badge');
@@ -782,4 +783,5 @@ async function submitConsultation(e) {
 }
 </script>
 
+<?php include __DIR__ . '/includes/components/invoice_drawer.php'; ?>
 <?php include 'includes/footer.php'; ?>

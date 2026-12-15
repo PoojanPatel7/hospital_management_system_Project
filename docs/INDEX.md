@@ -13,7 +13,8 @@ Welcome to the official technical and operational documentation library for the 
 | [📸 **Face Attendance Kiosk Guide**](FACE_ATTENDANCE_KIOSK_GUIDE.md) | IT Engineers, HR Officers, Security Staff | Touchless AI biometric kiosk, SSD MobileNet neural network, face descriptor enrollment, anti-spoofing, voice announcements |
 | [🤖 **AI BHOOMA Training Manual**](AI_BHOOMA_TRAINING_MANUAL.md) | AI Engineers, Data Scientists, Developers | On-premises LLM deployment, NVIDIA RTX 4060 GPU fine-tuning, ChatML 3M dataset generator, NL-to-SQL AST sanitizer |
 | [📱 **Patient QR & Consultation Workflow**](PATIENT_QR_AND_CONSULTATION_WORKFLOW.md) | OPD Consultants, Receptionists, Triage Staff | Lifetime QR identity, guest vs staff view, LAN IP auto-resolver, 4-stage Kanban queue, prescription photo capture |
-| [🔒 **Staff Permissions & Security Guide**](STAFF_PERMISSIONS_AND_SECURITY.md) | CISO, System Administrators, Compliance Officers | Zero-Trust RBAC matrix, 11+ capability keys, session protection, binary BLOB security, immutable audit logs |
+| [🔒 **Staff Permissions & Security Guide**](STAFF_PERMISSIONS_AND_SECURITY.md) | CISO, System Administrators, Compliance Officers | Zero-Trust RBAC matrix (`staff.php?tab=permissions`), 11+ capability keys, session version & CSRF guards, PIN-locked mode switcher, binary BLOB security, unified audit logs (`settings.php?tab=audit`) |
+| [⚙️ **Unified Architecture, Settings & Billing (v3.1)**](../PRODUCT.md) | Administrators, Clinicians, Engineers | Canonical pages (`profile.php`, `settings.php`, `appointments.php`, `staff.php`), Waiting Lounge TV (`queue.php?view=tv`), Billing Invoices (`api/invoices.php`), Discharge Summary PDF, consolidated `api/biometric_attendance.php` & `api/consultation.php` |
 | [🌐 **REST API Reference**](API_DOCUMENTATION.md) | Integration Engineers, Mobile App Developers | Full REST API reference covering 25+ endpoints with request/response schemas |
 
 ---

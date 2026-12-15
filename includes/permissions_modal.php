@@ -138,6 +138,55 @@
         <div id="permissions-toggles-container" class="space-y-4"></div>
       </div>
 
+      <!-- Portal Credentials & Session Controls -->
+      <div class="bg-[#FAF7F2] p-4 rounded-2xl border border-[#E2D9CC] space-y-3" id="perm-credentials-panel">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#E2D9CC]">
+          <div>
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#182026] flex items-center gap-1.5">
+              <i class="fa-solid fa-key text-[#A8432A]"></i> Portal Credentials &amp; Session Control
+            </h4>
+            <p class="text-[11px] text-[#5C6470] mt-0.5">Enable staff portal login, reset password, or immediately revoke active sessions.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="perm-session-badge" class="cp-pill bg-white border border-[#E2D9CC] text-[#4B5563] text-[10px] cp-num">Session v1</span>
+            <label class="inline-flex items-center gap-2 px-2.5 py-1 rounded-xl bg-white border border-[#E2D9CC] cursor-pointer select-none">
+              <input type="checkbox" id="perm-is-user" class="w-4 h-4 accent-[#A8432A] rounded cursor-pointer">
+              <span class="text-xs font-bold text-[#182026]">Portal Enabled</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="perm-username" class="block text-[11px] font-bold text-[#4B5563] mb-1">Portal Username</label>
+            <input type="text" id="perm-username" autocomplete="off" placeholder="e.g. dr.sharma" class="cp-input !min-h-[38px] !py-1.5 !text-xs cp-mono font-bold">
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="perm-new-password" class="block text-[11px] font-bold text-[#4B5563]">Reset / Set Password</label>
+              <span id="perm-current-pwd-hint" class="text-[10px] text-[#5C6470] font-medium"></span>
+            </div>
+            <div class="relative">
+              <input type="password" id="perm-new-password" autocomplete="new-password" placeholder="Leave blank to keep existing" class="cp-input !min-h-[38px] !py-1.5 !pr-9 !text-xs cp-mono">
+              <button type="button" onclick="togglePermPasswordVisibility()" id="btn-toggle-perm-pwd" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#5C6470] hover:text-[#182026] text-xs cursor-pointer" title="Show/Hide Password" aria-label="Show or hide password">
+                <i class="fa-solid fa-eye"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button type="button" onclick="forceLogoutModalStaff()" id="btn-force-logout-modal" class="cp-btn cp-btn-secondary !min-h-[34px] !px-3 !text-xs text-[#C81E1E]">
+            <i class="fa-solid fa-right-from-bracket"></i>
+            <span>Force Sign Out</span>
+          </button>
+          <button type="button" onclick="savePortalCredentials()" id="btn-save-credentials" class="cp-btn cp-btn-ink !min-h-[34px] !px-3.5 !text-xs">
+            <i class="fa-solid fa-user-lock"></i>
+            <span>Save Credentials</span>
+          </button>
+        </div>
+      </div>
+
       <!-- Action Buttons Footer -->
       <div class="flex items-center justify-between pt-3.5 border-t border-[#E2D9CC] flex-wrap gap-2">
         <div class="text-[11px] text-[#5C6470] font-medium hidden sm:block">

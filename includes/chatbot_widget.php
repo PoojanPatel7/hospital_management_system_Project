@@ -74,7 +74,7 @@ $chatbot_user_role = $_SESSION['staff_role'] ?? 'Admin';
     }
 }
 
-.bhooma-btn-heart-pulse {
+.{
     animation: bhooma-heart-ring-pulse 2.2s infinite;
 }
 
@@ -342,9 +342,9 @@ $chatbot_user_role = $_SESSION['staff_role'] ?? 'Admin';
 </style>
 
 <!-- Floating AI Button Container -->
-<div id="bhooma-ai-btn-container">
-    <button id="bhooma-ai-toggle" type="button" title="BHOOMA Clinical AI Assistant (Ctrl+K)" 
-        class="bhooma-btn-heart-pulse flex items-center justify-center w-14 h-14 rounded-full bg-gradient-to-tr from-rose-600 via-rose-500 to-indigo-600 text-white shadow-xl hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer group relative">
+<div id="bhooma-ai-btn-container" class="hidden" aria-hidden="true">
+    <button id="bhooma-ai-toggle" type="button" title="BHOOMA Clinical AI Assistant (Ctrl+/)" 
+        class="flex items-center justify-center w-14 h-14 rounded-full bg-[#A8432A] text-white shadow-xl hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer group relative">
         <!-- Live Beating Heart with animated heartbeat pulse matching ai_logs.php -->
         <div class="relative flex items-center justify-center w-7 h-7 bhooma-live-heart pointer-events-none">
             <i class="fa-solid fa-heart-pulse text-2xl text-white filter drop-shadow-sm"></i>
@@ -359,10 +359,10 @@ $chatbot_user_role = $_SESSION['staff_role'] ?? 'Admin';
 <div id="bhooma-ai-panel" class="hidden bg-white shadow-2xl flex flex-col overflow-hidden transition-all duration-300" style="display: none; z-index: 999999 !important;">
     
     <!-- Top Header -->
-    <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-3.5 sm:px-4 text-white flex items-center justify-between cursor-move select-none shrink-0 border-b border-white/10 shadow-sm" id="bhooma-ai-header">
+    <div class="bg-[#182026] p-3.5 sm:px-4 text-white flex items-center justify-between cursor-move select-none shrink-0 border-b border-white/10 shadow-sm" id="bhooma-ai-header">
         <div class="flex items-center space-x-2.5 shrink-0 min-w-0">
             <!-- Medical Heart Avatar Badge matching ai_logs.php -->
-            <div class="w-9 h-9 rounded-2xl bg-gradient-to-tr from-rose-500 via-rose-600 to-indigo-600 flex items-center justify-center relative shadow-md shadow-rose-500/25 shrink-0 ring-1 ring-white/20">
+            <div class="w-9 h-9 rounded-2xl bg-[#A8432A] flex items-center justify-center relative shadow-md shadow-rose-500/25 shrink-0 ring-1 ring-white/20">
                 <div class="relative flex items-center justify-center w-5 h-5 bhooma-live-heart">
                     <i class="fa-solid fa-heart-pulse text-base text-white"></i>
                 </div>
@@ -371,7 +371,7 @@ $chatbot_user_role = $_SESSION['staff_role'] ?? 'Admin';
             <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-nowrap">
                     <h3 class="font-black text-sm tracking-tight leading-tight whitespace-nowrap text-white">BHOOMA AI</h3>
-                    <span class="text-[9px] bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider whitespace-nowrap shrink-0 max-w-[90px] truncate" id="bhooma-ai-model" title="Clinical AI Engine">Clinical AI</span>
+                    <span class="text-[9px] bg-[#A8432A]/25 text-[#F2C9BE] border border-[#A8432A]/40 font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider whitespace-nowrap shrink-0 max-w-[90px] truncate" id="bhooma-ai-model" title="Clinical AI Engine">Clinical AI</span>
                 </div>
                 <div class="flex items-center space-x-1.5">
                     <span id="bhooma-ai-status-text" class="text-[11px] text-emerald-400 font-semibold whitespace-nowrap flex items-center gap-1">
@@ -427,7 +427,7 @@ $chatbot_user_role = $_SESSION['staff_role'] ?? 'Admin';
                     <span class="text-[10px] text-slate-400">Past chats and inquiries</span>
                 </div>
             </div>
-            <button id="bhooma-history-new-btn" type="button" class="px-3 py-1.5 bg-gradient-to-r from-rose-500 to-indigo-600 hover:opacity-95 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer">
+            <button id="bhooma-history-new-btn" type="button" class="px-3 py-1.5 bg-[#A8432A] hover:bg-[#8F3721] hover:opacity-95 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer">
                 <i class="fa-solid fa-plus text-[10px] pointer-events-none"></i> New Chat
             </button>
         </div>
@@ -486,7 +486,7 @@ $chatbot_user_role = $_SESSION['staff_role'] ?? 'Admin';
             <button type="button" onclick="BhoomaAI.clearAttachedImage();" class="text-indigo-600 hover:text-rose-600 ml-2 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
-        <div class="relative flex items-end bg-slate-50 border border-slate-300/90 rounded-2xl focus-within:border-indigo-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500/20 transition-all shadow-2xs overflow-hidden">
+        <div class="relative flex items-end bg-slate-50 border border-slate-300/90 rounded-2xl focus-within:border-[#A8432A] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#A8432A]/20 transition-all shadow-2xs overflow-hidden">
             <textarea id="bhooma-ai-input" rows="1" 
                 class="w-full bg-transparent border-0 focus:ring-0 resize-none max-h-[120px] text-xs sm:text-sm p-3 text-slate-800 placeholder-slate-400 font-medium leading-relaxed" 
                 style="border: none !important; outline: none !important; box-shadow: none !important; background: transparent !important; overflow-y: hidden !important;"
@@ -504,7 +504,7 @@ $chatbot_user_role = $_SESSION['staff_role'] ?? 'Admin';
             </button>
 
             <!-- Send Button -->
-            <button id="bhooma-ai-send" type="button" class="shrink-0 w-8 h-8 mb-1.5 mr-1.5 rounded-xl bg-gradient-to-r from-rose-500 via-rose-600 to-indigo-600 hover:opacity-95 active:scale-95 text-white flex items-center justify-center transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-sm shadow-rose-500/20" title="Send message">
+            <button id="bhooma-ai-send" type="button" class="shrink-0 w-8 h-8 mb-1.5 mr-1.5 rounded-xl bg-[#A8432A] hover:bg-[#8F3721] hover:opacity-95 active:scale-95 text-white flex items-center justify-center transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-sm shadow-rose-500/20" title="Send message">
                 <i class="fa-solid fa-arrow-up text-xs font-bold pointer-events-none"></i>
             </button>
         </div>
@@ -1456,7 +1456,7 @@ const BhoomaAI = {
         if (!this.dom.messages) return;
         this.dom.messages.innerHTML = `
             <div class="flex items-start max-w-[92%] bhooma-msg-anim">
-                <div class="w-7 h-7 rounded-xl bg-gradient-to-tr from-rose-500 via-rose-600 to-indigo-600 flex items-center justify-center text-white text-xs shrink-0 mt-0.5 shadow-sm mr-2.5 ring-2 ring-rose-100 bhooma-live-heart">
+                <div class="w-7 h-7 rounded-xl bg-[#A8432A] flex items-center justify-center text-white text-xs shrink-0 mt-0.5 shadow-sm mr-2.5 ring-2 ring-rose-100 bhooma-live-heart">
                     <i class="fa-solid fa-heart-pulse text-xs text-white"></i>
                 </div>
                 <div class="bg-white border border-slate-200/90 text-slate-700 text-xs sm:text-sm p-3.5 sm:p-4 rounded-2xl rounded-tl-sm shadow-2xs space-y-3 w-full">
@@ -1837,7 +1837,7 @@ const BhoomaAI = {
             `;
         } else {
             html = `
-                <div class="w-7 h-7 rounded-xl bg-gradient-to-tr from-rose-500 via-rose-600 to-indigo-600 flex items-center justify-center text-white text-[10px] shrink-0 mt-0.5 shadow-xs mr-2 ring-1 ring-rose-200 bhooma-live-heart">
+                <div class="w-7 h-7 rounded-xl bg-[#A8432A] flex items-center justify-center text-white text-[10px] shrink-0 mt-0.5 shadow-xs mr-2 ring-1 ring-rose-200 bhooma-live-heart">
                     <i class="fa-solid fa-heart-pulse text-[11px]"></i>
                 </div>
                 <div class="content-box bg-white border border-slate-200/90 text-slate-800 text-xs sm:text-sm py-2.5 px-3.5 rounded-2xl rounded-tl-sm shadow-2xs bhooma-markdown w-full overflow-x-auto relative group">
@@ -1881,7 +1881,7 @@ const BhoomaAI = {
         wrapper.id = 'bhooma-typing';
         wrapper.className = 'flex items-start max-w-[85%] bhooma-msg-anim';
         wrapper.innerHTML = `
-            <div class="w-7 h-7 rounded-xl bg-gradient-to-tr from-rose-500 via-rose-600 to-indigo-600 flex items-center justify-center text-white text-[10px] shrink-0 mt-0.5 shadow-xs mr-2 ring-1 ring-rose-200 bhooma-live-heart">
+            <div class="w-7 h-7 rounded-xl bg-[#A8432A] flex items-center justify-center text-white text-[10px] shrink-0 mt-0.5 shadow-xs mr-2 ring-1 ring-rose-200 bhooma-live-heart">
                 <i class="fa-solid fa-heart-pulse text-[11px]"></i>
             </div>
             <div class="bg-white border border-slate-200/90 py-2.5 px-3.5 rounded-2xl rounded-tl-sm shadow-2xs flex items-center space-x-2 h-[38px] relative overflow-hidden">
@@ -1908,7 +1908,7 @@ const BhoomaAI = {
         const wrapper = document.createElement('div');
         wrapper.className = 'flex items-start max-w-[88%] bhooma-msg-anim my-1.5';
         let html = `
-            <div class="w-7 h-7 rounded-xl bg-gradient-to-tr from-rose-500 via-rose-600 to-indigo-600 flex items-center justify-center text-white text-[10px] shrink-0 mt-0.5 shadow-xs mr-2 ring-1 ring-rose-200 bhooma-live-heart">
+            <div class="w-7 h-7 rounded-xl bg-[#A8432A] flex items-center justify-center text-white text-[10px] shrink-0 mt-0.5 shadow-xs mr-2 ring-1 ring-rose-200 bhooma-live-heart">
                 <i class="fa-solid fa-heart-pulse text-[11px]"></i>
             </div>
             <div class="bg-rose-50/50 border border-rose-200/60 p-3 rounded-2xl rounded-tl-sm shadow-2xs w-full">
@@ -2081,7 +2081,7 @@ const BhoomaAI = {
         const wrapper = document.createElement('div');
         wrapper.className = 'flex items-start max-w-[95%] bhooma-msg-anim my-1.5';
         wrapper.innerHTML = `
-            <div class="w-7 h-7 rounded-xl bg-gradient-to-tr from-rose-500 via-rose-600 to-indigo-600 flex items-center justify-center text-white text-[10px] shrink-0 mt-0.5 shadow-xs mr-2">
+            <div class="w-7 h-7 rounded-xl bg-[#A8432A] flex items-center justify-center text-white text-[10px] shrink-0 mt-0.5 shadow-xs mr-2">
                 <i class="fa-solid fa-chart-column text-[11px]"></i>
             </div>
             <div class="bg-white border border-slate-200/90 p-3.5 rounded-2xl rounded-tl-sm shadow-2xs w-full">
@@ -2152,8 +2152,8 @@ const BhoomaAI = {
             const val = dataArr[0][key];
             const label = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
             visualHTML = `
-                <div class="inline-flex items-center gap-3 bg-gradient-to-r from-rose-50 to-indigo-50 border border-rose-100 rounded-xl px-4 py-2.5 my-1 shadow-2xs">
-                    <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-rose-500 to-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
+                <div class="inline-flex items-center gap-3 bg-[#FAF7F2] border border-[#E2D9CC] rounded-xl px-4 py-2.5 my-1 shadow-2xs">
+                    <div class="w-8 h-8 rounded-xl bg-[#A8432A] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
                         <i class="fa-solid fa-chart-simple"></i>
                     </div>
                     <div>
@@ -2193,7 +2193,7 @@ const BhoomaAI = {
         const wrapper = document.createElement('div');
         wrapper.className = 'flex items-start max-w-[95%]';
         wrapper.innerHTML = `
-            <div class="w-7 h-7 rounded-xl bg-gradient-to-tr from-rose-500 via-rose-600 to-indigo-600 flex items-center justify-center text-white text-[10px] shrink-0 mt-0.5 shadow-xs mr-2 ring-1 ring-rose-200 bhooma-live-heart">
+            <div class="w-7 h-7 rounded-xl bg-[#A8432A] flex items-center justify-center text-white text-[10px] shrink-0 mt-0.5 shadow-xs mr-2 ring-1 ring-rose-200 bhooma-live-heart">
                 <i class="fa-solid fa-heart-pulse text-[11px]"></i>
             </div>
             <div class="bg-white border border-slate-200/90 py-3 px-3.5 rounded-2xl rounded-tl-sm shadow-2xs w-full overflow-x-auto">
@@ -2793,7 +2793,7 @@ const BhoomaAI = {
         }
 
         wrapper.innerHTML = `
-            <div class="w-7 h-7 rounded-xl bg-gradient-to-tr from-rose-500 via-rose-600 to-indigo-600 flex items-center justify-center text-white text-[10px] shrink-0 mt-1 shadow-xs mr-2 ring-1 ring-rose-200 bhooma-live-heart">
+            <div class="w-7 h-7 rounded-xl bg-[#A8432A] flex items-center justify-center text-white text-[10px] shrink-0 mt-1 shadow-xs mr-2 ring-1 ring-rose-200 bhooma-live-heart">
                 <i class="fa-solid fa-heart-pulse text-[11px]"></i>
             </div>
             ${formHtml}

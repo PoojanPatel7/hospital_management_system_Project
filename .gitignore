@@ -18,6 +18,8 @@ uploads/*
 
 # Environment
 .env
+config/env.php
+!config/env.example.php
 
 # Temporary/scratch files
 *.log

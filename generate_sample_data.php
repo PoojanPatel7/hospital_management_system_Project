@@ -14,6 +14,11 @@
  * Safety: STRICTLY APPEND ONLY - NEVER TOUCHES OR MODIFIES EXISTING DATA
  */
 
+if (php_sapi_name() !== 'cli' && !defined('CP_ALLOW_WEB_MAINT')) {
+    http_response_code(403);
+    exit('CLI access only.');
+}
+
 set_time_limit(600);
 ini_set('memory_limit', '512M');
 

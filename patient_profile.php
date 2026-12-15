@@ -1841,6 +1841,11 @@ include 'includes/header.php';
                         <i class="fa-solid fa-download text-[10px] text-[#5C6470]"></i>
                     </button>
                     <?php endif; ?>
+
+                    <button type="button" onclick="openInvoiceDrawer({ patient_id: currentPatientId, patient_name: <?php echo htmlspecialchars(json_encode($fullName), ENT_QUOTES, 'UTF-8'); ?> })" class="cp-btn cp-btn-secondary w-full justify-between !min-h-[42px] !text-xs">
+                        <span class="flex items-center gap-2"><i class="fa-solid fa-file-invoice-dollar text-[#0F6B58]"></i> Billing &amp; Invoices</span>
+                        <i class="fa-solid fa-chevron-right text-[10px] text-[#5C6470]"></i>
+                    </button>
                 </div>
             </div>
 
@@ -2109,6 +2114,31 @@ include 'includes/header.php';
                     <button type="button" id="btn-download-opt2" onclick="generateAndDownloadCompleteDossierPDF()" class="cp-btn cp-btn-ink !min-h-[40px] !text-xs">
                         <i class="fa-solid fa-download text-[#FCD34D]"></i>
                         <span>Download Complete PDF</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Option 3: Clinical Discharge Summary PDF -->
+            <div class="p-4 rounded-2xl bg-[#E7F5F1]/60 border-2 border-[#A7DFD2] hover:border-[#0F6B58] transition-all text-left flex flex-col justify-between">
+                <div class="flex items-start gap-3.5">
+                    <div class="w-12 h-12 rounded-2xl bg-[#0F6B58] text-white flex items-center justify-center text-xl shrink-0 mt-0.5">
+                        <i class="fa-solid fa-file-signature"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <h4 class="text-sm font-extrabold text-[#182026]">3. Discharge &amp; Clinical Summary PDF</h4>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#0F6B58] text-white">Official Summary</span>
+                        </div>
+                        <p class="text-xs text-[#4B5563] font-medium mt-1 leading-relaxed">
+                            Single clean summary sheet containing active diagnosis, discharge medications, recent vitals &amp; follow-up advice.
+                        </p>
+                    </div>
+                </div>
+                <div class="mt-3.5 pt-3 border-t border-[#A7DFD2] flex items-center justify-between gap-2">
+                    <span class="text-[11px] cp-mono text-[#5C6470]">Hospital Letterhead + Signature</span>
+                    <button type="button" id="btn-download-opt3" onclick="closePdfDownloadModal(); triggerDischargeSummaryPdf(currentPatientId);" class="cp-btn cp-btn-pine !min-h-[40px] !text-xs">
+                        <i class="fa-solid fa-file-medical"></i>
+                        <span>Download Discharge Summary</span>
                     </button>
                 </div>
             </div>
@@ -6498,4 +6528,11 @@ function shareStaffQRToDoctor() {
     </div>
 </div>
 
+<?php
+include __DIR__ . '/includes/beds/observation_panel.php';
+include __DIR__ . '/includes/dossier/summary_pdf_trigger.php';
+include __DIR__ . '/includes/components/patient_qr_card_modal.php';
+include __DIR__ . '/includes/components/media_lightbox.php';
+include __DIR__ . '/includes/components/invoice_drawer.php';
+?>
 <?php include 'includes/footer.php'; ?>

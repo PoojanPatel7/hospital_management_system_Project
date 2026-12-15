@@ -1,10 +1,8 @@
 <?php
-require_once __DIR__ . '/../db.php';
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once __DIR__ . '/_guard.php';
 
-$hospital_id = !empty($_SESSION['hospital_id']) ? (int)$_SESSION['hospital_id'] : 1;
+$auth = cp_require_auth();
+$hospital_id = $auth['hospital_id'];
 $action = $_GET['action'] ?? 'get_overview';
 
 header('Content-Type: application/json');

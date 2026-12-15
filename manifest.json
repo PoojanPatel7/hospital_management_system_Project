@@ -140,8 +140,32 @@
     {
       "name": "Appointments Schedule",
       "short_name": "Appointments",
-      "description": "Manage doctor appointments and slots",
+      "description": "Manage doctor appointments, slots, and new bookings",
       "url": "appointments.php?source=pwa_shortcut",
+      "icons": [
+        {
+          "src": "images/icons/icon-96x96.png",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
+      "name": "Waiting Lounge TV",
+      "short_name": "TV Board",
+      "description": "Open Waiting Lounge token board display",
+      "url": "queue.php?view=tv&source=pwa_shortcut",
+      "icons": [
+        {
+          "src": "images/icons/icon-96x96.png",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
+      "name": "My Profile",
+      "short_name": "Profile",
+      "description": "Personal account, avatar, preferences, and face biometrics",
+      "url": "profile.php?source=pwa_shortcut",
       "icons": [
         {
           "src": "images/icons/icon-96x96.png",

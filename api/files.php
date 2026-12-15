@@ -1,15 +1,27 @@
 <?php
-require_once __DIR__ . '/../db.php';
-if (session_status() === PHP_SESSION_NONE) session_start();
+require_once __DIR__ . '/_guard.php';
+require_once __DIR__ . '/../includes/file_storage_helper.php';
+
+$auth = cp_require_auth();
+if (strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    cp_verify_csrf();
+}
 
 $action = $_REQUEST['action'] ?? '';
-$is_admin = (!empty($_SESSION['is_admin']) 
-    || (isset($_SESSION['user_type']) && $_SESSION['user_type'] === 'admin') 
-    || (!empty($_SESSION['hospital_id']) && empty($_SESSION['staff_id']))
-    || (isset($_SESSION['staff_role']) && (strtolower($_SESSION['staff_role']) === 'system administrator' || strpos(strtolower($_SESSION['staff_role']), 'admin') !== false)));
-$staff_id = $_SESSION['staff_id'] ?? 0;
-$staff_name = $_SESSION['staff_name'] ?? ($_SESSION['username'] ?? ($is_admin ? 'System Administrator' : 'Staff Member'));
-$hospital_id = $_SESSION['hospital_id'] ?? 1;
+$is_admin = !empty($auth['is_admin']);
+$staff_id = (int)$auth['staff_id'];
+$staff_name = $auth['actor']['name'];
+$hospital_id = $auth['hospital_id'];
+
+function cp_log_file_audit(mysqli $conn, int $hospital_id, string $patient_id, int $fileId, string $action, int $staff_id, string $staff_name): void {
+    $ip = substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45);
+    $stmt = $conn->prepare("INSERT INTO file_audit_log (hospital_id, patient_id, file_id, action, staff_id, staff_name, ip_address) VALUES (?, ?, ?, ?, ?, ?, ?)");
+    if ($stmt) {
+        $stmt->bind_param("isisiss", $hospital_id, $patient_id, $fileId, $action, $staff_id, $staff_name, $ip);
+        $stmt->execute();
+        $stmt->close();
+    }
+}
 
 function createThumbnail($sourcePath, $thumbPath, $maxWidth = 200, $maxHeight = 200) {
     if (!function_exists('imagecreatetruecolor') || !function_exists('getimagesize')) {
@@ -76,7 +88,6 @@ if ($action === 'upload' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $patient_id = trim($_POST['patient_id'] ?? '');
     $appointment_id = !empty($_POST['appointment_id']) ? (int)$_POST['appointment_id'] : null;
-    
     if (!$patient_id) {
         jsonResponse(['status' => 'error', 'message' => 'Patient ID required']);
     }
@@ -89,29 +100,8 @@ if ($action === 'upload' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $tags = $_POST['tags'] ?? [];
 
     $isBedTime = (isset($_POST['is_bed_time']) && ($_POST['is_bed_time'] === '1' || $_POST['is_bed_time'] === 'true'))
-        || (isset($_POST['category']) && in_array($_POST['category'], ['Admission Monitor', 'Hourly Bed Monitor', 'Bed Observation']));
+        || (isset($_POST['category']) && in_array($_POST['category'], ['Admission Monitor', 'Hourly Bed Monitor', 'Bed Observation'], true));
 
-    // Directory organization per patient:
-    // 1. uploads/patients/{patient_id}/normal/ (for normal files, scans, reports)
-    // 2. uploads/patients/{patient_id}/bed_time/admission_{id}/ (for inpatient bed stay reports)
-    if ($isBedTime) {
-        $admId = !empty($_POST['admission_id']) ? (int)$_POST['admission_id'] : ($appointment_id ?: 'active');
-        $destDir = __DIR__ . "/../uploads/patients/{$patient_id}/bed_time/admission_{$admId}";
-        $dbBase = "uploads/patients/{$patient_id}/bed_time/admission_{$admId}";
-    } else {
-        $destDir = __DIR__ . "/../uploads/patients/{$patient_id}/normal";
-        $dbBase = "uploads/patients/{$patient_id}/normal";
-    }
-    $thumbDir = "{$destDir}/thumbnails";
-    $dbThumbBase = "{$dbBase}/thumbnails";
-
-    if (!is_dir($destDir)) @mkdir($destDir, 0755, true);
-    if (!is_dir($thumbDir)) @mkdir($thumbDir, 0755, true);
-
-    $allowedExts = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'bmp'];
-    $uploadedIds = [];
-
-    // Collect all uploaded items (multipart files, single file, and base64 strings from camera)
     $fileItems = [];
     if (isset($_FILES['files']) && is_array($_FILES['files']['name'])) {
         for ($i = 0; $i < count($_FILES['files']['name']); $i++) {
@@ -119,9 +109,8 @@ if ($action === 'upload' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 $fileItems[] = [
                     'name' => $_FILES['files']['name'][$i],
                     'tmp_name' => $_FILES['files']['tmp_name'][$i],
-                    'size' => $_FILES['files']['size'][$i],
                     'type' => $_FILES['files']['type'][$i] ?? '',
-                    'is_base64' => false
+                    'binary' => null,
                 ];
             }
         }
@@ -129,19 +118,17 @@ if ($action === 'upload' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $fileItems[] = [
             'name' => $_FILES['image']['name'],
             'tmp_name' => $_FILES['image']['tmp_name'],
-            'size' => $_FILES['image']['size'],
             'type' => $_FILES['image']['type'] ?? '',
-            'is_base64' => false
+            'binary' => null,
         ];
     }
 
-    // Also collect base64 images from camera if provided
     $b64Inputs = [];
     if (!empty($_POST['images_base64'])) {
         if (is_array($_POST['images_base64'])) {
             $b64Inputs = $_POST['images_base64'];
         } else {
-            $dec = json_decode($_POST['images_base64'], true);
+            $dec = json_decode((string)$_POST['images_base64'], true);
             $b64Inputs = is_array($dec) ? $dec : [$_POST['images_base64']];
         }
     } elseif (!empty($_POST['image_base64'])) {
@@ -151,23 +138,17 @@ if ($action === 'upload' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     foreach ($b64Inputs as $b64Str) {
         if (empty($b64Str)) continue;
         $b64Ext = 'jpg';
-        if (preg_match('/^data:image\/(\w+);base64,/', $b64Str, $m)) {
-            $b64Ext = strtolower($m[1]);
-            if ($b64Ext === 'jpeg') $b64Ext = 'jpg';
-            $b64Str = substr($b64Str, strpos($b64Str, ',') + 1);
+        if (preg_match('/^data:image\/(\w+);base64,/', (string)$b64Str, $m)) {
+            $b64Ext = strtolower($m[1]) === 'jpeg' ? 'jpg' : strtolower($m[1]);
+            $b64Str = substr((string)$b64Str, strpos((string)$b64Str, ',') + 1);
         }
-        $rawBin = base64_decode($b64Str);
+        $rawBin = base64_decode((string)$b64Str);
         if ($rawBin) {
-            $b64Name = "camera_snap_" . date('Ymd_His') . "_" . uniqid() . ".{$b64Ext}";
-            $b64TmpPath = "{$destDir}/{$b64Name}";
-            file_put_contents($b64TmpPath, $rawBin);
             $fileItems[] = [
-                'name' => $b64Name,
-                'tmp_name' => $b64TmpPath,
-                'size' => strlen($rawBin),
-                'type' => 'image/jpeg',
-                'is_base64' => true,
-                'direct_file' => $b64Name
+                'name' => 'camera_snap_' . date('Ymd_His') . '_' . uniqid() . '.' . $b64Ext,
+                'tmp_name' => null,
+                'type' => 'image/' . ($b64Ext === 'jpg' ? 'jpeg' : $b64Ext),
+                'binary' => $rawBin,
             ];
         }
     }
@@ -176,78 +157,40 @@ if ($action === 'upload' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         jsonResponse(['status' => 'error', 'message' => 'No files or camera snapshots provided for upload.']);
     }
 
-    $stmt = $conn->prepare("INSERT INTO patient_files (patient_id, appointment_id, title, category, highlight, description, record_date, tags, file_name, file_path, thumbnail_path, mime_type, file_size, file_data, uploaded_by_id, uploaded_by_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-
+    $uploadedIds = [];
+    $uploadedItems = [];
     foreach ($fileItems as $idx => $fItem) {
-        $origName = basename($fItem['name']);
-        $size = $fItem['size'];
-        if ($size > 25 * 1024 * 1024) continue; // 25MB limit
-
-        $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
-        if (!in_array($ext, $allowedExts)) $ext = 'jpg';
-
-        $sanitizedName = preg_replace('/[^a-zA-Z0-9.\-_]/', '_', $origName);
-        $uniqueName = uniqid() . "_{$sanitizedName}";
-
-        $origPath = "{$destDir}/{$uniqueName}";
-        $dbOrigPath = "{$dbBase}/{$uniqueName}";
-
-        $successMove = false;
-        if (!empty($fItem['is_base64'])) {
-            $oldTmp = $fItem['tmp_name'];
-            if (rename($oldTmp, $origPath) || file_exists($origPath)) {
-                $successMove = true;
-            } else {
-                $successMove = (bool)file_put_contents($origPath, file_get_contents($oldTmp));
-                @unlink($oldTmp);
-            }
-        } else {
-            $tmpPath = $fItem['tmp_name'];
-            $successMove = move_uploaded_file($tmpPath, $origPath) || (php_sapi_name() === 'cli' && copy($tmpPath, $origPath));
-        }
-
-        if ($successMove && file_exists($origPath)) {
-            $mime = @mime_content_type($origPath) ?: ($fItem['type'] ?: 'image/jpeg');
-            $dbThumbPath = $dbOrigPath;
-            if (in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'])) {
-                $thumbName = "thumb_{$uniqueName}";
-                $thumbPath = "{$thumbDir}/{$thumbName}";
-                if (createThumbnail($origPath, $thumbPath, 400, 300)) {
-                    $dbThumbPath = "{$dbThumbBase}/{$thumbName}";
-                }
-            }
-
-            $fileBinary = @file_get_contents($origPath);
-
-            // Simple direct defaults: title auto-named if empty, category defaults to 'Scan Report'
-            $rawTitle = trim($titles[$idx] ?? ($_POST['title'] ?? ''));
-            if ($rawTitle === '') {
-                $rawTitle = 'Scan Report - ' . date('d M Y, h:i A');
-            }
-            $cat = trim($categories[$idx] ?? ($_POST['category'] ?? ($isBedTime ? 'Admission Monitor' : 'Scan Report')));
-            if ($cat === '') $cat = 'Scan Report';
-            $hl = trim($highlights[$idx] ?? ($_POST['highlight'] ?? ''));
-            $desc = trim($descriptions[$idx] ?? ($_POST['description'] ?? ''));
-            $rawDate = $record_dates[$idx] ?? ($_POST['record_date'] ?? date('Y-m-d H:i:s'));
-            $date = !empty($rawDate) ? date('Y-m-d H:i:s', strtotime(str_replace('T', ' ', $rawDate))) : date('Y-m-d H:i:s');
-            $tag = trim($tags[$idx] ?? ($_POST['tag'] ?? ($isBedTime ? 'Bed Time' : 'Normal File')));
-
-            $stmt->bind_param("sisssssssssssiss", 
-                $patient_id, $appointment_id, $rawTitle, $cat, $hl, $desc, $date, $tag,
-                $origName, $dbOrigPath, $dbThumbPath, $mime, $size, $fileBinary, $staff_id, $staff_name
-            );
-
-            if ($stmt->execute()) {
-                $fileId = $stmt->insert_id;
-                $uploadedIds[] = $fileId;
-
-                $ip = $_SERVER['REMOTE_ADDR'] ?? '';
-                $conn->query("INSERT INTO file_audit_log (hospital_id, patient_id, file_id, action, staff_id, staff_name, ip_address) VALUES ({$hospital_id}, '{$conn->real_escape_string($patient_id)}', {$fileId}, 'upload', {$staff_id}, '{$conn->real_escape_string($staff_name)}', '{$conn->real_escape_string($ip)}')");
-            }
+        $saved = cp_save_patient_media($conn, [
+            'hospital_id' => $hospital_id,
+            'patient_id' => $patient_id,
+            'appointment_id' => $appointment_id,
+            'admission_id' => $_POST['admission_id'] ?? null,
+            'staff_id' => $staff_id,
+            'staff_name' => $staff_name,
+            'title' => trim((string)($titles[$idx] ?? ($_POST['title'] ?? ''))),
+            'category' => trim((string)($categories[$idx] ?? ($_POST['category'] ?? ($isBedTime ? 'Admission Monitor' : 'Scan Report')))),
+            'highlight' => trim((string)($highlights[$idx] ?? ($_POST['highlight'] ?? ''))),
+            'description' => trim((string)($descriptions[$idx] ?? ($_POST['description'] ?? ''))),
+            'tags' => trim((string)($tags[$idx] ?? ($_POST['tag'] ?? ($isBedTime ? 'Bed Time' : 'Normal File')))),
+            'record_date' => $record_dates[$idx] ?? ($_POST['record_date'] ?? date('Y-m-d H:i:s')),
+            'is_bed_time' => $isBedTime,
+            'tmp_path' => $fItem['tmp_name'],
+            'binary_data' => $fItem['binary'],
+            'orig_name' => $fItem['name'],
+            'mime_type' => $fItem['type'],
+        ]);
+        if ($saved) {
+            $uploadedIds[] = $saved['id'];
+            $uploadedItems[] = $saved;
         }
     }
 
-    jsonResponse(['status' => 'success', 'uploaded_ids' => $uploadedIds, 'message' => count($uploadedIds) . ' file(s) uploaded successfully']);
+    jsonResponse([
+        'status' => 'success',
+        'uploaded_ids' => $uploadedIds,
+        'files' => $uploadedItems,
+        'message' => count($uploadedIds) . ' file(s) uploaded successfully'
+    ]);
 }
 elseif ($action === 'get_files' && $_SERVER['REQUEST_METHOD'] === 'GET') {
     if (!$is_admin && !checkStaffPermission($conn, $staff_id, 'can_view_files')) {
@@ -361,11 +304,15 @@ elseif ($action === 'update_file' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $stmt->bind_param("ssssssi", $title, $category, $highlight, $description, $tags, $record_date, $file_id);
     
     if ($stmt->execute()) {
-        $ptRes = $conn->query("SELECT patient_id FROM patient_files WHERE id = $file_id");
-        if ($ptRes && $ptRow = $ptRes->fetch_assoc()) {
-            $patient_id = $ptRow['patient_id'];
-            $ip = $_SERVER['REMOTE_ADDR'] ?? '';
-            $conn->query("INSERT INTO file_audit_log (hospital_id, patient_id, file_id, action, staff_id, staff_name, ip_address) VALUES ({$hospital_id}, '{$conn->real_escape_string($patient_id)}', {$file_id}, 'edit', {$staff_id}, '{$conn->real_escape_string($staff_name)}', '{$conn->real_escape_string($ip)}')");
+        $ptStmt = $conn->prepare("SELECT patient_id FROM patient_files WHERE id = ? LIMIT 1");
+        if ($ptStmt) {
+            $ptStmt->bind_param("i", $file_id);
+            $ptStmt->execute();
+            $ptRow = $ptStmt->get_result()->fetch_assoc();
+            $ptStmt->close();
+            if ($ptRow) {
+                cp_log_file_audit($conn, $hospital_id, $ptRow['patient_id'], $file_id, 'edit', $staff_id, $staff_name);
+            }
         }
         jsonResponse(['status' => 'success']);
     } else {
@@ -395,8 +342,7 @@ elseif ($action === 'delete_file' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($row['file_path']) @unlink(__DIR__ . '/../' . $row['file_path']);
             if ($row['thumbnail_path']) @unlink(__DIR__ . '/../' . $row['thumbnail_path']);
             
-            $ip = $_SERVER['REMOTE_ADDR'] ?? '';
-            $conn->query("INSERT INTO file_audit_log (hospital_id, patient_id, file_id, action, staff_id, staff_name, ip_address) VALUES ({$hospital_id}, '{$conn->real_escape_string($patient_id)}', {$file_id}, 'delete', {$staff_id}, '{$conn->real_escape_string($staff_name)}', '{$conn->real_escape_string($ip)}')");
+            cp_log_file_audit($conn, $hospital_id, $patient_id, $file_id, 'delete', $staff_id, $staff_name);
             
             jsonResponse(['status' => 'success']);
         } else {

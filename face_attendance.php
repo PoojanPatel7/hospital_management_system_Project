@@ -24,12 +24,13 @@ $todayPunches = $todayPunchesQuery ? (int)$todayPunchesQuery->fetch_assoc()['pun
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="csrf-token" content="<?= htmlspecialchars($cpCsrfToken ?? cp_csrf_token()) ?>">
   <title>Smart AI Face Attendance Kiosk | <?= htmlspecialchars($hospital_name) ?></title>
   <?php include_once __DIR__ . '/includes/pwa_meta.php'; ?>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script src="js/data-loader.js"></script>
+  <script src="js/data-loader.js?v=<?php echo @filemtime(__DIR__ . '/js/data-loader.js') ?: '1'; ?>"></script>
   <style>
     body.cp-kiosk-dark {
       background-color: #0F1418;
@@ -119,7 +120,7 @@ $todayPunches = $todayPunchesQuery ? (int)$todayPunchesQuery->fetch_assoc()['pun
       <!-- Brand & Title -->
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-10 h-10 rounded-xl bg-[#A8432A] text-white flex items-center justify-center text-lg font-extrabold shrink-0 border border-[#F2C9BE]/25">
-          <i class="fa-solid fa-face-viewfinder"></i>
+          <i class="fa-solid fa-user-check"></i>
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">

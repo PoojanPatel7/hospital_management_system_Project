@@ -1,23 +1,26 @@
 <?php
-require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/api/_guard.php';
 require_once __DIR__ . '/includes/hospital_config.php';
 if (session_status() === PHP_SESSION_NONE) session_start();
 if (isset($_SESSION['hospital_id'])) {
-    $redirect = $_GET['redirect'] ?? 'dashboard.php';
+    $redirect = cp_safe_redirect_path($_GET['redirect'] ?? '', 'dashboard.php');
     header("Location: " . $redirect);
     exit;
 }
+$csrfToken = cp_csrf_token();
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="csrf-token" content="<?php echo htmlspecialchars($csrfToken); ?>">
     <title>Hospital Staff Portal | <?php echo htmlspecialchars(CP_HOSPITAL_FULL_NAME); ?></title>
     <?php include_once __DIR__ . '/includes/pwa_meta.php'; ?>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="js/data-loader.js?v=<?php echo @filemtime(__DIR__ . '/js/data-loader.js') ?: '1'; ?>"></script>
     <style>
         video::-webkit-media-controls { display: none !important; }
         .cp-architectural-grid {

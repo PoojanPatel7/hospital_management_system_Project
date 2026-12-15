@@ -7,11 +7,33 @@ $isAdmin = isset($_SESSION['hospital_id']) && !empty($_SESSION['hospital_id']);
 $hospital_id = $_SESSION['hospital_id'] ?? 1;
 $hospital_full_name = CP_HOSPITAL_FULL_NAME;
 
+$onlineBookingEnabled = true;
+$allowPublicCaptcha = true;
+$bookingClosedMsg = 'Online booking is temporarily paused. Please contact Reception for walk-in tokens.';
+if (isset($conn) && $conn instanceof mysqli) {
+    $ssR = @$conn->query("SELECT online_booking_enabled, allow_public_captcha, booking_closed_message FROM system_state WHERE id = 1 LIMIT 1");
+    if ($ssR && ($ssRow = $ssR->fetch_assoc())) {
+        $onlineBookingEnabled = ((int)($ssRow['online_booking_enabled'] ?? 1)) === 1;
+        $allowPublicCaptcha = ((int)($ssRow['allow_public_captcha'] ?? 1)) === 1;
+        if (!empty(trim((string)($ssRow['booking_closed_message'] ?? '')))) {
+            $bookingClosedMsg = trim((string)$ssRow['booking_closed_message']);
+        }
+    }
+    if (function_exists('cp_get_setting')) {
+        $allowPublicCaptcha = $allowPublicCaptcha && (cp_get_setting($conn, (int)$hospital_id, 'allow_public_captcha', '1') === '1');
+        $customClosed = cp_get_setting($conn, (int)$hospital_id, 'booking_closed_message', '');
+        if ($customClosed !== '') $bookingClosedMsg = $customClosed;
+    }
+}
+
 // Base64 encode logo for 100% reliable html2canvas capture without CORS taint
-$logoPath = __DIR__ . '/images/Logo.png';
-$logoDataUri = 'images/Logo.png';
-if (file_exists($logoPath)) {
-    $logoDataUri = 'data:image/png;base64,' . base64_encode(file_get_contents($logoPath));
+$logoDataUri = defined('CP_HOSPITAL_LOGO') ? CP_HOSPITAL_LOGO : 'images/Logo.png';
+if (strpos($logoDataUri, 'api/') === false) {
+    $logoPath = __DIR__ . '/' . ltrim($logoDataUri, '/');
+    if (file_exists($logoPath)) {
+        $mimeL = @mime_content_type($logoPath) ?: 'image/png';
+        $logoDataUri = 'data:' . $mimeL . ';base64,' . base64_encode(file_get_contents($logoPath));
+    }
 }
 
 $publicPageTitle = 'Online Appointment Booking | ' . $hospital_full_name;
@@ -65,10 +87,10 @@ HTML;
 include __DIR__ . '/includes/public_header.php';
 ?>
 
-  <div class="space-y-6 sm:space-y-7 pb-6">
+  <div class="space-y-2.5 sm:space-y-7 pb-6">
 
     <!-- Architectural Booking Hero -->
-    <section class="cp-card cp-book-reveal p-4 sm:p-6 md:p-7 flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-5">
+    <section class="cp-card cp-book-reveal p-3.5 sm:p-6 md:p-7 flex flex-col md:flex-row md:items-center justify-between gap-2 sm:gap-5">
       <div class="max-w-2xl">
         <span class="cp-pill bg-[#FCEEE9] text-[#A8432A] border border-[#F2C9BE] text-[11px] mb-1.5 sm:mb-2.5">
           <i class="fa-solid fa-calendar-check"></i>
@@ -93,8 +115,24 @@ include __DIR__ . '/includes/public_header.php';
       </div>
     </section>
 
+    <?php if (!$onlineBookingEnabled && !$isAdmin): ?>
+    <div class="cp-card p-6 sm:p-8 text-center space-y-4 border-[#F2C9BE] bg-[#FCEEE9]">
+      <div class="w-14 h-14 rounded-2xl bg-white text-[#A8432A] border border-[#F2C9BE] flex items-center justify-center text-2xl mx-auto">
+        <i class="fa-solid fa-calendar-xmark"></i>
+      </div>
+      <h2 class="text-lg sm:text-xl font-extrabold text-[#182026]">Online Slot Booking Temporarily Paused</h2>
+      <p class="text-xs sm:text-sm text-[#4B5563] max-w-lg mx-auto font-medium"><?php echo htmlspecialchars($bookingClosedMsg); ?></p>
+      <div class="pt-2 flex flex-wrap gap-3 justify-center">
+        <a href="tel:<?php echo htmlspecialchars(CP_HELPLINE_TEL); ?>" class="cp-btn cp-btn-primary">
+          <i class="fa-solid fa-phone"></i><span>Call <?php echo htmlspecialchars(CP_HELPLINE_DISPLAY); ?></span>
+        </a>
+        <a href="about.php" class="cp-btn cp-btn-secondary">Hospital Information</a>
+      </div>
+    </div>
+    <?php include __DIR__ . '/includes/public_footer.php'; exit; endif; ?>
+
     <!-- Focusable NHS-Style Error Summary Box (Replaces browser alert() popups) -->
-    <div id="booking-error-summary" role="alert" tabindex="-1" class="hidden cp-card p-4 bg-[#FEE2E2] !border-[#FCA5A5] flex items-start justify-between gap-3">
+    <div id="booking-error-summary" role="alert" tabindex="-1" class="hidden scroll-mt-24 sm:scroll-mt-28 cp-card p-4 bg-[#FEE2E2] !border-[#FCA5A5] flex items-start justify-between gap-3">
       <div class="flex items-start gap-3">
         <i class="fa-solid fa-circle-exclamation text-[#C81E1E] mt-0.5 text-base shrink-0"></i>
         <div>
@@ -108,7 +146,7 @@ include __DIR__ . '/includes/public_header.php';
     </div>
 
     <!-- Editorial 4-Step Progress Bar -->
-    <nav aria-label="Booking Progress" class="cp-book-reveal grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3">
+    <nav aria-label="Booking Progress" class="cp-book-reveal grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3">
       <button type="button" onclick="goToStep(1)" id="step-tab-1" class="step-tab p-3 sm:p-3.5 rounded-2xl bg-[#A8432A] text-white transition flex items-center gap-3 text-left cursor-pointer border border-[#A8432A]">
         <div id="step-tab-num-1" class="w-8 h-8 rounded-xl bg-white/20 text-white font-extrabold text-xs flex items-center justify-center shrink-0 cp-num">1</div>
         <div class="min-w-0">
@@ -145,8 +183,8 @@ include __DIR__ . '/includes/public_header.php';
     <!-- ===================================================================== -->
     <!-- STEP 1: MOBILE & PATIENT VERIFICATION                                 -->
     <!-- ===================================================================== -->
-    <section id="step-section-1" class="cp-card cp-book-reveal p-5 sm:p-8 relative">
-      <div class="flex items-center gap-3.5 mb-6 pb-4 border-b border-[#E2D9CC]">
+    <section id="step-section-1" class="cp-card cp-book-reveal p-3.5 sm:p-8 relative">
+      <div class="flex items-center gap-3 mb-3.5 sm:mb-6 pb-3 sm:pb-4 border-b border-[#E2D9CC]">
         <div class="w-11 h-11 rounded-xl bg-[#FCEEE9] border border-[#F2C9BE] text-[#A8432A] flex items-center justify-center text-lg shrink-0">
           <i class="fa-solid fa-mobile-screen"></i>
         </div>
@@ -156,7 +194,7 @@ include __DIR__ . '/includes/public_header.php';
         </div>
       </div>
 
-      <div class="max-w-xl mx-auto mb-6">
+      <div class="max-w-xl mx-auto mb-3.5 sm:mb-6">
         <label for="patient-phone-input" class="block text-xs font-bold text-[#182026] mb-2">
           Patient Mobile Number <span class="text-[#C81E1E]">*</span>
         </label>
@@ -953,7 +991,7 @@ include __DIR__ . '/includes/public_header.php';
       if (txt) txt.textContent = message;
       if (box) {
           box.classList.remove('hidden');
-          box.scrollIntoView({ behavior: 'auto', block: 'start' });
+          window.scrollTo({ top: Math.max(0, box.getBoundingClientRect().top + window.scrollY - 84), behavior: 'auto' });
           if (focusId) {
               const target = document.getElementById(focusId);
               if (target && typeof target.focus === 'function') {
@@ -1227,9 +1265,9 @@ include __DIR__ . '/includes/public_header.php';
   function selectDepartmentFilter(dept) {
       document.querySelectorAll('.dept-pill').forEach(btn => {
           if (btn.dataset.dept === dept) {
-              btn.className = 'dept-pill px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-[#182026] text-white shrink-0 transition cursor-pointer';
+              btn.className = 'dept-pill min-h-[44px] md:min-h-[34px] px-3.5 py-2 md:py-1.5 rounded-xl text-xs font-extrabold bg-[#182026] text-white shrink-0 transition cursor-pointer';
           } else {
-              btn.className = 'dept-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#FAF7F2] border border-[#E2D9CC] hover:border-[#CBBFA9] text-[#4B5563] shrink-0 transition cursor-pointer';
+              btn.className = 'dept-pill min-h-[44px] md:min-h-[34px] px-3.5 py-2 md:py-1.5 rounded-xl text-xs font-semibold bg-[#FAF7F2] border border-[#E2D9CC] hover:border-[#CBBFA9] text-[#4B5563] shrink-0 transition cursor-pointer';
           }
       });
 
@@ -1522,11 +1560,22 @@ include __DIR__ . '/includes/public_header.php';
       goToStep(4);
   }
 
+  const CP_ALLOW_PUBLIC_CAPTCHA = <?php echo $allowPublicCaptcha ? 'true' : 'false'; ?>;
   async function loadAntiBotCaptcha() {
+      if (!CP_ALLOW_PUBLIC_CAPTCHA) {
+          const cardBox = document.getElementById('captcha-num1')?.closest('div')?.parentElement;
+          if (cardBox) cardBox.classList.add('hidden');
+          bookingState.isHumanVerified = true;
+          updateAntiBotUI(true);
+          return;
+      }
       try {
-          const res = await fetch('api/booking.php?action=get_captcha');
+          const res = await fetch('api/booking.php?action=get_captcha', { credentials: 'same-origin' });
           const data = await res.json();
           if (data.status === 'success') {
+              if (data.csrf_token && typeof window.setCpCsrfToken === 'function') {
+                  window.setCpCsrfToken(data.csrf_token);
+              }
               bookingState.captchaAnswer = data.num1 + data.num2;
               bookingState.captchaToken = data.token;
               bookingState.isHumanVerified = false;
@@ -1618,12 +1667,45 @@ include __DIR__ . '/includes/public_header.php';
       }
 
       try {
-          const res = await fetch('api/booking.php?action=book', {
+          let csrfVal = typeof window.getCpCsrfToken === 'function'
+              ? window.getCpCsrfToken()
+              : (document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '');
+          if (!csrfVal) {
+              const tokRes = await fetch('api/auth.php?action=csrf', { credentials: 'same-origin', cache: 'no-store' });
+              if (tokRes.ok) {
+                  const tokData = await tokRes.json();
+                  if (tokData && tokData.csrf_token) {
+                      csrfVal = tokData.csrf_token;
+                      if (typeof window.setCpCsrfToken === 'function') window.setCpCsrfToken(csrfVal);
+                  }
+              }
+          }
+          if (csrfVal) payload.csrf_token = csrfVal;
+
+          const sendBooking = (token) => fetch('api/booking.php?action=book', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payload)
+              credentials: 'same-origin',
+              headers: Object.assign(
+                  { 'Content-Type': 'application/json' },
+                  token ? { 'X-CSRF-Token': token } : {}
+              ),
+              body: JSON.stringify(Object.assign({}, payload, token ? { csrf_token: token } : {}))
           });
-          const data = await res.json();
+
+          let res = await sendBooking(csrfVal);
+          let data = await res.json();
+          if (res.status === 403 && data && data.csrf_error) {
+              const tokRes2 = await fetch('api/auth.php?action=csrf', { credentials: 'same-origin', cache: 'no-store' });
+              if (tokRes2.ok) {
+                  const tokData2 = await tokRes2.json();
+                  if (tokData2 && tokData2.csrf_token) {
+                      csrfVal = tokData2.csrf_token;
+                      if (typeof window.setCpCsrfToken === 'function') window.setCpCsrfToken(csrfVal);
+                      res = await sendBooking(csrfVal);
+                      data = await res.json();
+                  }
+              }
+          }
 
           if (data.status === 'success' && data.appointment) {
               if (window.HospitalPreloader) {

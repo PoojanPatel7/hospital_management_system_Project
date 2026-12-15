@@ -656,7 +656,7 @@ $defaultDocInitials = function_exists('cp_initials') ? cp_initials('Doctor', 'DR
                     </div>
                     <div class="min-w-0 flex-1">
                         <h2 class="font-extrabold text-[#182026] text-sm sm:text-base leading-snug break-words" title="${safeName}">${safeName}</h2>
-                        <span class="text-[11px] cp-mono cp-num font-bold bg-[#FAF7F2] border border-[#E2D9CC] text-[#4B5563] px-2 py-0.5 rounded-md mt-1 inline-block truncate">${safeId}</span>
+                        <span class="text-[11px] cp-num font-semibold text-[#5C6470] mt-0.5 inline-block truncate">${escapeHtml(d.degree || ("Consultant · ID #" + safeId))}</span>
                     </div>
                 </div>
 

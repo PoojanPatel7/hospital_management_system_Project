@@ -146,7 +146,7 @@ while ($st = $staffResult->fetch_assoc()) {
     <?php endif; ?>
 
     <!-- ================= 1. ARCHITECTURAL COMMAND HERO ================= -->
-    <section class="cp-card dash-card p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-5">
+    <section class="cp-card dash-card p-3.5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-5">
         <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2 mb-1.5 sm:mb-2.5">
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold tracking-wide uppercase bg-[#182026] text-white">
@@ -594,7 +594,7 @@ while ($st = $staffResult->fetch_assoc()) {
                         <i class="fa-solid fa-bed-pulse"></i>
                         <span>Bed Monitor</span>
                     </a>
-                    <a href="patient_file.php" class="cp-btn cp-btn-secondary min-h-[44px] sm:!min-h-[42px] !text-xs">
+                    <a href="patients.php" class="cp-btn cp-btn-secondary min-h-[44px] sm:!min-h-[42px] !text-xs">
                         <i class="fa-solid fa-folder-open text-[#A8432A]"></i>
                         <span>Patient Files</span>
                     </a>
@@ -617,13 +617,13 @@ while ($st = $staffResult->fetch_assoc()) {
                     <span class="text-[#182026] cp-mono">Connected</span>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5">
-                    <a href="backup.php" class="cp-btn cp-btn-ink min-h-[44px] sm:!min-h-[40px] !text-xs">
+                    <a href="settings.php?tab=backup" class="cp-btn cp-btn-ink min-h-[44px] sm:!min-h-[40px] !text-xs">
                         <i class="fa-solid fa-download text-xs"></i>
                         <span>Backup DB</span>
                     </a>
-                    <a href="restore.php" class="cp-btn cp-btn-secondary min-h-[44px] sm:!min-h-[40px] !text-xs">
+                    <a href="settings.php?tab=backup" class="cp-btn cp-btn-secondary min-h-[44px] sm:!min-h-[40px] !text-xs">
                         <i class="fa-solid fa-rotate-left text-xs text-[#A8432A]"></i>
-                        <span>Restore DB</span>
+                        <span>Settings &amp; Restore</span>
                     </a>
                 </div>
             </div>
@@ -873,7 +873,7 @@ while ($st = $staffResult->fetch_assoc()) {
                                 data-dept="<?php echo htmlspecialchars(strtolower($dept)); ?>"
                                 data-filter="<?php echo $filterGroup; ?>"
                             >
-                                <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="flex items-center gap-2.5 min-w-0 flex-1 pr-2">
                                     <div class="w-9 h-9 rounded-lg <?php echo $avatarTone; ?> border border-[#E2D9CC] flex items-center justify-center font-extrabold text-xs shrink-0">
                                         <?php echo htmlspecialchars($initials); ?>
                                     </div>
@@ -905,7 +905,7 @@ while ($st = $staffResult->fetch_assoc()) {
         <div class="cp-card dash-card p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div class="flex items-center gap-4">
                 <div class="w-12 h-12 rounded-xl bg-[#182026] text-white flex items-center justify-center text-xl shrink-0">
-                    <i class="fa-solid <?php echo $isAiEnabled ? 'fa-face-viewfinder text-[#F2C9BE]' : 'fa-clipboard-user text-[#A7DFD2]'; ?>"></i>
+                    <i class="fa-solid <?php echo $isAiEnabled ? 'fa-user-check text-[#F2C9BE]' : 'fa-clipboard-user text-[#A7DFD2]'; ?>"></i>
                 </div>
                 <div>
                     <div class="flex items-center gap-2 mb-0.5">
@@ -917,8 +917,8 @@ while ($st = $staffResult->fetch_assoc()) {
                         <?php echo $isAiEnabled ? 'Mark Biometric Face Attendance' : 'Staff Attendance &amp; Duty Log'; ?>
                     </h3>
                     <p class="text-xs text-[#5C6470]">
-                        <span class="font-bold text-[#0F6B58] cp-num"><?php echo (int)$staffCounts['present']; ?> staff present</span> &bull;
-                        <span class="cp-num"><?php echo max(0, (int)$staffCounts['total'] - (int)$staffCounts['present']); ?> pending / off-duty</span>
+                        <span id="staff-terminal-present-count" class="font-bold text-[#0F6B58] cp-num"><?php echo (int)$staffCounts['present']; ?> staff present</span> &bull;
+                        <span id="staff-terminal-pending-count" class="cp-num"><?php echo max(0, (int)$staffCounts['total'] - (int)$staffCounts['present']); ?> pending / off-duty</span>
                     </p>
                 </div>
             </div>
@@ -930,7 +930,7 @@ while ($st = $staffResult->fetch_assoc()) {
                 </a>
                 <?php if ($isAiEnabled): ?>
                 <a href="face_attendance.php" class="cp-btn cp-btn-primary min-h-[44px] sm:!min-h-[40px] !text-xs">
-                    <i class="fa-solid fa-face-viewfinder"></i>
+                    <i class="fa-solid fa-user-check"></i>
                     <span>Open AI Kiosk</span>
                 </a>
                 <?php else: ?>
@@ -954,9 +954,19 @@ while ($st = $staffResult->fetch_assoc()) {
                     <span class="w-10 h-10 rounded-xl bg-[#E7F5F1] text-[#0F6B58] flex items-center justify-center text-base"><i class="fa-solid fa-bed-pulse"></i></span>
                     <span class="text-[11px] font-bold text-[#182026]">Live Beds</span>
                 </a>
-                <a href="patient_file.php" class="flex flex-col items-center gap-2 p-2.5 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC] hover:border-[#A8432A] transition text-center">
+                <a href="patients.php" class="flex flex-col items-center gap-2 p-2.5 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC] hover:border-[#A8432A] transition text-center">
                     <span class="w-10 h-10 rounded-xl bg-[#FCEEE9] text-[#A8432A] flex items-center justify-center text-base"><i class="fa-solid fa-folder-open"></i></span>
-                    <span class="text-[11px] font-bold text-[#182026]">Files</span>
+                    <span class="text-[11px] font-bold text-[#182026]">Directory &amp; Files</span>
+                </a>
+                <?php if ($isAdminUser): ?>
+                <a href="settings.php" class="flex flex-col items-center gap-2 p-2.5 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC] hover:border-[#A8432A] transition text-center">
+                    <span class="w-10 h-10 rounded-xl bg-[#FCEEE9] text-[#A8432A] flex items-center justify-center text-base"><i class="fa-solid fa-gear"></i></span>
+                    <span class="text-[11px] font-bold text-[#182026]">Settings</span>
+                </a>
+                <?php endif; ?>
+                <a href="profile.php" class="flex flex-col items-center gap-2 p-2.5 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC] hover:border-[#0F6B58] transition text-center">
+                    <span class="w-10 h-10 rounded-xl bg-[#E7F5F1] text-[#0F6B58] flex items-center justify-center text-base"><i class="fa-solid fa-id-badge"></i></span>
+                    <span class="text-[11px] font-bold text-[#182026]">My Profile</span>
                 </a>
                 <a href="staff.php" class="flex flex-col items-center gap-2 p-2.5 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC] hover:border-[#CBBFA9] transition text-center">
                     <span class="w-10 h-10 rounded-xl bg-white border border-[#E2D9CC] text-[#182026] flex items-center justify-center text-base"><i class="fa-solid fa-users"></i></span>
@@ -979,7 +989,7 @@ while ($st = $staffResult->fetch_assoc()) {
                     <span class="text-[11px] font-bold text-[#182026]">Doctors</span>
                 </a>
                 <a href="<?php echo $isAiEnabled ? 'face_attendance.php' : 'selfie_attendance.php'; ?>" class="flex flex-col items-center gap-2 p-2.5 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC] hover:border-[#A8432A] transition text-center">
-                    <span class="w-10 h-10 rounded-xl bg-[#FEF3C7] text-[#B45309] flex items-center justify-center text-base"><i class="fa-solid <?php echo $isAiEnabled ? 'fa-face-viewfinder' : 'fa-camera'; ?>"></i></span>
+                    <span class="w-10 h-10 rounded-xl bg-[#FEF3C7] text-[#B45309] flex items-center justify-center text-base"><i class="fa-solid <?php echo $isAiEnabled ? 'fa-user-check' : 'fa-camera'; ?>"></i></span>
                     <span class="text-[11px] font-bold text-[#182026]"><?php echo $isAiEnabled ? 'AI Kiosk' : 'Selfie'; ?></span>
                 </a>
             </div>
@@ -1246,7 +1256,7 @@ async function fetchPipelineQueue(clearSkel = false) {
             tbody.innerHTML = slice.map(p => {
                 const tokenStr = p.token_no ? ('#' + String(p.token_no).padStart(2, '0')) : '--';
                 const pName = p.name ? `${p.name} ${p.surname || ''}`.trim() : 'Patient';
-                const docName = p.doctor || 'Unassigned';
+                const rawDoc = String(p.doctor || '').trim(); const docName = rawDoc ? ('Dr. ' + rawDoc.replace(/^(Dr\.?\s*)+/i, '')) : 'Unassigned';
                 const mrn = p.id || '';
                 return `
                     <tr class="hover:bg-[#FAF7F2] transition">
@@ -1258,7 +1268,7 @@ async function fetchPipelineQueue(clearSkel = false) {
                             <div class="text-[11px] cp-mono text-[#5C6470]">${escapeHtml(mrn)}</div>
                         </td>
                         <td class="py-3 px-3 text-xs font-semibold text-[#4B5563]">
-                            Dr. ${escapeHtml(docName)}
+                            ${escapeHtml(docName)}
                         </td>
                         <td class="py-3 px-3 text-right">
                             <a href="patient_profile.php?id=${encodeURIComponent(mrn)}" class="cp-btn cp-btn-secondary !min-h-[32px] !py-1 !px-3 !text-xs">
@@ -1274,7 +1284,7 @@ async function fetchPipelineQueue(clearSkel = false) {
             mobBox.innerHTML = slice.map(p => {
                 const tokenStr = p.token_no ? ('#' + String(p.token_no).padStart(2, '0')) : '--';
                 const pName = p.name ? `${p.name} ${p.surname || ''}`.trim() : 'Patient';
-                const docName = p.doctor || 'Unassigned';
+                const rawDoc = String(p.doctor || '').trim(); const docName = rawDoc ? ('Dr. ' + rawDoc.replace(/^(Dr\.?\s*)+/i, '')) : 'Unassigned';
                 const mrn = p.id || '';
                 return `
                     <a href="patient_profile.php?id=${encodeURIComponent(mrn)}" class="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC] active:bg-[#F2ECE1] transition">
@@ -1282,7 +1292,7 @@ async function fetchPipelineQueue(clearSkel = false) {
                             <span class="w-10 h-10 rounded-lg bg-white border border-[#E2D9CC] flex items-center justify-center cp-mono font-extrabold text-xs text-[#A8432A] shrink-0">${escapeHtml(tokenStr)}</span>
                             <div class="min-w-0">
                                 <div class="text-sm font-extrabold text-[#182026] truncate cp-privacy-blur">${escapeHtml(pName)}</div>
-                                <div class="text-[11px] text-[#5C6470] truncate">Dr. ${escapeHtml(docName)} &bull; <span class="cp-mono">${escapeHtml(mrn)}</span></div>
+                                <div class="text-[11px] text-[#5C6470] truncate">${escapeHtml(docName)} &bull; <span class="cp-mono">${escapeHtml(mrn)}</span></div>
                             </div>
                         </div>
                         <i class="fa-solid fa-chevron-right text-xs text-[#5C6470] shrink-0"></i>
@@ -1552,6 +1562,10 @@ async function fetchStaffRosterLive() {
         setNum('count-staff-off_duty', c.off_duty);
         setNum('count-staff-absent', (c.absent || 0) + (c.leave || 0));
         setNum('staff-summary-onduty', c.present);
+        const tpEl = document.getElementById('staff-terminal-present-count');
+        const tdEl = document.getElementById('staff-terminal-pending-count');
+        if (tpEl) tpEl.textContent = `${c.present || 0} staff present`;
+        if (tdEl) tdEl.textContent = `${Math.max(0, (c.total || 0) - (c.present || 0))} pending / off-duty`;
     }
 }
 

@@ -1,4 +1,8 @@
 <?php
+if (php_sapi_name() !== 'cli' && !defined('CP_ALLOW_WEB_MAINT')) {
+    http_response_code(403);
+    exit('CLI access only.');
+}
 // Test script for chatbot inference
 $_SESSION['hospital_id'] = 1;
 $_SESSION['staff_role'] = 'Admin';

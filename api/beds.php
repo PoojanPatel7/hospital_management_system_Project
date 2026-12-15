@@ -1,11 +1,15 @@
 <?php
-require_once __DIR__ . '/../db.php';
-if (session_status() === PHP_SESSION_NONE) session_start();
-$hospital_id = $_SESSION['hospital_id'] ?? 0;
-$staff_id = $_SESSION['staff_id'] ?? 0;
-$staff_name = $_SESSION['staff_name'] ?? ($_SESSION['username'] ?? 'Staff Member');
+require_once __DIR__ . '/_guard.php';
 
 header('Content-Type: application/json');
+$auth = cp_require_auth();
+if (strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    cp_verify_csrf();
+}
+$hospital_id = $auth['hospital_id'];
+$staff_id = $auth['staff_id'];
+$staff_name = $auth['actor']['name'];
+
 $action = $_REQUEST['action'] ?? '';
 
 // Helper: Generate Thumbnail for image preview
@@ -548,31 +552,26 @@ else if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         // 2. Check if bed is available
-        $bRes = $conn->query("SELECT status, type FROM beds WHERE bed_number = '$bed_number'");
-        $bRow = $bRes ? $bRes->fetch_assoc() : null;
+        $bStmt = $conn->prepare("SELECT status, type, hospital_id FROM beds WHERE bed_number = ? AND (hospital_id = ? OR hospital_id IS NULL) LIMIT 1");
+        $bStmt->bind_param("si", $bed_number, $hospital_id);
+        $bStmt->execute();
+        $bRow = $bStmt->get_result()->fetch_assoc();
+        $bStmt->close();
         if (!$bRow || $bRow['status'] !== 'Available') {
             jsonResponse(['status' => 'error', 'message' => "Bed $bed_number is currently occupied or unavailable."]);
         }
-        
+
         // Update bed to occupied
-        $stmtU = $conn->prepare("UPDATE beds SET status = 'Occupied', patient_id = ? WHERE bed_number = ?");
-        $stmtU->bind_param("ss", $patient_id, $bed_number);
+        $stmtU = $conn->prepare("UPDATE beds SET status = 'Occupied', patient_id = ? WHERE bed_number = ? AND (hospital_id = ? OR hospital_id IS NULL)");
+        $stmtU->bind_param("ssi", $patient_id, $bed_number, $hospital_id);
         $stmtU->execute();
-        
-        // Create appointment / admission record
+        $stmtU->close();
+
         $status_str = "Admitted (" . ($bRow['type'] === 'ICU' ? 'ICU Bed' : 'Ward Bed') . ")";
         $today = date('Y-m-d');
         $time_slot = date('h:i A');
         $stage = 5;
-        
-        // Determine valid hospital_id
-        $target_hosp = $hospital_id > 0 ? (int)$hospital_id : 1;
-        $hRes = $conn->query("SELECT hospital_id FROM beds WHERE bed_number = '$bed_number'");
-        if ($hRes && $hr = $hRes->fetch_assoc()) {
-            if (!empty($hr['hospital_id']) && (int)$hr['hospital_id'] > 0) {
-                $target_hosp = (int)$hr['hospital_id'];
-            }
-        }
+        $target_hosp = (!empty($bRow['hospital_id']) && (int)$bRow['hospital_id'] > 0) ? (int)$bRow['hospital_id'] : $hospital_id;
         
         $stmtApp = $conn->prepare("INSERT INTO appointments (patient_id, doctor_id, type, date, slot, symptoms, status, stage, bed_number, hospital_id) VALUES (?, ?, 'Inpatient Admission', ?, ?, ?, ?, ?, ?, ?)");
         $stmtApp->bind_param("ssssssisi", $patient_id, $doctor_id, $today, $time_slot, $reason, $status_str, $stage, $bed_number, $target_hosp);
@@ -601,35 +600,46 @@ else if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     else if ($action === 'discharge') {
         $number = trim($data['number'] ?? '');
         $notes = trim($data['notes'] ?? 'Discharged from inpatient bed. Ready for home rest.');
-        
-        $stmt = $conn->prepare("SELECT patient_id, type FROM beds WHERE bed_number = ?");
-        $stmt->bind_param("s", $number);
+
+        $stmt = $conn->prepare("SELECT patient_id, type FROM beds WHERE bed_number = ? AND (hospital_id = ? OR hospital_id IS NULL) LIMIT 1");
+        $stmt->bind_param("si", $number, $hospital_id);
         $stmt->execute();
-        $res = $stmt->get_result();
-        $bedRow = $res->fetch_assoc();
+        $bedRow = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
         $patient_id = $bedRow['patient_id'] ?? null;
-        
+
         if ($patient_id) {
-            // Free the bed
-            $conn->query("UPDATE beds SET status = 'Available', patient_id = NULL WHERE bed_number = '$number'");
-            
-            // Update appointment
-            $conn->query("UPDATE appointments SET status = 'Discharged from Bed', bed_number = NULL WHERE patient_id = '$patient_id' AND bed_number = '$number'");
-            
-            // Timeline event
+            $freeStmt = $conn->prepare("UPDATE beds SET status = 'Available', patient_id = NULL WHERE bed_number = ? AND (hospital_id = ? OR hospital_id IS NULL)");
+            $freeStmt->bind_param("si", $number, $hospital_id);
+            $freeStmt->execute();
+            $freeStmt->close();
+
+            $updAppt = $conn->prepare("UPDATE appointments SET status = 'Discharged from Bed', bed_number = NULL WHERE patient_id = ? AND bed_number = ? AND (hospital_id = ? OR hospital_id IS NULL)");
+            $updAppt->bind_param("ssi", $patient_id, $number, $hospital_id);
+            $updAppt->execute();
+            $updAppt->close();
+
             $time_now = date('h:i A');
             $event = "Discharged from {$bedRow['type']} Bed $number. $notes. All admission monitor files and hourly observation images permanently archived in patient file.";
-            $app_res = $conn->query("SELECT id FROM appointments WHERE patient_id = '$patient_id' ORDER BY id DESC LIMIT 1");
-            $app_id = ($app_res && $ar = $app_res->fetch_assoc()) ? $ar['id'] : null;
-            
+            $appStmt = $conn->prepare("SELECT id FROM appointments WHERE patient_id = ? ORDER BY id DESC LIMIT 1");
+            $appStmt->bind_param("s", $patient_id);
+            $appStmt->execute();
+            $ar = $appStmt->get_result()->fetch_assoc();
+            $appStmt->close();
+            $app_id = $ar ? (int)$ar['id'] : null;
+
             if ($app_id) {
                 $stmtTL = $conn->prepare("INSERT INTO timeline_events (appointment_id, patient_id, event_time, event_description) VALUES (?, ?, ?, ?)");
                 $stmtTL->bind_param("isss", $app_id, $patient_id, $time_now, $event);
                 $stmtTL->execute();
+                $stmtTL->close();
             }
-            
+
+            cp_audit_log($conn, 'bed_discharged', 'beds', $number, "Discharged patient $patient_id from Bed $number", $hospital_id);
             jsonResponse([
-                'status' => 'success', 
+                'status' => 'success',
+                'patient_id' => $patient_id,
+                'appointment_id' => $app_id,
                 'message' => "Patient successfully discharged. Bed $number is now sanitized and available. All hourly machine monitor images have been preserved in patient file."
             ]);
         } else {
@@ -644,53 +654,65 @@ else if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $current_bed = trim($data['current_bed'] ?? '');
         $new_bed = trim($data['new_bed'] ?? '');
         $reason = trim($data['reason'] ?? 'Bed relocation / Clinical transfer');
-        
+
         if (!$current_bed || !$new_bed) {
             jsonResponse(['status' => 'error', 'message' => 'Both current and destination beds are required.']);
         }
         if ($current_bed === $new_bed) {
             jsonResponse(['status' => 'error', 'message' => 'Current bed and destination bed cannot be the same.']);
         }
-        
-        // Check current bed
-        $curRes = $conn->query("SELECT patient_id FROM beds WHERE bed_number = '$current_bed'");
-        $curRow = $curRes ? $curRes->fetch_assoc() : null;
+
+        $cStmt = $conn->prepare("SELECT patient_id FROM beds WHERE bed_number = ? AND (hospital_id = ? OR hospital_id IS NULL) LIMIT 1");
+        $cStmt->bind_param("si", $current_bed, $hospital_id);
+        $cStmt->execute();
+        $curRow = $cStmt->get_result()->fetch_assoc();
+        $cStmt->close();
         $patient_id = $curRow['patient_id'] ?? null;
-        
+
         if (!$patient_id) {
             jsonResponse(['status' => 'error', 'message' => "No patient currently assigned to Bed $current_bed."]);
         }
-        
-        // Check new bed
-        $newRes = $conn->query("SELECT status, type FROM beds WHERE bed_number = '$new_bed'");
-        $newRow = $newRes ? $newRes->fetch_assoc() : null;
+
+        $nStmt = $conn->prepare("SELECT status, type FROM beds WHERE bed_number = ? AND (hospital_id = ? OR hospital_id IS NULL) LIMIT 1");
+        $nStmt->bind_param("si", $new_bed, $hospital_id);
+        $nStmt->execute();
+        $newRow = $nStmt->get_result()->fetch_assoc();
+        $nStmt->close();
         if (!$newRow || $newRow['status'] !== 'Available') {
             jsonResponse(['status' => 'error', 'message' => "Destination Bed $new_bed is not available."]);
         }
-        
-        // Free current bed
-        $conn->query("UPDATE beds SET status = 'Available', patient_id = NULL WHERE bed_number = '$current_bed'");
-        
-        // Occupy new bed
-        $stmtNew = $conn->prepare("UPDATE beds SET status = 'Occupied', patient_id = ? WHERE bed_number = ?");
-        $stmtNew->bind_param("ss", $patient_id, $new_bed);
+
+        $fStmt = $conn->prepare("UPDATE beds SET status = 'Available', patient_id = NULL WHERE bed_number = ? AND (hospital_id = ? OR hospital_id IS NULL)");
+        $fStmt->bind_param("si", $current_bed, $hospital_id);
+        $fStmt->execute();
+        $fStmt->close();
+
+        $stmtNew = $conn->prepare("UPDATE beds SET status = 'Occupied', patient_id = ? WHERE bed_number = ? AND (hospital_id = ? OR hospital_id IS NULL)");
+        $stmtNew->bind_param("ssi", $patient_id, $new_bed, $hospital_id);
         $stmtNew->execute();
-        
-        // Update appointment
+        $stmtNew->close();
+
         $new_status = "Admitted (" . ($newRow['type'] === 'ICU' ? 'ICU Bed' : 'Ward Bed') . ")";
-        $conn->query("UPDATE appointments SET bed_number = '$new_bed', status = '$new_status' WHERE patient_id = '$patient_id' AND bed_number = '$current_bed'");
-        
-        // Timeline
+        $updA = $conn->prepare("UPDATE appointments SET bed_number = ?, status = ? WHERE patient_id = ? AND bed_number = ?");
+        $updA->bind_param("ssss", $new_bed, $new_status, $patient_id, $current_bed);
+        $updA->execute();
+        $updA->close();
+
         $time_now = date('h:i A');
         $event = "Transferred from bed $current_bed to bed $new_bed. Reason: $reason";
-        $app_res = $conn->query("SELECT id FROM appointments WHERE patient_id = '$patient_id' ORDER BY id DESC LIMIT 1");
-        $app_id = ($app_res && $ar = $app_res->fetch_assoc()) ? $ar['id'] : null;
+        $appStmt = $conn->prepare("SELECT id FROM appointments WHERE patient_id = ? ORDER BY id DESC LIMIT 1");
+        $appStmt->bind_param("s", $patient_id);
+        $appStmt->execute();
+        $ar = $appStmt->get_result()->fetch_assoc();
+        $appStmt->close();
+        $app_id = $ar ? (int)$ar['id'] : null;
         if ($app_id) {
             $stmtTL = $conn->prepare("INSERT INTO timeline_events (appointment_id, patient_id, event_time, event_description) VALUES (?, ?, ?, ?)");
             $stmtTL->bind_param("isss", $app_id, $patient_id, $time_now, $event);
             $stmtTL->execute();
+            $stmtTL->close();
         }
-        
+
         jsonResponse(['status' => 'success', 'message' => "Patient successfully transferred to Bed $new_bed."]);
     }
 

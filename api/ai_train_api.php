@@ -1,29 +1,31 @@
 <?php
 // api/ai_train_api.php - Real-Time AI Model Config, Multi-Provider Engine & Training API
 header('Content-Type: application/json; charset=utf-8');
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-require_once __DIR__ . '/../db.php';
+require_once __DIR__ . '/_guard.php';
 @require_once __DIR__ . '/../ai/config.php';
 @require_once __DIR__ . '/../ai/ollama_client.php';
 @require_once __DIR__ . '/../ai/schema_provider.php';
 @require_once __DIR__ . '/../ai/intelligence_engine.php';
 
-if (!isset($_SESSION['hospital_id'])) {
-    http_response_code(401);
-    echo json_encode(['success' => false, 'error' => 'Unauthorized']);
-    exit;
+$auth = cp_require_auth();
+if (strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    cp_verify_csrf();
 }
 
-$hospitalId = (int)$_SESSION['hospital_id'];
-$staffId = $_SESSION['staff_id'] ?? null;
+$hospitalId = $auth['hospital_id'];
+$staffId = $auth['staff_id'] ?: null;
 $staffRole = $_SESSION['staff_role'] ?? 'Admin';
 
-$rawInput = file_get_contents('php://input');
-$jsonBody = !empty($rawInput) ? json_decode($rawInput, true) : null;
-$input = is_array($jsonBody) ? array_merge($_GET, $_POST, $jsonBody) : array_merge($_GET, $_POST);
+$jsonBody = cp_json_input();
+$input = !empty($jsonBody) ? array_merge($_GET, $_POST, $jsonBody) : array_merge($_GET, $_POST);
 $action = $action ?? $input['action'] ?? 'status';
+
+$adminOnlyAiActions = ['save_config', 'save_ai_config', 'update_config', 'set_model', 'start_training', 'stop_training', 'pull_model', 'create_model', 'export_dataset', 'reset_config'];
+if (in_array($action, $adminOnlyAiActions, true) && empty($auth['is_admin'])) {
+    http_response_code(403);
+    echo json_encode(['success' => false, 'status' => 'error', 'error' => 'Administrator privileges required to modify AI settings or training.']);
+    exit;
+}
 
 $rootPaths = [
     __DIR__ . '/..',

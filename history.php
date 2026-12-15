@@ -39,7 +39,7 @@ include 'includes/header.php';
           <span class="cp-privacy-label">Privacy: Off</span>
         </button>
 
-        <a href="patient_file.php" class="cp-btn cp-btn-secondary !min-h-[44px] !px-4 text-xs">
+        <a href="patients.php" class="cp-btn cp-btn-secondary !min-h-[44px] !px-4 text-xs">
           <i class="fa-solid fa-folder-open text-[#A8432A]"></i>
           <span>Medical Files</span>
         </a>

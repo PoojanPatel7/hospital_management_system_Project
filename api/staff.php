@@ -1,17 +1,22 @@
 <?php
-require_once __DIR__ . '/../db.php';
+require_once __DIR__ . '/_guard.php';
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+$method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+$input = cp_json_input();
+$action = $_GET['action'] ?? ($_POST['action'] ?? ($input['action'] ?? ''));
+
+$mutatingActions = ['save_staff', 'delete_staff', 'mark_attendance', 'quick_mark_all'];
+if ($method === 'POST' || in_array($action, $mutatingActions, true)) {
+    $auth = cp_require_admin();
+    if ($method === 'POST') {
+        cp_verify_csrf();
+    }
+} else {
+    $auth = cp_require_auth();
 }
 
-if (!isset($_SESSION['hospital_id'])) {
-    jsonResponse(['status' => 'error', 'message' => 'Unauthorized. Please log in.']);
-}
-
-$hospitalId = (int)$_SESSION['hospital_id'];
-$action = $_GET['action'] ?? '';
-$input = json_decode(file_get_contents('php://input'), true) ?? [];
+$hospitalId = $auth['hospital_id'];
+$hidePlaintext = cp_get_setting($conn, $hospitalId, 'hide_plaintext_passwords', '1') !== '0';
 
 // Helper: Calculate working hours between 2 times
 function calculateWorkingHours($in, $out) {
@@ -110,9 +115,16 @@ if ($action === 'get_staff') {
         $staffList = [];
         while ($row = $res->fetch_assoc()) {
             $row['has_face'] = !empty($row['face_descriptor']) && trim($row['face_descriptor']) !== '' && $row['face_descriptor'] !== 'null';
-            // Remove sensitive password hash and heavy biometric vector for list
-            unset($row['password']);
-            unset($row['face_descriptor']);
+            $hasAvatarBlob = !empty($row['avatar_data']);
+            if ($hasAvatarBlob) {
+                $row['avatar'] = 'api/file.php?staff_id=' . (int)$row['id'];
+            }
+            $row['has_avatar_blob'] = $hasAvatarBlob;
+            // Remove sensitive password hash, raw binary avatar blob, and heavy biometric vector for list
+            unset($row['password'], $row['avatar_data'], $row['face_descriptor']);
+            if ($hidePlaintext) {
+                unset($row['plain_password']);
+            }
             $staffList[] = $row;
         }
         jsonResponse([
@@ -144,8 +156,16 @@ if ($action === 'get_staff_details') {
         jsonResponse(['status' => 'error', 'message' => 'Staff member not found.']);
     }
 
-    unset($staff['password']);
+    $hasAvatarBlob = !empty($staff['avatar_data']);
+    if ($hasAvatarBlob) {
+        $staff['avatar'] = 'api/file.php?staff_id=' . (int)$staff['id'];
+    }
+    $staff['has_avatar_blob'] = $hasAvatarBlob;
     $staff['has_face'] = !empty($staff['face_descriptor']) && trim($staff['face_descriptor']) !== '' && $staff['face_descriptor'] !== 'null';
+    unset($staff['password'], $staff['avatar_data'], $staff['face_descriptor']);
+    if ($hidePlaintext) {
+        unset($staff['plain_password']);
+    }
 
     // Monthly stats (current month)
     $currMonth = date('Y-m');
@@ -260,9 +280,12 @@ if ($action === 'save_staff') {
         $types = "ssssssssssssdsssiss";
 
         if ($password !== '') {
-            $sql .= ", password = ?";
+            $sql .= ", password = ?, plain_password = NULL, session_version = session_version + 1";
             $params[] = password_hash($password, PASSWORD_DEFAULT);
             $types .= "s";
+        }
+        if ($is_user === 0) {
+            $sql .= ", session_version = session_version + 1";
         }
 
         $sql .= " WHERE id = ? AND hospital_id = ?";

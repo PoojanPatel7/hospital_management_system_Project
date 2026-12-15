@@ -33,10 +33,10 @@
                     type="button" 
                     id="btn-start-both" 
                     onclick="handleStartBothEngines()" 
-                    class="px-5 py-3 rounded-2xl bg-gradient-to-r from-violet-600 via-indigo-600 to-blue-600 hover:from-violet-500 hover:to-blue-500 active:scale-95 text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-indigo-600/30 flex items-center gap-2.5 transition-all cursor-pointer group"
+                    class="cp-btn cp-btn-primary !min-h-[44px] !px-5 !text-xs sm:!text-sm flex items-center gap-2.5 cursor-pointer group"
                     title="Start both Ollama daemon and pre-load trained hospital AI model into GPU memory"
                 >
-                    <i class="fa-solid fa-bolt-lightning text-amber-300 text-sm group-hover:rotate-12 transition-transform"></i>
+                    <i class="fa-solid fa-bolt-lightning text-[#F2C9BE] text-sm group-hover:rotate-12 transition-transform"></i>
                     <span id="btn-start-both-text">Start Both (LLM + Trained Model)</span>
                 </button>
 
@@ -48,6 +48,14 @@
                 >
                     <i class="fa-solid fa-chart-line text-emerald-400"></i>
                     <span>AI Lab</span>
+                </a>
+                <a 
+                    href="settings.php?tab=ai" 
+                    class="px-3.5 py-3 rounded-2xl bg-[#FAF7F2] hover:bg-[#F2ECE1] text-[#182026] border border-[#E2D9CC] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer"
+                    title="Manage AI Engine & System Mode in Settings"
+                >
+                    <i class="fa-solid fa-sliders text-[#A8432A]"></i>
+                    <span>Settings</span>
                 </a>
 
                 <!-- REFRESH BUTTON -->

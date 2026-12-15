@@ -1,16 +1,25 @@
 <?php
-require_once __DIR__ . '/../db.php';
-if (session_status() === PHP_SESSION_NONE) session_start();
+require_once __DIR__ . '/_guard.php';
+
+$auth = cp_require_auth();
+$hospital_id = $auth['hospital_id'];
+if (strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    cp_verify_csrf();
+}
 
 $action = $_GET['action'] ?? '';
-$input = json_decode(file_get_contents('php://input'), true);
+$input = cp_json_input();
 
 if ($action === 'get_categories') {
-    $res = $conn->query("SELECT id, name FROM departments ORDER BY name");
+    $stmt = $conn->prepare("SELECT id, name FROM departments WHERE (hospital_id = ? OR hospital_id IS NULL) AND COALESCE(is_active, 1) = 1 ORDER BY COALESCE(sort_order, 0) ASC, name ASC");
+    $stmt->bind_param("i", $hospital_id);
+    $stmt->execute();
+    $res = $stmt->get_result();
     $cats = [];
     while ($row = $res->fetch_assoc()) {
         $cats[] = $row;
     }
+    $stmt->close();
     jsonResponse(['status' => 'success', 'categories' => $cats]);
 }
 
@@ -624,9 +633,9 @@ if ($action === 'get_appointments_filtered') {
 }
 
 if ($action === 'cancel_appointment') {
-    $hospital_id = !empty($_SESSION['hospital_id']) ? (int)$_SESSION['hospital_id'] : 1;
+    cp_require_any_permission(['can_manage_appointments', 'can_assign_tokens'], 'Permission denied: cancelling appointments requires reception permission.');
     $appt_id = (int)($input['appointment_id'] ?? ($_GET['id'] ?? 0));
-    $reason = $input['reason'] ?? 'Cancelled by staff';
+    $reason = trim((string)($input['reason'] ?? 'Cancelled by staff'));
 
     if (!$appt_id) {
         jsonResponse(['status' => 'error', 'message' => 'Appointment ID required']);
@@ -635,9 +644,16 @@ if ($action === 'cancel_appointment') {
     $stmt = $conn->prepare("UPDATE appointments SET status = 'Cancelled', stage = 0 WHERE id = ? AND (hospital_id = ? OR hospital_id IS NULL)");
     $stmt->bind_param("ii", $appt_id, $hospital_id);
     if ($stmt->execute()) {
+        $stmt->close();
         $time_now = date('h:i A');
         $desc = "Appointment cancelled. Reason: " . $reason;
-        $conn->query("INSERT INTO timeline_events (appointment_id, event_time, event_description) VALUES ($appt_id, '$time_now', '$desc')");
+        $tStmt = $conn->prepare("INSERT INTO timeline_events (appointment_id, event_time, event_description) VALUES (?, ?, ?)");
+        if ($tStmt) {
+            $tStmt->bind_param("iss", $appt_id, $time_now, $desc);
+            $tStmt->execute();
+            $tStmt->close();
+        }
+        cp_audit_log($conn, 'appointment_cancelled', 'appointments', (string)$appt_id, $desc, $hospital_id);
         jsonResponse(['status' => 'success', 'message' => 'Appointment marked as Cancelled']);
     } else {
         jsonResponse(['status' => 'error', 'message' => 'Could not cancel appointment']);

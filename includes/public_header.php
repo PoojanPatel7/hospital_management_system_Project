@@ -1,20 +1,23 @@
 <?php
+require_once __DIR__ . '/../api/_guard.php';
 require_once __DIR__ . '/hospital_config.php';
 $publicPageTitle = $publicPageTitle ?? CP_HOSPITAL_FULL_NAME;
-$publicLogoUri = $publicLogoUri ?? 'images/Logo.png';
+$publicLogoUri = $publicLogoUri ?? CP_HOSPITAL_LOGO;
 $currentPublicPage = basename($_SERVER['PHP_SELF']);
+$publicCsrfToken = cp_csrf_token();
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="csrf-token" content="<?php echo htmlspecialchars($publicCsrfToken); ?>" />
   <title><?php echo htmlspecialchars($publicPageTitle); ?></title>
   <?php include_once __DIR__ . '/pwa_meta.php'; ?>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script src="js/data-loader.js"></script>
+  <script src="js/data-loader.js?v=<?php echo @filemtime(__DIR__ . '/../js/data-loader.js') ?: '1'; ?>"></script>
   <?php if (!empty($publicHeadExtra)) echo $publicHeadExtra; ?>
 </head>
 <body class="bg-[#F6F2EB] text-[#182026] min-h-screen flex flex-col font-sans antialiased">

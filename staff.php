@@ -28,7 +28,7 @@ include 'includes/header.php';
       <?php if ($isAiEnabled): ?>
       <!-- Face Attendance Kiosk Button -->
       <a href="face_attendance.php" class="cp-btn cp-btn-ink flex-1 sm:flex-initial !min-h-[44px] !px-4 text-xs shrink-0" title="Open Live Camera AI Attendance Kiosk">
-        <i class="fa-solid fa-face-viewfinder text-[#F2C9BE] text-sm"></i>
+        <i class="fa-solid fa-user-check text-[#F2C9BE] text-sm"></i>
         <span>AI Attendance Kiosk</span>
       </a>
 
@@ -62,7 +62,7 @@ include 'includes/header.php';
           <div class="py-1">
             <?php if ($isAiEnabled): ?>
             <a href="face_attendance.php" class="w-full text-left px-3.5 py-2.5 hover:bg-[#E7F5F1] flex items-center gap-2.5 text-[#182026] font-semibold hover:text-[#0F6B58] transition">
-              <i class="fa-solid fa-face-viewfinder text-[#0F6B58] text-sm"></i>
+              <i class="fa-solid fa-user-check text-[#0F6B58] text-sm"></i>
               <div>
                 <div class="font-bold">Face Attendance Kiosk</div>
                 <div class="text-[10px] text-[#5C6470] font-normal">Real-time camera attendance scan</div>
@@ -75,21 +75,28 @@ include 'includes/header.php';
                 <div class="text-[10px] text-[#5C6470] font-normal">Register / update face biometrics</div>
               </div>
             </button>
-            <a href="staff_face_test.php" class="w-full text-left px-3.5 py-2.5 hover:bg-[#FAF7F2] flex items-center gap-2.5 text-[#182026] font-semibold hover:text-[#A8432A] transition">
+            <button type="button" onclick="switchView('biometrics'); toggleToolsMenu();" class="w-full text-left px-3.5 py-2.5 hover:bg-[#FAF7F2] flex items-center gap-2.5 text-[#182026] font-semibold hover:text-[#A8432A] transition cursor-pointer">
               <i class="fa-solid fa-microchip text-[#4B5563] text-sm"></i>
               <div>
-                <div class="font-bold">Face Recognition Lab</div>
-                <div class="text-[10px] text-[#5C6470] font-normal">Biometric camera enroll &amp; test</div>
+                <div class="font-bold">Face Recognition Biometrics</div>
+                <div class="text-[10px] text-[#5C6470] font-normal">Enroll &amp; verify employee templates</div>
               </div>
-            </a>
+            </button>
             <?php endif; ?>
-            <a href="staff_permissions.php" class="w-full text-left px-3.5 py-2.5 hover:bg-[#FCEEE9] flex items-center gap-2.5 text-[#182026] font-semibold hover:text-[#A8432A] transition">
+            <button type="button" onclick="switchView('portal'); toggleToolsMenu();" class="w-full text-left px-3.5 py-2.5 hover:bg-[#FCEEE9] flex items-center gap-2.5 text-[#182026] font-semibold hover:text-[#A8432A] transition cursor-pointer">
+              <i class="fa-solid fa-door-open text-[#A8432A] text-sm"></i>
+              <div>
+                <div class="font-bold">Staff Portal &amp; Activity</div>
+                <div class="text-[10px] text-[#5C6470] font-normal">Users, active sessions &amp; audit logs</div>
+              </div>
+            </button>
+            <button type="button" onclick="switchView('permissions'); toggleToolsMenu();" class="w-full text-left px-3.5 py-2.5 hover:bg-[#FCEEE9] flex items-center gap-2.5 text-[#182026] font-semibold hover:text-[#A8432A] transition cursor-pointer">
               <i class="fa-solid fa-user-shield text-[#A8432A] text-sm"></i>
               <div>
                 <div class="font-bold">Accounts &amp; Permissions</div>
-                <div class="text-[10px] text-[#5C6470] font-normal">Login credentials &amp; roles</div>
+                <div class="text-[10px] text-[#5C6470] font-normal">Login credentials &amp; 11-key RBAC</div>
               </div>
-            </a>
+            </button>
           </div>
           <div class="py-1">
             <button type="button" onclick="exportCurrentViewCSV()" class="w-full text-left px-3.5 py-2.5 hover:bg-[#FAF7F2] flex items-center gap-2.5 text-[#182026] font-semibold transition cursor-pointer">
@@ -126,6 +133,20 @@ include 'includes/header.php';
         <i class="fa-solid fa-table-cells text-[#5C6470]"></i>
         <span>Monthly Sheet</span>
       </button>
+      <button type="button" id="btn-view-portal" onclick="switchView('portal')" class="px-3.5 sm:px-4 py-2 min-h-[44px] sm:min-h-[38px] rounded-xl border border-transparent text-[#4B5563] hover:text-[#182026] font-bold transition flex items-center gap-2 cursor-pointer">
+        <i class="fa-solid fa-door-open text-[#5C6470]"></i>
+        <span>Portal &amp; Activity</span>
+      </button>
+      <button type="button" id="btn-view-permissions" onclick="switchView('permissions')" class="px-3.5 sm:px-4 py-2 min-h-[44px] sm:min-h-[38px] rounded-xl border border-transparent text-[#4B5563] hover:text-[#182026] font-bold transition flex items-center gap-2 cursor-pointer">
+        <i class="fa-solid fa-user-shield text-[#5C6470]"></i>
+        <span>Permissions Matrix</span>
+      </button>
+      <?php if ($isAiEnabled): ?>
+      <button type="button" id="btn-view-biometrics" onclick="switchView('biometrics')" class="px-3.5 sm:px-4 py-2 min-h-[44px] sm:min-h-[38px] rounded-xl border border-transparent text-[#4B5563] hover:text-[#182026] font-bold transition flex items-center gap-2 cursor-pointer">
+        <i class="fa-solid fa-face-viewfinder text-[#5C6470]"></i>
+        <span>Face Biometrics</span>
+      </button>
+      <?php endif; ?>
     </div>
 
     <!-- Active View Helper Info -->
@@ -200,7 +221,7 @@ include 'includes/header.php';
   </div>
 
   <!-- ================= DATE NAVIGATION & FILTER BAR ================= -->
-  <section class="cp-card p-4 sm:p-5 space-y-3.5" data-cp-enter>
+  <section id="staff-main-filter-bar" class="cp-card p-4 sm:p-5 space-y-3.5" data-cp-enter>
 
     <!-- Row 1: Date & Search -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -512,6 +533,188 @@ include 'includes/header.php';
     </div>
   </div>
 
+  <!-- ================= VIEW 3B: STAFF PORTAL, ACTIVE USERS & ACTIVITY LOG ================= -->
+  <div id="section-portal" class="hidden space-y-5">
+
+    <!-- Portal Summary KPI Strip -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div class="cp-card p-4 flex items-center justify-between gap-3">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-[#5C6470]">Portal Accounts</div>
+          <div class="flex items-baseline gap-1.5 mt-1">
+            <span id="portal-kpi-enabled" class="text-2xl font-extrabold text-[#182026] cp-num">0</span>
+            <span class="text-xs font-semibold text-[#5C6470] cp-num">/ <span id="portal-kpi-total">0</span> staff</span>
+          </div>
+        </div>
+        <div class="w-10 h-10 rounded-2xl bg-[#FCEEE9] border border-[#F2C9BE] text-[#A8432A] flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-door-open"></i>
+        </div>
+      </div>
+
+      <div class="cp-card p-4 flex items-center justify-between gap-3">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-[#5C6470]">Active Portal Users</div>
+          <div class="text-2xl font-extrabold text-[#0F6B58] cp-num mt-1" id="portal-kpi-active">0</div>
+        </div>
+        <div class="w-10 h-10 rounded-2xl bg-[#E7F5F1] border border-[#A7DFD2] text-[#0F6B58] flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-user-check"></i>
+        </div>
+      </div>
+
+      <div class="cp-card p-4 flex items-center justify-between gap-3">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-[#5C6470]">Checked-In Today</div>
+          <div class="text-2xl font-extrabold text-[#182026] cp-num mt-1" id="portal-kpi-checkedin">0</div>
+        </div>
+        <div class="w-10 h-10 rounded-2xl bg-[#FAF7F2] border border-[#E2D9CC] text-[#182026] flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-clock-rotate-left"></i>
+        </div>
+      </div>
+
+      <div class="cp-card p-4 flex items-center justify-between gap-3">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-[#5C6470]">Blocked / Suspended</div>
+          <div class="text-2xl font-extrabold text-[#C81E1E] cp-num mt-1" id="portal-kpi-blocked">0</div>
+        </div>
+        <div class="w-10 h-10 rounded-2xl bg-[#FEE2E2] border border-[#FCA5A5] text-[#C81E1E] flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-user-lock"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- Staff Portal Access & Active Directory Card -->
+    <div class="cp-card overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-[#E2D9CC] bg-[#FAF7F2] space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold text-[#182026]">Staff Portal Access &amp; Active Accounts</h2>
+            <p class="text-xs text-[#5C6470]">Inspect portal logins, active status, today&apos;s attendance check-ins, and revoke sessions in real time.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="loadPortalOverview(); loadPortalActivity();" class="cp-btn cp-btn-secondary !min-h-[36px] !text-xs">
+              <i class="fa-solid fa-arrows-rotate"></i><span>Refresh</span>
+            </button>
+            <button type="button" onclick="forceLogoutAllPortalStaff()" class="cp-btn cp-btn-secondary !min-h-[36px] !text-xs text-[#C81E1E]">
+              <i class="fa-solid fa-right-from-bracket"></i><span>Sign Out All Staff</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter portal accounts">
+            <button type="button" id="portal-filter-all" onclick="setPortalFilter('all')" class="portal-filter-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-[#182026] text-white border border-[#182026] cursor-pointer">All Staff</button>
+            <button type="button" id="portal-filter-enabled" onclick="setPortalFilter('enabled')" class="portal-filter-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-[#4B5563] border border-[#E2D9CC] hover:text-[#182026] cursor-pointer">Portal Enabled</button>
+            <button type="button" id="portal-filter-active" onclick="setPortalFilter('active')" class="portal-filter-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-[#4B5563] border border-[#E2D9CC] hover:text-[#182026] cursor-pointer">Active Only</button>
+            <button type="button" id="portal-filter-checkedin" onclick="setPortalFilter('checkedin')" class="portal-filter-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-[#4B5563] border border-[#E2D9CC] hover:text-[#182026] cursor-pointer">Checked-In Today</button>
+            <button type="button" id="portal-filter-blocked" onclick="setPortalFilter('blocked')" class="portal-filter-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-[#4B5563] border border-[#E2D9CC] hover:text-[#182026] cursor-pointer">Blocked / Suspended</button>
+          </div>
+          <div class="relative w-full lg:w-72">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-[#5C6470] text-xs"></i>
+            <input type="text" id="portal-search-input" oninput="renderPortalRoster()" placeholder="Search name, @username, code..." class="cp-input !min-h-[38px] !py-1.5 !pl-8 !text-xs">
+          </div>
+        </div>
+      </div>
+
+      <!-- Desktop Portal Users Table -->
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-[#FAF7F2] text-[#4B5563] uppercase text-[10px] font-extrabold border-b border-[#E2D9CC]">
+            <tr>
+              <th class="px-4 py-3">Staff Member</th>
+              <th class="px-4 py-3">Portal Login &amp; Session</th>
+              <th class="px-4 py-3">Portal Status &amp; Today</th>
+              <th class="px-4 py-3">RBAC &amp; Last Activity</th>
+              <th class="px-4 py-3 text-right">Portal Controls</th>
+            </tr>
+          </thead>
+          <tbody id="portal-users-tbody" class="divide-y divide-[#EFE9DF]"></tbody>
+        </table>
+      </div>
+
+      <!-- Mobile Portal Users Cards -->
+      <div id="portal-users-mobile" class="md:hidden divide-y divide-[#EFE9DF]"></div>
+    </div>
+
+    <!-- All-Staff Operational & Portal Activity Feed -->
+    <div id="portal-activity-card" class="cp-card overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-[#E2D9CC] bg-[#FAF7F2] space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="text-base font-extrabold text-[#182026]">All-Staff Portal &amp; Operational Activity</h2>
+              <span id="portal-activity-count" class="cp-pill bg-white border border-[#E2D9CC] text-[#182026] text-[10px] cp-num">0 events</span>
+              <button type="button" id="portal-activity-selected-pill" onclick="filterActivityByStaff(0)" class="hidden cp-pill bg-[#FCEEE9] text-[#A8432A] border border-[#F2C9BE] text-[10px] font-bold cursor-pointer">
+                <span id="portal-activity-selected-label">Filtered Staff</span>
+                <i class="fa-solid fa-xmark ml-1"></i>
+              </button>
+            </div>
+            <p class="text-xs text-[#5C6470] mt-0.5">Chronological stream of staff logins, RBAC edits, medical file uploads/downloads, and attendance punches.</p>
+          </div>
+          <button type="button" onclick="loadPortalActivity()" class="cp-btn cp-btn-secondary !min-h-[34px] !text-xs">
+            <i class="fa-solid fa-rotate"></i><span>Refresh Feed</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <select id="portal-activity-staff-filter" onchange="onPortalActivityStaffChanged()" aria-label="Filter activity by staff member" class="cp-input !min-h-[38px] !py-1.5 !text-xs font-semibold">
+            <option value="0">All Staff Members</option>
+          </select>
+          <select id="portal-activity-source" onchange="loadPortalActivity()" aria-label="Filter activity by category" class="cp-input !min-h-[38px] !py-1.5 !text-xs font-semibold">
+            <option value="all">All Activity Sources</option>
+            <option value="security">Logins &amp; Security</option>
+            <option value="permissions">Role &amp; Portal Access Changes</option>
+            <option value="files">Medical File Actions</option>
+            <option value="attendance">Attendance &amp; Biometric Punches</option>
+          </select>
+          <div class="relative">
+            <i class="fa-solid fa-filter absolute left-3 top-1/2 -translate-y-1/2 text-[#5C6470] text-xs"></i>
+            <input type="text" id="portal-activity-search" oninput="debouncedPortalActivitySearch()" placeholder="Search event, IP, patient, file..." class="cp-input !min-h-[38px] !py-1.5 !pl-8 !text-xs">
+          </div>
+        </div>
+      </div>
+
+      <div id="portal-activity-feed" class="divide-y divide-[#EFE9DF] max-h-[540px] overflow-y-auto"></div>
+    </div>
+
+  </div>
+
+  <!-- ================= VIEW 4: RBAC PERMISSIONS MATRIX ================= -->
+  <div id="section-permissions" class="hidden cp-card overflow-hidden">
+    <div class="p-4 sm:p-5 border-b border-[#E2D9CC] flex flex-wrap items-center justify-between gap-3 bg-[#FAF7F2]">
+      <div>
+        <h2 class="text-base font-extrabold text-[#182026]">Staff Credentials &amp; 11-Key Access Matrix</h2>
+        <p class="text-xs text-[#5C6470]">Manage portal login credentials, status blocks, and role capability presets in one place.</p>
+      </div>
+      <button type="button" onclick="switchView('portal')" class="cp-btn cp-btn-secondary !min-h-[36px] !text-xs"><i class="fa-solid fa-door-open text-[#A8432A]"></i><span>Portal &amp; Activity</span></button>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-[#FAF7F2] text-[#4B5563] uppercase text-[10px] font-extrabold border-b border-[#E2D9CC]">
+          <tr>
+            <th class="px-4 py-3">Staff Member</th>
+            <th class="px-4 py-3">Portal Login</th>
+            <th class="px-4 py-3">Status</th>
+            <th class="px-4 py-3">Active Permissions</th>
+            <th class="px-4 py-3 text-right">Configure</th>
+          </tr>
+        </thead>
+        <tbody id="staff-permissions-tbody" class="divide-y divide-[#EFE9DF]"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ================= VIEW 5: BIOMETRIC FACE ENROLLMENT LAB ================= -->
+  <div id="section-biometrics" class="hidden cp-card p-5 sm:p-6 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2D9CC] pb-3.5">
+      <div>
+        <h2 class="text-base font-extrabold text-[#182026]">Employee Facial Biometrics Console</h2>
+        <p class="text-xs text-[#5C6470]">Enroll or re-capture 128-point facial descriptors used by the Selfie Attendance &amp; Kiosk terminals.</p>
+      </div>
+      <a href="face_attendance.php" class="cp-btn cp-btn-ink !min-h-[38px] !text-xs"><i class="fa-solid fa-user-check text-[#F2C9BE]"></i><span>Open Live Attendance Kiosk</span></a>
+    </div>
+    <div id="staff-biometrics-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+  </div>
+
 </div>
 
 <!-- ================= MODAL: ADD / EDIT STAFF MEMBER ================= -->
@@ -744,7 +947,7 @@ include 'includes/header.php';
             <div class="flex items-center gap-3.5">
               <div id="form-face-avatar-wrap" class="w-12 h-12 rounded-2xl overflow-hidden border border-[#F2C9BE] bg-[#FCEEE9] flex items-center justify-center text-[#A8432A] shrink-0">
                 <img id="form-face-avatar-img" src="" class="w-full h-full object-cover hidden" alt="Staff Face Photo">
-                <i id="form-face-avatar-icon" class="fa-solid fa-face-viewfinder text-xl"></i>
+                <i id="form-face-avatar-icon" class="fa-solid fa-user-check text-xl"></i>
               </div>
               <div>
                 <div class="flex items-center gap-2 flex-wrap">
@@ -797,7 +1000,7 @@ include 'includes/header.php';
               <h3 id="dossier-name" class="text-xl sm:text-2xl font-extrabold text-[#182026]">Staff Full Name</h3>
               <span id="dossier-code" class="text-xs cp-mono cp-num font-bold bg-[#FAF7F2] text-[#182026] px-2.5 py-0.5 rounded-lg border border-[#E2D9CC]">--</span>
               <span id="dossier-status-pill" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#E7F5F1] text-[#0F6B58] border border-[#A7DFD2]">Active</span>
-              <span id="dossier-face-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#E7F5F1] text-[#0F6B58] border border-[#A7DFD2] flex items-center gap-1"><i class="fa-solid fa-face-viewfinder text-[#0F6B58]"></i> AI Face Enrolled</span>
+              <span id="dossier-face-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#E7F5F1] text-[#0F6B58] border border-[#A7DFD2] flex items-center gap-1"><i class="fa-solid fa-user-check text-[#0F6B58]"></i> AI Face Enrolled</span>
             </div>
             <p id="dossier-subheading" class="text-xs text-[#4B5563] font-medium mt-0.5">Role &bull; Department</p>
             <div id="dossier-user-tag" class="mt-1.5">
@@ -809,7 +1012,7 @@ include 'includes/header.php';
         <div class="flex items-center gap-2 flex-wrap sm:pr-12">
           <?php if ($isAiEnabled): ?>
           <button type="button" id="btn-dossier-face" onclick="openFaceEnrollModal(activeDossierStaffId)" class="cp-btn cp-btn-secondary !min-h-[42px] !px-3.5 text-xs">
-            <i class="fa-solid fa-face-viewfinder text-[#0F6B58]"></i> <span id="dossier-face-btn-text">AI Face Biometrics</span>
+            <i class="fa-solid fa-user-check text-[#0F6B58]"></i> <span id="dossier-face-btn-text">AI Face Biometrics</span>
           </button>
           <?php endif; ?>
           <button type="button" id="btn-dossier-edit" onclick="editStaffFromDossier()" class="cp-btn cp-btn-primary !min-h-[42px] !px-4 text-xs">
@@ -857,7 +1060,7 @@ include 'includes/header.php';
           <div class="flex items-center gap-3.5">
             <div id="dossier-face-preview-wrap" class="w-16 h-16 rounded-2xl overflow-hidden border border-[#F2C9BE] bg-[#FCEEE9] flex items-center justify-center text-[#A8432A] shrink-0">
               <img id="dossier-face-photo" src="" class="w-full h-full object-cover hidden" alt="Saved Face Photo">
-              <i id="dossier-face-placeholder-icon" class="fa-solid fa-face-viewfinder text-2xl"></i>
+              <i id="dossier-face-placeholder-icon" class="fa-solid fa-user-check text-2xl"></i>
             </div>
             <div>
               <div class="flex items-center gap-2 flex-wrap">
@@ -1059,7 +1262,7 @@ include 'includes/header.php';
     <div class="flex items-center justify-between pb-3.5 border-b border-[#E2D9CC]">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-2xl bg-[#182026] text-[#F2C9BE] flex items-center justify-center text-lg font-bold shrink-0">
-          <i class="fa-solid fa-face-viewfinder"></i>
+          <i class="fa-solid fa-user-check"></i>
         </div>
         <div>
           <h3 class="text-base sm:text-lg font-extrabold text-[#182026] tracking-tight">Smart AI Face Enrollment</h3>
@@ -1205,7 +1408,12 @@ include 'includes/header.php';
 
     // Initial Load
     fetchDailySummary();
-    fetchStaffList();
+    const urlTab = new URLSearchParams(window.location.search).get('tab');
+    if (urlTab && ['roster', 'directory', 'monthly', 'portal', 'permissions', 'biometrics'].includes(urlTab)) {
+      switchView(urlTab);
+    } else {
+      fetchStaffList();
+    }
 
     // Close tools menu on outside click
     document.addEventListener('click', (e) => {
@@ -1235,19 +1443,33 @@ include 'includes/header.php';
     menu.classList.toggle('hidden');
   }
 
+  let portalStaffList = [];
+  let portalFilterMode = 'all';
+  let portalActivityTimer = null;
+
+  function portalEscJs(str) {
+    return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' ');
+  }
+
   // Switch Active View
   function switchView(view) {
     currentView = view;
 
-    // View button classes
     const btnRoster = document.getElementById('btn-view-roster');
     const btnDir = document.getElementById('btn-view-directory');
     const btnMonth = document.getElementById('btn-view-monthly');
+    const btnPortal = document.getElementById('btn-view-portal');
+    const btnPerms = document.getElementById('btn-view-permissions');
+    const btnBio = document.getElementById('btn-view-biometrics');
 
     const secRoster = document.getElementById('section-roster');
     const secDir = document.getElementById('section-directory');
     const secMonth = document.getElementById('section-monthly');
+    const secPortal = document.getElementById('section-portal');
+    const secPerms = document.getElementById('section-permissions');
+    const secBio = document.getElementById('section-biometrics');
 
+    const mainFilterBar = document.getElementById('staff-main-filter-bar');
     const dateGroup = document.getElementById('date-controls-group');
     const monthGroup = document.getElementById('month-controls-group');
     const attFilter = document.getElementById('filter-attendance');
@@ -1255,31 +1477,509 @@ include 'includes/header.php';
     const activeClass = 'px-3.5 sm:px-4 py-2 min-h-[44px] sm:min-h-[38px] rounded-xl bg-white border border-[#E2D9CC] shadow-xs text-[#182026] font-extrabold transition flex items-center gap-2 cursor-pointer';
     const inactiveClass = 'px-3.5 sm:px-4 py-2 min-h-[44px] sm:min-h-[38px] rounded-xl border border-transparent text-[#4B5563] hover:text-[#182026] font-bold transition flex items-center gap-2 cursor-pointer';
 
-    btnRoster.className = view === 'roster' ? activeClass : inactiveClass;
-    btnDir.className = view === 'directory' ? activeClass : inactiveClass;
-    btnMonth.className = view === 'monthly' ? activeClass : inactiveClass;
+    [btnRoster, btnDir, btnMonth, btnPortal, btnPerms, btnBio].forEach(b => {
+      if (!b) return;
+      b.className = inactiveClass;
+      const ico = b.querySelector('i');
+      if (ico) ico.classList.replace('text-[#A8432A]', 'text-[#5C6470]');
+    });
+    const mapBtn = { roster: btnRoster, directory: btnDir, monthly: btnMonth, portal: btnPortal, permissions: btnPerms, biometrics: btnBio }[view];
+    if (mapBtn) {
+      mapBtn.className = activeClass;
+      const ico = mapBtn.querySelector('i');
+      if (ico) ico.classList.replace('text-[#5C6470]', 'text-[#A8432A]');
+    }
 
-    btnRoster.querySelector('i').className = view === 'roster' ? 'fa-solid fa-calendar-check text-[#A8432A]' : 'fa-solid fa-calendar-check text-[#5C6470]';
-    btnDir.querySelector('i').className = view === 'directory' ? 'fa-solid fa-id-card-clip text-[#A8432A]' : 'fa-solid fa-id-card-clip text-[#5C6470]';
-    btnMonth.querySelector('i').className = view === 'monthly' ? 'fa-solid fa-table-cells text-[#A8432A]' : 'fa-solid fa-table-cells text-[#5C6470]';
+    if (secRoster) secRoster.classList.toggle('hidden', view !== 'roster');
+    if (secDir) secDir.classList.toggle('hidden', view !== 'directory');
+    if (secMonth) secMonth.classList.toggle('hidden', view !== 'monthly');
+    if (secPortal) secPortal.classList.toggle('hidden', view !== 'portal');
+    if (secPerms) secPerms.classList.toggle('hidden', view !== 'permissions');
+    if (secBio) secBio.classList.toggle('hidden', view !== 'biometrics');
 
-    secRoster.classList.toggle('hidden', view !== 'roster');
-    secDir.classList.toggle('hidden', view !== 'directory');
-    secMonth.classList.toggle('hidden', view !== 'monthly');
+    if (mainFilterBar) {
+      mainFilterBar.classList.toggle('hidden', ['portal', 'permissions', 'biometrics'].includes(view));
+    }
 
-    // Show/hide date vs month controls
     if (view === 'monthly') {
       dateGroup.classList.add('hidden');
       monthGroup.classList.remove('hidden');
       monthGroup.classList.add('flex');
       attFilter.classList.add('hidden');
       fetchMonthlySheet();
+    } else if (view === 'portal') {
+      dateGroup.classList.add('hidden');
+      monthGroup.classList.add('hidden');
+      attFilter.classList.add('hidden');
+      loadPortalOverview();
+      loadPortalActivity();
+    } else if (view === 'permissions') {
+      dateGroup.classList.add('hidden');
+      monthGroup.classList.add('hidden');
+      attFilter.classList.add('hidden');
+      loadPermissionsMatrix();
+    } else if (view === 'biometrics') {
+      dateGroup.classList.add('hidden');
+      monthGroup.classList.add('hidden');
+      attFilter.classList.add('hidden');
+      loadBiometricsRoster();
     } else {
       dateGroup.classList.remove('hidden');
       monthGroup.classList.add('hidden');
       monthGroup.classList.remove('flex');
       attFilter.classList.toggle('hidden', view === 'directory');
       fetchStaffList();
+    }
+  }
+
+  function setPortalFilter(mode) {
+    portalFilterMode = mode || 'all';
+    document.querySelectorAll('.portal-filter-chip').forEach(btn => {
+      btn.className = 'portal-filter-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-[#4B5563] border border-[#E2D9CC] hover:text-[#182026] cursor-pointer';
+    });
+    const activeBtn = document.getElementById(`portal-filter-${portalFilterMode}`);
+    if (activeBtn) {
+      activeBtn.className = 'portal-filter-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-[#182026] text-white border border-[#182026] cursor-pointer';
+    }
+    renderPortalRoster();
+  }
+
+  async function loadPortalOverview() {
+    const tbody = document.getElementById('portal-users-tbody');
+    const mobileWrap = document.getElementById('portal-users-mobile');
+    if (tbody) {
+      tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-[#5C6470]">Loading staff portal overview...</td></tr>';
+    }
+    try {
+      const res = await fetch('api/permissions.php?action=get_portal_overview');
+      const json = await res.json();
+      if (!res.ok || json.status !== 'success') {
+        throw new Error(json.message || 'Failed to load staff portal overview.');
+      }
+      portalStaffList = Array.isArray(json.data) ? json.data : [];
+      const sum = json.summary || {};
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v ?? 0; };
+      setTxt('portal-kpi-enabled', sum.portal_enabled || 0);
+      setTxt('portal-kpi-total', sum.total_staff || portalStaffList.length);
+      setTxt('portal-kpi-active', sum.portal_active || 0);
+      setTxt('portal-kpi-checkedin', sum.checked_in_today || 0);
+      setTxt('portal-kpi-blocked', sum.portal_blocked || 0);
+
+      const staffSel = document.getElementById('portal-activity-staff-filter');
+      if (staffSel) {
+        const prevVal = staffSel.value || '0';
+        const opts = ['<option value="0">All Staff Members</option>'];
+        portalStaffList.forEach(s => {
+          const full = `${s.first_name || ''} ${s.last_name || ''}`.trim() || ('Staff #' + s.id);
+          const tag = s.username ? ` (@${s.username})` : (s.staff_code ? ` (${s.staff_code})` : '');
+          opts.push(`<option value="${s.id}">${escapeHtml(full + tag)}</option>`);
+        });
+        staffSel.innerHTML = opts.join('');
+        staffSel.value = Array.from(staffSel.options).some(o => o.value === prevVal) ? prevVal : '0';
+      }
+
+      renderPortalRoster();
+    } catch (err) {
+      console.error(err);
+      if (tbody) tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-[#C81E1E]">${escapeHtml(err.message || 'Could not load staff portal directory.')}</td></tr>`;
+      if (mobileWrap) mobileWrap.innerHTML = `<div class="p-4 text-center text-xs text-[#C81E1E]">${escapeHtml(err.message || 'Could not load staff portal directory.')}</div>`;
+    }
+  }
+
+  function formatPortalTime(dtStr) {
+    if (!dtStr) return 'No recent activity';
+    const d = new Date(String(dtStr).replace(' ', 'T'));
+    if (Number.isNaN(d.getTime())) return String(dtStr);
+    return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+
+  function renderPortalRoster() {
+    const tbody = document.getElementById('portal-users-tbody');
+    const mobileWrap = document.getElementById('portal-users-mobile');
+    const q = (document.getElementById('portal-search-input')?.value || '').trim().toLowerCase();
+
+    const filtered = portalStaffList.filter(s => {
+      const isUser = Number(s.is_user) === 1;
+      const acct = s.account_status || 'Active';
+      const checkedIn = Boolean(s.today_check_in) || ['Present', 'Late', 'Half Day'].includes(s.today_att_status || '');
+      if (portalFilterMode === 'enabled' && !isUser) return false;
+      if (portalFilterMode === 'active' && (!isUser || acct !== 'Active' || s.status === 'Inactive')) return false;
+      if (portalFilterMode === 'checkedin' && !checkedIn) return false;
+      if (portalFilterMode === 'blocked' && acct === 'Active') return false;
+
+      if (q) {
+        const hay = `${s.first_name || ''} ${s.last_name || ''} ${s.username || ''} ${s.staff_code || ''} ${s.role || ''} ${s.department || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (!filtered.length) {
+      if (tbody) tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-[#5C6470]">No staff members match the active portal filter.</td></tr>';
+      if (mobileWrap) mobileWrap.innerHTML = '<div class="p-6 text-center text-xs text-[#5C6470]">No staff members match the active portal filter.</div>';
+      return;
+    }
+
+    const rowHtml = [];
+    const cardHtml = [];
+
+    filtered.forEach(s => {
+      const fullName = `${s.first_name || ''} ${s.last_name || ''}`.trim() || ('Staff #' + s.id);
+      const code = s.staff_code || ('STF-' + s.id);
+      const jsName = portalEscJs(fullName);
+      const jsCode = portalEscJs(code);
+      const isUser = Number(s.is_user) === 1;
+      const acct = s.account_status || 'Active';
+      const nextStatus = acct === 'Active' ? 'Blocked' : 'Active';
+
+      const initials = (((s.first_name || '')[0] || '') + ((s.last_name || '')[0] || '')).toUpperCase() || 'ST';
+      const avatarEl = s.avatar
+        ? `<img src="${escapeHtml(s.avatar)}" alt="${escapeHtml(fullName)}" class="w-9 h-9 rounded-xl object-cover border border-[#E2D9CC] shrink-0">`
+        : `<div class="w-9 h-9 rounded-xl bg-[#182026] text-white text-xs font-extrabold flex items-center justify-center shrink-0">${escapeHtml(initials)}</div>`;
+
+      const acctBadgeClass = acct === 'Active'
+        ? 'bg-[#E7F5F1] text-[#0F6B58] border-[#A7DFD2]'
+        : (acct === 'Suspended' ? 'bg-[#FEF3C7] text-[#B45309] border-[#FCD34D]' : 'bg-[#FEE2E2] text-[#C81E1E] border-[#FCA5A5]');
+
+      const attText = s.today_att_status
+        ? `${escapeHtml(s.today_att_status)}${s.today_check_in ? ' (' + escapeHtml(s.today_check_in.slice(0, 5)) + (s.today_check_out ? '–' + escapeHtml(s.today_check_out.slice(0, 5)) : '') + ')' : ''}`
+        : 'No check-in today';
+
+      const loginBlock = isUser
+        ? `<div class="flex items-center gap-1.5 flex-wrap">
+             <span class="cp-mono font-bold text-[#182026]">@${escapeHtml(s.username || 'unassigned')}</span>
+             <span class="cp-pill bg-[#E7F5F1] text-[#0F6B58] border border-[#A7DFD2] text-[10px]">Enabled</span>
+           </div>
+           <div class="text-[10px] text-[#5C6470] mt-0.5 cp-num">
+             Session v${Number(s.session_version || 1)}${s.plain_password ? ' &bull; Pwd: <span class="cp-mono font-bold text-[#182026]">' + escapeHtml(s.plain_password) + '</span>' : ''}
+           </div>`
+        : `<span class="cp-pill bg-[#FAF7F2] text-[#5C6470] border border-[#E2D9CC] text-[10px]">Portal Disabled</span>`;
+
+      const lastEv = s.last_activity_event
+        ? `${escapeHtml(String(s.last_activity_event).replace(/_/g, ' '))} &bull; ${escapeHtml(formatPortalTime(s.last_activity_at))}`
+        : 'No recorded portal activity';
+
+      rowHtml.push(`
+        <tr class="hover:bg-[#FAF7F2] transition">
+          <td class="px-4 py-3">
+            <div class="flex items-center gap-2.5">
+              ${avatarEl}
+              <div>
+                <button type="button" onclick="openStaffDossier(${s.id})" class="font-extrabold text-[#182026] hover:text-[#A8432A] text-left cursor-pointer">${escapeHtml(fullName)}</button>
+                <div class="text-[11px] text-[#5C6470]">${escapeHtml(code)} &bull; ${escapeHtml(s.role || 'Staff')} &bull; ${escapeHtml(s.department || 'General')}</div>
+              </div>
+            </div>
+          </td>
+          <td class="px-4 py-3">${loginBlock}</td>
+          <td class="px-4 py-3">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="cp-pill border text-[10px] ${acctBadgeClass}">${escapeHtml(acct)}</span>
+              ${s.has_face ? '<span class="cp-pill bg-[#FAF7F2] border border-[#E2D9CC] text-[#182026] text-[10px]"><i class="fa-solid fa-face-viewfinder text-[#0F6B58] mr-1"></i>Face ID</span>' : ''}
+            </div>
+            <div class="text-[10px] text-[#5C6470] mt-1">${attText}</div>
+          </td>
+          <td class="px-4 py-3">
+            <div class="flex items-center gap-1.5">
+              <span class="cp-pill bg-[#FCEEE9] text-[#A8432A] border border-[#F2C9BE] text-[10px] cp-num">${Number(s.active_perm_count || 0)}/11 RBAC</span>
+              <span class="cp-pill bg-white border border-[#E2D9CC] text-[#4B5563] text-[10px] cp-num">${Number(s.activity_count || 0)} events</span>
+            </div>
+            <div class="text-[10px] text-[#5C6470] mt-1">${lastEv}</div>
+          </td>
+          <td class="px-4 py-3 text-right">
+            <div class="inline-flex items-center gap-1.5 flex-wrap justify-end">
+              <button type="button" onclick="openPermissionsModal(${s.id}, '${jsName}', '${jsCode}')" class="cp-btn cp-btn-secondary !min-h-[32px] !px-2.5 !text-[11px]">
+                <i class="fa-solid fa-sliders text-[#A8432A]"></i><span>Access</span>
+              </button>
+              <button type="button" onclick="togglePortalAccountStatus(${s.id}, '${nextStatus}')" class="cp-btn cp-btn-secondary !min-h-[32px] !px-2.5 !text-[11px] ${acct === 'Active' ? 'text-[#C81E1E]' : 'text-[#0F6B58]'}" title="${acct === 'Active' ? 'Block Portal Access' : 'Activate Portal Access'}">
+                <i class="fa-solid ${acct === 'Active' ? 'fa-ban' : 'fa-circle-check'}"></i><span>${acct === 'Active' ? 'Block' : 'Activate'}</span>
+              </button>
+              ${isUser ? `<button type="button" onclick="forceLogoutPortalStaff(${s.id}, '${jsName}')" class="cp-btn cp-btn-secondary !min-h-[32px] !px-2.5 !text-[11px]" title="Force Sign Out Session"><i class="fa-solid fa-right-from-bracket text-[#5C6470]"></i></button>` : ''}
+              <button type="button" onclick="filterActivityByStaff(${s.id})" class="cp-btn cp-btn-ink !min-h-[32px] !px-2.5 !text-[11px]" title="View Staff Activity">
+                <i class="fa-solid fa-clock-rotate-left"></i><span>Logs</span>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `);
+
+      cardHtml.push(`
+        <div class="p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              ${avatarEl}
+              <div>
+                <div class="font-extrabold text-sm text-[#182026]">${escapeHtml(fullName)}</div>
+                <div class="text-[11px] text-[#5C6470]">${escapeHtml(code)} &bull; ${escapeHtml(s.role || 'Staff')}</div>
+              </div>
+            </div>
+            <span class="cp-pill border text-[10px] ${acctBadgeClass}">${escapeHtml(acct)}</span>
+          </div>
+          <div class="text-xs flex flex-wrap items-center justify-between gap-2 bg-[#FAF7F2] p-2.5 rounded-xl border border-[#E2D9CC]">
+            <div>${loginBlock}</div>
+            <div class="text-[10px] text-[#5C6470]">${Number(s.active_perm_count || 0)}/11 RBAC &bull; ${attText}</div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="openPermissionsModal(${s.id}, '${jsName}', '${jsCode}')" class="cp-btn cp-btn-secondary !min-h-[36px] !text-xs flex-1">Access &amp; RBAC</button>
+            <button type="button" onclick="togglePortalAccountStatus(${s.id}, '${nextStatus}')" class="cp-btn cp-btn-secondary !min-h-[36px] !text-xs ${acct === 'Active' ? 'text-[#C81E1E]' : 'text-[#0F6B58]'}">${acct === 'Active' ? 'Block' : 'Activate'}</button>
+            <button type="button" onclick="filterActivityByStaff(${s.id})" class="cp-btn cp-btn-ink !min-h-[36px] !text-xs">Activity (${Number(s.activity_count || 0)})</button>
+          </div>
+        </div>
+      `);
+    });
+
+    if (tbody) tbody.innerHTML = rowHtml.join('');
+    if (mobileWrap) mobileWrap.innerHTML = cardHtml.join('');
+  }
+
+  async function togglePortalAccountStatus(staffId, nextStatus) {
+    try {
+      const res = await fetch('api/permissions.php?action=toggle_status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ staff_id: staffId, account_status: nextStatus })
+      });
+      const data = await res.json();
+      if (!res.ok || data.status !== 'success') {
+        throw new Error(data.message || 'Could not update portal account status.');
+      }
+      showToast('Status Updated', data.message || `Account set to ${nextStatus}.`, 'success');
+      loadPortalOverview();
+      loadPortalActivity();
+      if (!document.getElementById('section-permissions')?.classList.contains('hidden')) {
+        loadPermissionsMatrix();
+      }
+    } catch (err) {
+      console.error(err);
+      showToast('Error', err.message || 'Failed to toggle portal status.', 'error');
+    }
+  }
+
+  async function forceLogoutPortalStaff(staffId, staffName = '') {
+    try {
+      const res = await fetch('api/permissions.php?action=force_logout_staff', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ staff_id: staffId })
+      });
+      const data = await res.json();
+      if (!res.ok || data.status !== 'success') {
+        throw new Error(data.message || 'Could not sign out staff session.');
+      }
+      showToast('Session Revoked', data.message || `${staffName || 'Staff'} signed out cleanly.`, 'success');
+      loadPortalOverview();
+      loadPortalActivity();
+    } catch (err) {
+      console.error(err);
+      showToast('Error', err.message || 'Failed to revoke session.', 'error');
+    }
+  }
+
+  function forceLogoutAllPortalStaff() {
+    openConfirmModal(
+      'Sign Out All Staff Sessions?',
+      'Every active staff portal session in this hospital will be terminated immediately and require re-authentication.',
+      '<div class="p-3 bg-[#FEF3C7]/60 border border-[#FCD34D] rounded-xl text-xs text-[#92400E] font-semibold">Primary hospital owner sessions remain signed in; all staff tokens rotate immediately.</div>',
+      async () => {
+        try {
+          const res = await fetch('api/permissions.php?action=force_logout_all_staff', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({})
+          });
+          const data = await res.json();
+          if (!res.ok || data.status !== 'success') {
+            throw new Error(data.message || 'Failed to revoke staff sessions.');
+          }
+          closeConfirmModal();
+          showToast('Sessions Revoked', data.message || 'All staff sessions invalidated.', 'success');
+          loadPortalOverview();
+          loadPortalActivity();
+        } catch (err) {
+          console.error(err);
+          showToast('Error', err.message || 'Failed to sign out staff sessions.', 'error');
+        }
+      },
+      'warning'
+    );
+  }
+
+  function updatePortalActivitySelectedPill() {
+    const sel = document.getElementById('portal-activity-staff-filter');
+    const pill = document.getElementById('portal-activity-selected-pill');
+    const label = document.getElementById('portal-activity-selected-label');
+    if (!sel || !pill || !label) return;
+    const sid = parseInt(sel.value || '0', 10);
+    if (sid > 0) {
+      const opt = sel.options[sel.selectedIndex];
+      label.textContent = opt ? opt.textContent : `Staff #${sid}`;
+      pill.classList.remove('hidden');
+    } else {
+      pill.classList.add('hidden');
+    }
+  }
+
+  function onPortalActivityStaffChanged() {
+    updatePortalActivitySelectedPill();
+    loadPortalActivity();
+  }
+
+  function filterActivityByStaff(staffId) {
+    const sel = document.getElementById('portal-activity-staff-filter');
+    if (sel) sel.value = String(staffId || 0);
+    updatePortalActivitySelectedPill();
+    loadPortalActivity();
+    if (staffId > 0) {
+      document.getElementById('portal-activity-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  function openStaffPortalActivity(staffId) {
+    switchView('portal');
+    setTimeout(() => filterActivityByStaff(staffId), 150);
+  }
+
+  function debouncedPortalActivitySearch() {
+    clearTimeout(portalActivityTimer);
+    portalActivityTimer = setTimeout(() => loadPortalActivity(), 250);
+  }
+
+  async function loadPortalActivity() {
+    const feed = document.getElementById('portal-activity-feed');
+    const countPill = document.getElementById('portal-activity-count');
+    if (!feed) return;
+
+    const staffId = parseInt(document.getElementById('portal-activity-staff-filter')?.value || '0', 10);
+    const source = document.getElementById('portal-activity-source')?.value || 'all';
+    const q = (document.getElementById('portal-activity-search')?.value || '').trim();
+
+    updatePortalActivitySelectedPill();
+    feed.innerHTML = '<div class="p-6 text-center text-xs text-[#5C6470]">Loading staff activity feed...</div>';
+
+    try {
+      const params = new URLSearchParams({
+        action: 'get_portal_activity',
+        staff_id: String(staffId),
+        source: source,
+        q: q,
+        limit: '100'
+      });
+      const res = await fetch(`api/permissions.php?${params.toString()}`);
+      const json = await res.json();
+      if (!res.ok || json.status !== 'success') {
+        throw new Error(json.message || 'Could not retrieve staff portal activity.');
+      }
+
+      const items = Array.isArray(json.activities) ? json.activities : [];
+      if (countPill) countPill.textContent = `${items.length} event${items.length === 1 ? '' : 's'}`;
+
+      if (!items.length) {
+        feed.innerHTML = '<div class="p-8 text-center text-xs text-[#5C6470]">No portal, security, file, or attendance events match the current filters.</div>';
+        return;
+      }
+
+      const sourceStyle = {
+        security: { icon: 'fa-shield-halved', badge: 'bg-[#FEF3C7] text-[#B45309] border-[#FCD34D]', label: 'Security' },
+        permissions: { icon: 'fa-user-shield', badge: 'bg-[#FCEEE9] text-[#A8432A] border-[#F2C9BE]', label: 'Portal / RBAC' },
+        files: { icon: 'fa-folder-open', badge: 'bg-[#E7F5F1] text-[#0F6B58] border-[#A7DFD2]', label: 'Medical File' },
+        attendance: { icon: 'fa-fingerprint', badge: 'bg-[#FAF7F2] text-[#182026] border-[#E2D9CC]', label: 'Attendance' }
+      };
+
+      feed.innerHTML = items.map(ev => {
+        const st = sourceStyle[ev.source] || sourceStyle.security;
+        const userTag = ev.username ? `@${escapeHtml(ev.username)}` : (ev.staff_code ? escapeHtml(ev.staff_code) : '');
+        return `
+          <div class="p-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-[#FAF7F2] transition">
+            <div class="flex items-start gap-3 min-w-0">
+              <div class="w-8 h-8 rounded-xl border ${st.badge} flex items-center justify-center shrink-0 mt-0.5 text-xs">
+                <i class="fa-solid ${st.icon}"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-extrabold text-xs text-[#182026]">${escapeHtml(ev.staff_name || ev.actor_display || 'Staff')}</span>
+                  ${userTag ? `<span class="cp-mono text-[10px] font-bold text-[#5C6470]">${userTag}</span>` : ''}
+                  <span class="cp-pill border text-[10px] ${st.badge}">${st.label}</span>
+                  <span class="cp-mono text-[10px] bg-white border border-[#E2D9CC] px-1.5 py-0.5 rounded text-[#182026]">${escapeHtml(ev.event_type || '')}</span>
+                </div>
+                <div class="text-xs text-[#4B5563] mt-0.5 break-words">
+                  ${ev.target ? `<span class="font-bold text-[#182026]">[${escapeHtml(ev.target)}]</span> ` : ''}${escapeHtml(ev.details || '')}
+                </div>
+              </div>
+            </div>
+            <div class="sm:text-right shrink-0 pl-11 sm:pl-0">
+              <div class="text-[11px] font-bold text-[#182026] cp-num">${escapeHtml(formatPortalTime(ev.created_at))}</div>
+              ${ev.ip_address ? `<div class="text-[10px] cp-mono text-[#5C6470]">IP ${escapeHtml(ev.ip_address)}</div>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+    } catch (err) {
+      console.error(err);
+      feed.innerHTML = `<div class="p-6 text-center text-xs text-[#C81E1E]">${escapeHtml(err.message || 'Failed to load activity feed.')}</div>`;
+    }
+  }
+
+  async function loadPermissionsMatrix() {
+    const tbody = document.getElementById('staff-permissions-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-6 text-center text-[#5C6470]">Loading RBAC permission matrix...</td></tr>';
+    try {
+      const res = await fetch('api/permissions.php?action=get_all_staff_permissions');
+      const json = await res.json();
+      if (!res.ok || json.status !== 'success') {
+        throw new Error(json.message || 'Could not load RBAC permissions.');
+      }
+      const list = json.data || [];
+      tbody.innerHTML = list.map(s => {
+        const name = `${s.first_name || ''} ${s.last_name || ''}`.trim() || ('Staff #' + s.id);
+        const code = s.staff_code || ('STF-' + s.id);
+        const jsName = portalEscJs(name);
+        const jsCode = portalEscJs(code);
+        const perms = Object.entries(s.permissions || {}).filter(([, v]) => Number(v) === 1).map(([k]) => k.replace('can_', '').replace(/_/g, ' '));
+        const acctStatus = s.account_status || 'Active';
+        const statusClass = acctStatus === 'Active' ? 'bg-[#E7F5F1] text-[#0F6B58]' : (acctStatus === 'Suspended' ? 'bg-[#FEF3C7] text-[#B45309]' : 'bg-[#FEE2E2] text-[#C81E1E]');
+        return `<tr class="hover:bg-[#FAF7F2]">
+          <td class="px-4 py-3"><div class="font-extrabold text-[#182026]">${escapeHtml(name)}</div><div class="text-[11px] text-[#5C6470]">${escapeHtml(code)} &bull; ${escapeHtml(s.role || '')}</div></td>
+          <td class="px-4 py-3 cp-mono">${Number(s.is_user) === 1 && s.username ? escapeHtml(s.username) : '<span class="text-[#5C6470]">No Login</span>'}</td>
+          <td class="px-4 py-3"><span class="cp-pill ${statusClass}">${escapeHtml(acctStatus)}</span></td>
+          <td class="px-4 py-3"><div class="flex flex-wrap gap-1">${perms.slice(0, 5).map(p => `<span class="cp-pill bg-[#FAF7F2] border border-[#E2D9CC] text-[10px]">${escapeHtml(p)}</span>`).join('')}${perms.length > 5 ? `<span class="cp-pill bg-[#182026] text-white text-[10px]">+${perms.length - 5}</span>` : (!perms.length ? '<span class="text-[#5C6470]">None</span>' : '')}</div></td>
+          <td class="px-4 py-3 text-right">
+            <div class="inline-flex items-center gap-1.5">
+              <button type="button" onclick="openStaffPortalActivity(${s.id})" class="cp-btn cp-btn-secondary !min-h-[34px] !px-2.5 !text-xs" title="View Activity"><i class="fa-solid fa-clock-rotate-left"></i></button>
+              <button type="button" onclick="openPermissionsModal(${s.id}, '${jsName}', '${jsCode}')" class="cp-btn cp-btn-secondary !min-h-[34px] !text-xs">Manage RBAC</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="5" class="px-4 py-6 text-center text-[#5C6470]">No staff profiles found.</td></tr>';
+    } catch (e) {
+      console.error(e);
+      tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-6 text-center text-[#C81E1E]">Could not load RBAC permissions.</td></tr>';
+    }
+  }
+
+  async function loadBiometricsRoster() {
+    const grid = document.getElementById('staff-biometrics-grid');
+    if (!grid) return;
+    grid.innerHTML = '<div class="col-span-full py-6 text-center text-xs text-[#5C6470]">Loading staff biometric statuses...</div>';
+    try {
+      const res = await fetch('api/biometric_attendance.php?action=get_all_staff');
+      const json = await res.json();
+      if (!res.ok || json.status !== 'success') {
+        throw new Error(json.message || 'Failed to load biometrics roster.');
+      }
+      const list = json.data || [];
+      grid.innerHTML = list.map(s => {
+        const name = `${s.first_name || ''} ${s.last_name || ''}`.trim() || ('Staff #' + s.id);
+        return `<div class="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E2D9CC] flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <div><div class="font-extrabold text-sm text-[#182026]">${escapeHtml(name)}</div><div class="text-[11px] text-[#5C6470]">${escapeHtml(s.staff_code || '')} &bull; ${escapeHtml(s.role || '')}</div></div>
+            <span class="cp-pill ${s.has_face ? 'bg-[#E7F5F1] text-[#0F6B58]' : 'bg-[#FEF3C7] text-[#B45309]'}">${s.has_face ? 'Enrolled' : 'Pending'}</span>
+          </div>
+          <button type="button" onclick="openFaceEnrollModal(${s.id})" class="cp-btn cp-btn-ink w-full !min-h-[36px] !text-xs"><i class="fa-solid fa-camera"></i><span>${s.has_face ? 'Update Face Print' : 'Enroll Face Print'}</span></button>
+        </div>`;
+      }).join('') || '<div class="col-span-full text-xs text-[#5C6470]">No staff members found.</div>';
+    } catch (e) {
+      console.error(e);
+      grid.innerHTML = '<div class="col-span-full text-xs text-[#C81E1E]">Failed to load biometrics roster.</div>';
     }
   }
 
@@ -1552,7 +2252,7 @@ include 'includes/header.php';
         <div class="w-full h-full bg-[#FCEEE9] text-[#A8432A] font-extrabold flex items-center justify-center ${textClass} ${avatarSrc ? 'hidden' : ''}">
           ${escapeHtml(initials)}
         </div>
-        ${hasFace ? `<span title="Smart AI Face Enrolled" class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#0F6B58] text-white flex items-center justify-center text-[8px] ring-2 ring-white pointer-events-none"><i class="fa-solid fa-face-viewfinder"></i></span>` : ''}
+        ${hasFace ? `<span title="Smart AI Face Enrolled" class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#0F6B58] text-white flex items-center justify-center text-[8px] ring-2 ring-white pointer-events-none"><i class="fa-solid fa-user-check"></i></span>` : ''}
       </div>
     `;
   }
@@ -1665,7 +2365,7 @@ include 'includes/header.php';
           <div class="pt-2.5 border-t border-[#E2D9CC] flex items-center justify-between gap-2 text-xs">
             <span class="text-[#4B5563] text-[11px] truncate flex-1">${notes}</span>
             <div class="flex items-center gap-1.5 shrink-0">
-              ${isAiModeEnabled ? `<button type="button" onclick="openFaceEnrollModal(${s.id})" class="w-10 h-10 rounded-xl border transition flex items-center justify-center cursor-pointer ${hasFace ? 'text-[#0F6B58] bg-[#E7F5F1] border-[#A7DFD2]' : 'text-[#4B5563] bg-[#FAF7F2] border-[#E2D9CC] hover:text-[#A8432A]'}" title="${hasFace ? 'Update AI Face Biometrics' : 'Enroll AI Face for Attendance'}"><i class="fa-solid fa-face-viewfinder text-xs"></i></button>` : ''}
+              ${isAiModeEnabled ? `<button type="button" onclick="openFaceEnrollModal(${s.id})" class="w-10 h-10 rounded-xl border transition flex items-center justify-center cursor-pointer ${hasFace ? 'text-[#0F6B58] bg-[#E7F5F1] border-[#A7DFD2]' : 'text-[#4B5563] bg-[#FAF7F2] border-[#E2D9CC] hover:text-[#A8432A]'}" title="${hasFace ? 'Update AI Face Biometrics' : 'Enroll AI Face for Attendance'}"><i class="fa-solid fa-user-check text-xs"></i></button>` : ''}
               <button type="button" onclick="openStaffDossier(${s.id})" class="cp-btn cp-btn-secondary !min-h-[40px] !px-3 !text-[11px]">
                 Dossier
               </button>
@@ -1759,7 +2459,7 @@ include 'includes/header.php';
           <!-- Actions -->
           <td class="py-3.5 px-4 text-right">
             <div class="flex items-center justify-end gap-1.5">
-              ${isAiModeEnabled ? `<button type="button" onclick="openFaceEnrollModal(${s.id})" class="w-8 h-8 rounded-lg border transition flex items-center justify-center text-xs cursor-pointer ${hasFace ? 'bg-[#E7F5F1] hover:bg-[#D5EFE8] text-[#0F6B58] border-[#A7DFD2]' : 'bg-[#FAF7F2] hover:bg-[#FCEEE9] text-[#4B5563] hover:text-[#A8432A] border-[#E2D9CC]'}" title="${hasFace ? 'Update AI Face Biometrics' : 'Enroll AI Face for Attendance'}"><i class="fa-solid fa-face-viewfinder"></i></button>` : ''}
+              ${isAiModeEnabled ? `<button type="button" onclick="openFaceEnrollModal(${s.id})" class="w-8 h-8 rounded-lg border transition flex items-center justify-center text-xs cursor-pointer ${hasFace ? 'bg-[#E7F5F1] hover:bg-[#D5EFE8] text-[#0F6B58] border-[#A7DFD2]' : 'bg-[#FAF7F2] hover:bg-[#FCEEE9] text-[#4B5563] hover:text-[#A8432A] border-[#E2D9CC]'}" title="${hasFace ? 'Update AI Face Biometrics' : 'Enroll AI Face for Attendance'}"><i class="fa-solid fa-user-check"></i></button>` : ''}
               <button type="button" onclick="openAttendanceEditModal(${s.id}, '${selectedDate}', '${jsFullName}')" class="w-8 h-8 rounded-lg bg-[#FAF7F2] hover:bg-[#F2ECE1] border border-[#E2D9CC] text-[#4B5563] hover:text-[#182026] transition flex items-center justify-center text-xs cursor-pointer" title="Adjust Time &amp; Remarks">
                 <i class="fa-regular fa-clock"></i>
               </button>
@@ -1888,7 +2588,7 @@ include 'includes/header.php';
                 </div>
                 ${isAiModeEnabled ? (hasFace ? `
                   <span title="Smart AI Face Biometrics Active" class="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-[#0F6B58] text-white flex items-center justify-center text-[10px] ring-2 ring-white">
-                    <i class="fa-solid fa-face-viewfinder"></i>
+                    <i class="fa-solid fa-user-check"></i>
                   </span>` : `
                   <button type="button" onclick="openFaceEnrollModal(${s.id}, '${jsFullName}')" title="Click to Enroll AI Face" class="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-[#FAF7F2] hover:bg-[#A8432A] text-[#4B5563] hover:text-white border border-[#E2D9CC] flex items-center justify-center text-[10px] ring-2 ring-white transition cursor-pointer">
                     <i class="fa-solid fa-camera"></i>
@@ -1977,7 +2677,7 @@ include 'includes/header.php';
               <i class="fa-regular fa-id-card text-[#A8432A]"></i>
               <span>Dossier</span>
             </button>
-            ${isAiModeEnabled ? `<button type="button" onclick="openFaceEnrollModal(${s.id}, '${jsFullName}')" class="cp-btn !min-h-[40px] !px-2.5 !text-xs ${hasFace ? 'bg-[#E7F5F1] text-[#0F6B58] hover:bg-[#D5EFE8] border-[#A7DFD2]' : 'bg-white text-[#4B5563] hover:text-[#A8432A] border-[#E2D9CC]'}" title="${hasFace ? 'Update AI Face Biometrics' : 'Enroll AI Face Biometrics'}"><i class="fa-solid fa-face-viewfinder"></i><span>${hasFace ? 'Face' : 'Enroll'}</span></button>` : ''}
+            ${isAiModeEnabled ? `<button type="button" onclick="openFaceEnrollModal(${s.id}, '${jsFullName}')" class="cp-btn !min-h-[40px] !px-2.5 !text-xs ${hasFace ? 'bg-[#E7F5F1] text-[#0F6B58] hover:bg-[#D5EFE8] border-[#A7DFD2]' : 'bg-white text-[#4B5563] hover:text-[#A8432A] border-[#E2D9CC]'}" title="${hasFace ? 'Update AI Face Biometrics' : 'Enroll AI Face Biometrics'}"><i class="fa-solid fa-user-check"></i><span>${hasFace ? 'Face' : 'Enroll'}</span></button>` : ''}
             <button type="button" onclick="openPermissionsModal(${s.id}, '${jsFullName}', '${jsCode}')" class="cp-btn !min-h-[40px] !px-2.5 !text-xs bg-[#FCEEE9] text-[#A8432A] hover:bg-[#F9DDD4] border-[#F2C9BE]" title="Manage Account Permissions">
               <i class="fa-solid fa-shield-halved"></i>
               <span>Perms</span>
@@ -2051,7 +2751,7 @@ include 'includes/header.php';
               <button type="button" onclick="openStaffDossier(${s.id})" class="w-8 h-8 rounded-lg bg-[#FAF7F2] hover:bg-[#F2ECE1] border border-[#E2D9CC] text-[#4B5563] hover:text-[#A8432A] transition flex items-center justify-center cursor-pointer" title="View Dossier">
                 <i class="fa-regular fa-id-card"></i>
               </button>
-              ${isAiModeEnabled ? `<button type="button" onclick="openFaceEnrollModal(${s.id}, '${jsFullName}')" class="w-8 h-8 rounded-lg border transition flex items-center justify-center cursor-pointer ${hasFace ? 'bg-[#E7F5F1] text-[#0F6B58] hover:bg-[#D5EFE8] border-[#A7DFD2]' : 'bg-[#FAF7F2] hover:bg-[#FCEEE9] text-[#4B5563] hover:text-[#A8432A] border-[#E2D9CC]'}" title="${hasFace ? 'Update AI Face Biometrics' : 'Enroll AI Face Biometrics'}"><i class="fa-solid fa-face-viewfinder"></i></button>` : ''}
+              ${isAiModeEnabled ? `<button type="button" onclick="openFaceEnrollModal(${s.id}, '${jsFullName}')" class="w-8 h-8 rounded-lg border transition flex items-center justify-center cursor-pointer ${hasFace ? 'bg-[#E7F5F1] text-[#0F6B58] hover:bg-[#D5EFE8] border-[#A7DFD2]' : 'bg-[#FAF7F2] hover:bg-[#FCEEE9] text-[#4B5563] hover:text-[#A8432A] border-[#E2D9CC]'}" title="${hasFace ? 'Update AI Face Biometrics' : 'Enroll AI Face Biometrics'}"><i class="fa-solid fa-user-check"></i></button>` : ''}
               <button type="button" onclick="openPermissionsModal(${s.id}, '${jsFullName}', '${jsCode}')" class="px-2.5 py-1.5 rounded-lg bg-[#FCEEE9] hover:bg-[#F9DDD4] text-[#A8432A] font-bold text-xs border border-[#F2C9BE] transition inline-flex items-center gap-1 cursor-pointer" title="Manage Permissions">
                 <i class="fa-solid fa-shield-halved"></i> Perms
               </button>
@@ -2334,6 +3034,14 @@ include 'includes/header.php';
         closeStaffModal();
         fetchDailySummary();
         fetchStaffList();
+        if (currentView === 'portal') {
+          loadPortalOverview();
+          loadPortalActivity();
+        } else if (currentView === 'permissions') {
+          loadPermissionsMatrix();
+        } else if (currentView === 'biometrics') {
+          loadBiometricsRoster();
+        }
       } else {
         showToast('Save Failed', data.message || 'Error occurred', 'error');
       }
@@ -2368,6 +3076,14 @@ include 'includes/header.php';
             closeConfirmModal();
             fetchDailySummary();
             fetchStaffList();
+            if (currentView === 'portal') {
+              loadPortalOverview();
+              loadPortalActivity();
+            } else if (currentView === 'permissions') {
+              loadPermissionsMatrix();
+            } else if (currentView === 'biometrics') {
+              loadBiometricsRoster();
+            }
           } else {
             showToast('Delete Failed', data.message || 'Could not delete staff member', 'error');
           }
@@ -3096,7 +3812,7 @@ include 'includes/header.php';
     if (hasFace) {
       if (badgeEl) {
         badgeEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E7F5F1] text-[#0F6B58] border border-[#A7DFD2]';
-        badgeEl.innerHTML = '<i class="fa-solid fa-face-viewfinder mr-1"></i>Enrolled';
+        badgeEl.innerHTML = '<i class="fa-solid fa-user-check mr-1"></i>Enrolled';
       }
       if (delBtn) delBtn.classList.remove('hidden');
     } else {
@@ -3339,7 +4055,7 @@ include 'includes/header.php';
         payload.force_override = true;
       }
 
-      const res = await fetch('api/staff_face.php?action=register_face', {
+      const res = await fetch('api/biometric_attendance.php?action=register_face', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -3356,6 +4072,8 @@ include 'includes/header.php';
 
         closeFaceEnrollModal();
         await fetchStaffList();
+        if (currentView === 'biometrics') loadBiometricsRoster();
+        if (currentView === 'portal') { loadPortalOverview(); loadPortalActivity(); }
 
         // Update Dossier if open
         if (activeDossierStaffId && parseInt(activeDossierStaffId) === parseInt(enrollCurrentStaff.id)) {
@@ -3410,7 +4128,7 @@ include 'includes/header.php';
     }
 
     try {
-      const res = await fetch('api/staff_face.php?action=delete_face', {
+      const res = await fetch('api/biometric_attendance.php?action=delete_face', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ staff_id: enrollCurrentStaff.id })
@@ -3421,6 +4139,8 @@ include 'includes/header.php';
         enrollCurrentStaff.has_face = false;
         closeFaceEnrollModal();
         await fetchStaffList();
+        if (currentView === 'biometrics') loadBiometricsRoster();
+        if (currentView === 'portal') { loadPortalOverview(); loadPortalActivity(); }
 
         if (activeDossierStaffId && parseInt(activeDossierStaffId) === parseInt(enrollCurrentStaff.id)) {
           openStaffDossier(activeDossierStaffId);
@@ -3437,4 +4157,4 @@ include 'includes/header.php';
 
 <?php include 'includes/permissions_modal.php'; ?>
 <?php include 'includes/footer.php'; ?>
-<script src="js/permissions.js"></script>
+<script src="js/permissions.js?v=<?php echo @filemtime(__DIR__ . '/js/permissions.js') ?: '1'; ?>"></script>

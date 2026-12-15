@@ -1,76 +1,99 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
+require_once __DIR__ . '/api/_guard.php';
+require_once __DIR__ . '/includes/permission_check.php';
+require_once __DIR__ . '/includes/system_mode.php';
+
+if (session_status() === PHP_SESSION_NONE && php_sapi_name() !== 'cli') {
     session_start();
 }
 
-require_once __DIR__ . '/db.php';
-require_once __DIR__ . '/includes/permission_check.php';
-require_once __DIR__ . '/includes/system_mode.php';
+// Generate CSRF token eagerly for authenticated & public shells
+$cpCsrfToken = cp_csrf_token();
 
 // Exclude public/unauthenticated pages from redirection loop
 $currentPage = basename($_SERVER['PHP_SELF']);
 $allowedPages = [
     'about.php',
-    'login.php', 
+    'login.php',
     'login_backup.php',
-    'register_hospital.php', 
+    'register_hospital.php',
     'register_hospital_backup.php',
-    'book.php', 
-    'book_appointment.php', 
-    'patient_book.php', 
-    'patient_booking.php', 
+    'book.php',
+    'book_appointment.php',
+    'patient_book.php',
+    'patient_booking.php',
     'patient_profile_qr.php',
     'patient_profile.php',
     'patient_file_view.php'
 ];
 
-if (!in_array($currentPage, $allowedPages)) {
+if (!in_array($currentPage, $allowedPages, true)) {
     if (!isset($_SESSION['hospital_id'])) {
+        $_SESSION['redirect_after_login'] = cp_safe_redirect_path($currentPage . (!empty($_SERVER['QUERY_STRING']) ? '?' . $_SERVER['QUERY_STRING'] : ''), 'dashboard.php');
         header("Location: login.php");
         exit;
     }
 }
 
 // -------------------------------------------------------------
-// Role Helper Flags & Main Top User Setup
+// Role Helper Flags & Live Database Session Verification
 // -------------------------------------------------------------
 $isStaffUser = (isset($_SESSION['user_type']) && $_SESSION['user_type'] === 'staff') || isset($_SESSION['staff_id']);
 $isStaffAdmin = $isStaffUser && (
-    (!empty($_SESSION['is_admin']) && $_SESSION['is_admin']) 
-    || (isset($_SESSION['staff_role']) && (strtolower($_SESSION['staff_role']) === 'system administrator' || strpos(strtolower($_SESSION['staff_role']), 'admin') !== false))
+    (!empty($_SESSION['is_admin']) && $_SESSION['is_admin'])
+    || (isset($_SESSION['staff_role']) && (strtolower((string)$_SESSION['staff_role']) === 'system administrator' || strpos(strtolower((string)$_SESSION['staff_role']), 'admin') !== false))
 );
 $isAdminUser = (!$isStaffUser && isset($_SESSION['hospital_id'])) || $isStaffAdmin;
 
-if ($isAdminUser) {
-    if (empty($_SESSION['username'])) {
-        $hId = (int)$_SESSION['hospital_id'];
-        $hRes = $conn->query("SELECT username, name FROM hospitals WHERE id = $hId");
-        if ($hRes && $hRow = $hRes->fetch_assoc()) {
-            $_SESSION['username'] = $hRow['username'] ?: 'Gopalbhai';
-            if (empty($_SESSION['hospital_name'])) $_SESSION['hospital_name'] = $hRow['name'];
-        } else {
-            $_SESSION['username'] = 'Gopalbhai';
+if (isset($_SESSION['hospital_id']) && !$isStaffUser) {
+    $hId = (int)$_SESSION['hospital_id'];
+    $hStmt = $conn->prepare("SELECT username, name, session_version FROM hospitals WHERE id = ? LIMIT 1");
+    if ($hStmt) {
+        $hStmt->bind_param("i", $hId);
+        $hStmt->execute();
+        $hRow = $hStmt->get_result()->fetch_assoc();
+        $hStmt->close();
+
+        if ($hRow) {
+            $dbVer = (int)($hRow['session_version'] ?? 1);
+            $sessVer = isset($_SESSION['session_version']) ? (int)$_SESSION['session_version'] : ($dbVer > 1 ? 0 : 1);
+            if ($sessVer !== $dbVer && !in_array($currentPage, $allowedPages, true)) {
+                cp_invalidate_current_session();
+                header("Location: login.php?error=" . urlencode("Your session expired or was signed out from another device."));
+                exit;
+            }
+            $_SESSION['session_version'] = $dbVer;
+            $_SESSION['username'] = $hRow['username'] ?: ($_SESSION['username'] ?? 'Administrator');
+            $_SESSION['hospital_name'] = $hRow['name'] ?: ($_SESSION['hospital_name'] ?? 'CarePulse Hospital');
         }
     }
-    $_SESSION['user_full_name'] = $_SESSION['username'] ?? 'Gopalbhai';
+    $_SESSION['user_full_name'] = $_SESSION['username'] ?? 'Administrator';
     $_SESSION['role_title'] = 'Hospital Owner & Super Administrator';
 } elseif ($isStaffUser && isset($_SESSION['staff_id'])) {
     $sId = (int)$_SESSION['staff_id'];
-    $stfCheck = $conn->prepare("SELECT first_name, last_name, role, department, status, account_status FROM staff WHERE id = ?");
+    $stfCheck = $conn->prepare("SELECT hospital_id, first_name, last_name, role, department, status, account_status, session_version FROM staff WHERE id = ? LIMIT 1");
     if ($stfCheck) {
         $stfCheck->bind_param("i", $sId);
         $stfCheck->execute();
         $stfData = $stfCheck->get_result()->fetch_assoc();
-        
-        if (!$stfData || $stfData['status'] === 'Inactive' || in_array(strtolower($stfData['account_status'] ?? ''), ['blocked', 'suspended'])) {
-            // Staff account is deactivated or blocked!
-            session_unset();
-            session_destroy();
-            header("Location: login.php?error=" . urlencode("Your staff account is currently inactive, suspended, or blocked. Please contact the hospital administrator."));
+        $stfCheck->close();
+
+        $dbVer = (int)($stfData['session_version'] ?? 1);
+        $sessVer = isset($_SESSION['session_version']) ? (int)$_SESSION['session_version'] : ($dbVer > 1 ? 0 : 1);
+
+        if (
+            !$stfData
+            || (int)$stfData['hospital_id'] !== (int)($_SESSION['hospital_id'] ?? 0)
+            || ($stfData['status'] ?? '') === 'Inactive'
+            || in_array(strtolower((string)($stfData['account_status'] ?? '')), ['blocked', 'suspended'], true)
+            || ($sessVer !== $dbVer && !in_array($currentPage, $allowedPages, true))
+        ) {
+            cp_invalidate_current_session();
+            header("Location: login.php?error=" . urlencode("Your staff session is no longer active or your account was suspended. Please sign in again."));
             exit;
         }
 
-        // Live real-time database sync for staff credentials, name, and role
+        $_SESSION['session_version'] = $dbVer;
         $_SESSION['staff_name'] = trim(($stfData['first_name'] ?? '') . ' ' . ($stfData['last_name'] ?? ''));
         $_SESSION['staff_role'] = $stfData['role'] ?? 'Staff Member';
         $_SESSION['staff_department'] = $stfData['department'] ?? 'General';
@@ -96,8 +119,11 @@ if (!function_exists('isStaff')) {
 if (!function_exists('getLoggedInUserName')) {
     function getLoggedInUserName() {
         global $isAdminUser;
+        if ($isAdminUser && !empty($_SESSION['username'])) {
+            return $_SESSION['username'];
+        }
         if ($isAdminUser) {
-            return $_SESSION['username'] ?? 'Gopalbhai';
+            return $_SESSION['user_full_name'] ?? 'Administrator';
         }
         return $_SESSION['staff_name'] ?? 'Staff Member';
     }
@@ -116,12 +142,12 @@ if (!function_exists('getLoggedInUserRole')) {
 // -------------------------------------------------------------
 // Role-Based Access Control (RBAC) Page Protection for Staff
 // -------------------------------------------------------------
-if ($isStaffUser && !$isAdminUser && !in_array($currentPage, $allowedPages)) {
+if ($isStaffUser && !$isAdminUser && !in_array($currentPage, $allowedPages, true)) {
     // 1. HOSPITAL OWNER / ADMIN-ONLY PAGES
-    // Staff members cannot access these under any circumstances
     $ownerOnlyPages = [
         'staff_permissions.php',
         'staff.php',
+        'settings.php',
         'backup.php',
         'restore.php',
         'ai_training_dashboard.php',
@@ -129,62 +155,60 @@ if ($isStaffUser && !$isAdminUser && !in_array($currentPage, $allowedPages)) {
         'charges.php'
     ];
 
-    if (in_array($currentPage, $ownerOnlyPages)) {
+    if (in_array($currentPage, $ownerOnlyPages, true)) {
         $_SESSION['flash_error'] = "Access Restricted: Administrative owner privileges required for " . htmlspecialchars($currentPage);
         header("Location: dashboard.php");
         exit;
     }
 
     // 2. GRANULAR PERMISSION ENFORCEMENT
-    // A. Medical Records / Files history page
     if ($currentPage === 'history.php' && !hasPermission($conn, 'can_view_files')) {
         $_SESSION['flash_error'] = "Access Restricted: You have Upload-Only authorization. File viewing is restricted.";
         header("Location: dashboard.php");
         exit;
     }
 
-    // B. Appointments schedule / reception desk
-    if (in_array($currentPage, ['appointments.php', 'index.php']) && !hasPermission($conn, 'can_manage_appointments')) {
+    if (in_array($currentPage, ['appointments.php', 'index.php'], true) && !hasPermission($conn, 'can_manage_appointments')) {
         $_SESSION['flash_error'] = "Access Restricted: Appointment reception access is restricted on your account.";
         header("Location: dashboard.php");
         exit;
     }
 
-    // C. Live Queue / Pipeline
-    $staffRoleLower = strtolower($_SESSION['staff_role'] ?? '');
-    $isClinicalStaff = (strpos($staffRoleLower, 'doctor') !== false || strpos($staffRoleLower, 'nurse') !== false || strpos($staffRoleLower, 'physician') !== false || strpos($staffRoleLower, 'consultant') !== false || strpos($staffRoleLower, 'pharm') !== false);
+    $staffRoleLower = strtolower((string)($_SESSION['staff_role'] ?? ''));
+    $isClinicalStaff = (
+        strpos($staffRoleLower, 'doctor') !== false
+        || strpos($staffRoleLower, 'nurse') !== false
+        || strpos($staffRoleLower, 'physician') !== false
+        || strpos($staffRoleLower, 'consultant') !== false
+        || strpos($staffRoleLower, 'pharm') !== false
+    );
     if ($currentPage === 'queue.php' && !hasPermission($conn, 'can_assign_tokens') && !hasPermission($conn, 'can_manage_appointments') && !hasPermission($conn, 'can_view_patients') && !hasPermission($conn, 'can_consult_online') && !$isClinicalStaff) {
         $_SESSION['flash_error'] = "Access Restricted: Live pipeline triage is restricted on your account.";
         header("Location: dashboard.php");
         exit;
     }
 
-    // Doctor Slots Timings
     if ($currentPage === 'doctor_slots.php' && !$isClinicalStaff && !hasPermission($conn, 'can_manage_appointments')) {
         $_SESSION['flash_error'] = "Access Restricted: You do not have permission to view doctor schedules.";
         header("Location: dashboard.php");
         exit;
     }
 
-    // D. Patient Directory (Allowed if can_view_patients OR can_upload so staff can find patients to upload files)
     if ($currentPage === 'patients.php' && !hasPermission($conn, 'can_view_patients') && !hasPermission($conn, 'can_upload')) {
         $_SESSION['flash_error'] = "Access Restricted: You do not have permission to access the patient directory.";
         header("Location: dashboard.php");
         exit;
     }
 
-    // E. Patient Profile (Allowed if can_view_patients OR can_upload OR can_view_files)
     if ($currentPage === 'patient_profile.php' && !hasPermission($conn, 'can_view_patients') && !hasPermission($conn, 'can_upload') && !hasPermission($conn, 'can_view_files')) {
         $_SESSION['flash_error'] = "Access Restricted: Patient profile access is not authorized on your account.";
         header("Location: dashboard.php");
         exit;
     }
 
-    // F. Online doctor consultations
     if ($currentPage === 'online_consult.php' && !hasPermission($conn, 'can_consult_online')) {
         $_SESSION['flash_error'] = "Access Restricted: Online consultation terminal is restricted on your account.";
         header("Location: dashboard.php");
         exit;
     }
 }
-?>

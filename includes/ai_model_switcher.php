@@ -30,10 +30,16 @@ $secondaryBtnCls = $isCarePlus
         Switch live between Local Ollama (4B–8B GPU), Cloud/Remote 70B API, or AirLLM Local 70B Bridge without editing code.
       </p>
     </div>
-    <span id="switcher-active-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold <?php echo $isCarePlus ? 'bg-[#E7F5F1] text-[#0F6B58] border border-[#A7DFD2]' : 'bg-indigo-50 text-indigo-700 border border-indigo-200'; ?>">
-      <i class="fa-solid fa-microchip text-[10px]"></i>
-      <span id="switcher-active-label">Loading config...</span>
-    </span>
+    <div class="flex items-center gap-2 flex-wrap">
+      <span id="switcher-active-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold <?php echo $isCarePlus ? 'bg-[#FAF7F2] text-[#182026] border border-[#E2D9CC]' : 'bg-indigo-50 text-indigo-700 border border-indigo-200'; ?>">
+        <i class="fa-solid fa-microchip text-[10px]"></i>
+        <span id="switcher-active-label">Loading config...</span>
+      </span>
+      <a href="settings.php?tab=ai" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold <?php echo $isCarePlus ? 'bg-white text-[#182026] border border-[#E2D9CC] hover:border-[#A8432A]' : 'bg-white text-slate-700 border border-slate-200 hover:border-indigo-400'; ?> transition">
+        <i class="fa-solid fa-sliders text-[10px]"></i>
+        <span>All Settings</span>
+      </a>
+    </div>
   </div>
 
   <!-- Provider + Models Grid -->
@@ -52,7 +58,7 @@ $secondaryBtnCls = $isCarePlus
       <select id="cfg-model-preset" onchange="onModelPresetSelect()" class="<?php echo $inputCls; ?>">
         <option value="hms-ai:latest">hms-ai:latest</option>
       </select>
-      <input type="text" id="cfg-model-custom" placeholder="Or enter exact model name..." class="<?php echo $inputCls; ?> mt-1.5" />
+      <input type="text" id="cfg-model-custom" aria-label="Custom Model Name" placeholder="Enter exact model ID (e.g. qwen3:8b)..." class="<?php echo $inputCls; ?> hidden mt-1.5" />
     </div>
 
     <div>
@@ -171,7 +177,15 @@ async function loadAiSwitcherConfig() {
 
         // Populate medical model dropdown
         if (medEl) {
-            const medPresets = (window._aiSwitcherPresets.medical || []);
+            const defaultMedPresets = [
+                { id: '', label: 'Same as Primary Model' },
+                { id: 'medgemma1.5:4b', label: 'medgemma1.5:4b (Medical + Vision)' },
+                { id: 'medgemma:4b', label: 'medgemma:4b (Medical + Vision)' },
+                { id: 'qwen3:8b', label: 'qwen3:8b (Clinical Reasoning)' }
+            ];
+            const medPresets = (Array.isArray(window._aiSwitcherPresets.medical) && window._aiSwitcherPresets.medical.length > 0)
+                ? window._aiSwitcherPresets.medical
+                : defaultMedPresets;
             const currentMed = cfg.medical_model || '';
             medEl.innerHTML = '';
             const seenMed = new Set();
@@ -225,7 +239,7 @@ function updateActiveSwitcherBadge(provider, model, medModel) {
     const lbl = document.getElementById('switcher-active-label');
     if (!lbl) return;
     const provTag = provider === 'openai_api' ? 'API 70B' : (provider === 'airllm' ? 'AirLLM 70B' : 'Ollama');
-    lbl.textContent = `${provTag}: ${model}` + (medModel ? ` + Med: ${medModel}` : '');
+    lbl.textContent = `Configured: ${provTag} · ${model}` + (medModel ? ` + ${medModel}` : '');
 }
 
 function onAiProviderChange(resetEndpoint = true) {
@@ -269,8 +283,13 @@ function onAiProviderChange(resetEndpoint = true) {
                 seen.add(item.id);
             }
         });
+        const customOpt = document.createElement('option');
+        customOpt.value = '__custom__';
+        customOpt.textContent = 'Custom model ID...';
+        presetSelect.appendChild(customOpt);
         if (resetEndpoint && presetSelect.options.length > 0 && customInput) {
             customInput.value = presetSelect.options[0].value;
+            customInput.classList.add('hidden');
         }
     }
 }
@@ -279,7 +298,14 @@ function onModelPresetSelect() {
     const presetSelect = document.getElementById('cfg-model-preset');
     const customInput = document.getElementById('cfg-model-custom');
     if (presetSelect && customInput) {
-        customInput.value = presetSelect.value;
+        if (presetSelect.value === '__custom__') {
+            customInput.classList.remove('hidden');
+            customInput.value = '';
+            customInput.focus();
+        } else {
+            customInput.classList.add('hidden');
+            customInput.value = presetSelect.value;
+        }
     }
 }
 
@@ -295,7 +321,7 @@ async function saveAiSwitcherConfig() {
     const payload = {
         action: 'save_ai_config',
         provider: document.getElementById('cfg-provider')?.value || 'ollama',
-        model_name: (document.getElementById('cfg-model-custom')?.value || document.getElementById('cfg-model-preset')?.value || 'hms-ai:latest').trim(),
+        model_name: ((document.getElementById('cfg-model-preset')?.value === '__custom__' ? document.getElementById('cfg-model-custom')?.value : document.getElementById('cfg-model-preset')?.value) || document.getElementById('cfg-model-custom')?.value || 'hms-ai:latest').trim(),
         medical_model: document.getElementById('cfg-medical-model')?.value || '',
         ollama_url: (document.getElementById('cfg-endpoint-url')?.value || '').trim(),
         api_key: document.getElementById('cfg-api-key')?.value || '',

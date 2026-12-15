@@ -43,10 +43,10 @@ $initial_date = $_GET['date'] ?? date('Y-m-d');
                 <i class="fa-regular fa-clock text-[#0F6B58]"></i>
                 <span>Doctor Slots</span>
             </a>
-            <a href="book.php" class="cp-btn cp-btn-primary w-full sm:w-auto !min-h-[44px] !px-4 text-xs">
+            <button type="button" onclick="openBookingDrawer({ onSuccess: () => loadAppointments() })" class="cp-btn cp-btn-primary w-full sm:w-auto !min-h-[44px] !px-4 text-xs">
                 <i class="fa-solid fa-plus"></i>
                 <span>Book Appointment</span>
-            </a>
+            </button>
         </div>
     </section>
 
@@ -55,7 +55,7 @@ $initial_date = $_GET['date'] ?? date('Y-m-d');
         <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
 
             <!-- Date Selector (1-Day Stepper + Presets) -->
-            <div class="md:col-span-5 lg:col-span-4">
+            <div class="md:col-span-6 lg:col-span-5">
                 <label for="filter-date" class="block text-xs font-extrabold uppercase tracking-wider text-[#5C6470] mb-1.5">Date</label>
                 <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
                     <div class="flex items-center gap-1.5 flex-1 min-w-[200px]">
@@ -67,7 +67,7 @@ $initial_date = $_GET['date'] ?? date('Y-m-d');
                             id="filter-date"
                             value="<?php echo htmlspecialchars($initial_date); ?>"
                             onchange="loadAppointments()"
-                            class="cp-input cp-num !min-h-[44px] !px-3 text-sm font-bold text-[#182026] bg-[#FAF7F2] focus:bg-white cursor-pointer flex-1 min-w-0"
+                            class="cp-input cp-num !min-h-[44px] !px-2.5 text-sm font-bold text-[#182026] bg-[#FAF7F2] focus:bg-white cursor-pointer flex-1 min-w-[148px]"
                         >
                         <button type="button" onclick="setDatePreset('next')" aria-label="Next day" class="cp-btn cp-btn-secondary !min-h-[44px] !w-11 !px-0 shrink-0" title="Next Day">
                             <i class="fa-solid fa-chevron-right text-xs"></i>
@@ -85,7 +85,7 @@ $initial_date = $_GET['date'] ?? date('Y-m-d');
             </div>
 
             <!-- Doctor Selector -->
-            <div class="md:col-span-3 lg:col-span-4">
+            <div class="md:col-span-3 lg:col-span-3">
                 <label for="filter-doctor" class="block text-xs font-extrabold uppercase tracking-wider text-[#5C6470] mb-1.5">Doctor</label>
                 <div class="relative">
                     <select id="filter-doctor" onchange="loadAppointments()" class="cp-input !pl-10 !pr-9 !min-h-[44px] text-sm font-bold text-[#182026] bg-[#FAF7F2] focus:bg-white cursor-pointer appearance-none">
@@ -97,7 +97,7 @@ $initial_date = $_GET['date'] ?? date('Y-m-d');
             </div>
 
             <!-- Patient Search Input -->
-            <div class="md:col-span-4 lg:col-span-4">
+            <div class="md:col-span-3 lg:col-span-4">
                 <label for="filter-search" class="block text-xs font-extrabold uppercase tracking-wider text-[#5C6470] mb-1.5">Search Patient</label>
                 <div class="relative">
                     <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5C6470] text-sm pointer-events-none"></i>
@@ -213,10 +213,10 @@ $initial_date = $_GET['date'] ?? date('Y-m-d');
             <h2 class="text-lg font-extrabold text-[#182026]">No Appointments Found</h2>
             <p class="text-sm font-medium text-[#4B5563] max-w-md mx-auto">No consultations scheduled for the selected doctor, date, or status filter.</p>
             <div class="pt-1">
-                <a href="book.php" class="cp-btn cp-btn-primary !min-h-[44px] !px-5 text-xs">
+                <button type="button" onclick="openBookingDrawer({ onSuccess: () => loadAppointments() })" class="cp-btn cp-btn-primary !min-h-[44px] !px-5 text-xs">
                     <i class="fa-solid fa-plus"></i>
                     <span>Book New Appointment</span>
-                </a>
+                </button>
             </div>
         </div>
     </section>
@@ -678,6 +678,20 @@ $initial_date = $_GET['date'] ?? date('Y-m-d');
             }
         }
     }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const sp = new URLSearchParams(window.location.search);
+        if (sp.get('action') === 'new' && typeof openBookingDrawer === 'function') {
+            openBookingDrawer({
+                mode: 'appointment',
+                doctor_id: sp.get('doctor_id') || '',
+                date: sp.get('date') || '',
+                onSuccess: () => loadAppointments()
+            });
+        }
+    });
 </script>
 
+<?php include 'includes/components/patient_register_modal.php'; ?>
+<?php include 'includes/components/booking_drawer.php'; ?>
 <?php include 'includes/footer.php'; ?>

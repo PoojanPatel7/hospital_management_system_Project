@@ -1,12 +1,11 @@
 <?php
-require_once __DIR__ . '/../db.php';
-if (session_status() === PHP_SESSION_NONE) session_start();
+require_once __DIR__ . '/_guard.php';
 
 $action = $_GET['action'] ?? '';
 
 // Fallback to primary hospital if guest/patient is booking publicly without session
-$hospital_id = $_SESSION['hospital_id'] ?? 0;
-if (!$hospital_id) {
+$hospital_id = cp_current_hospital_id();
+if ($hospital_id <= 0) {
     $hRes = $conn->query("SELECT id FROM hospitals ORDER BY id ASC LIMIT 1");
     if ($hRes && $hRow = $hRes->fetch_assoc()) {
         $hospital_id = (int)$hRow['id'];
@@ -155,7 +154,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
             'question' => "What is $num1 + $num2?",
             'num1' => $num1,
             'num2' => $num2,
-            'token' => $token
+            'token' => $token,
+            'csrf_token' => cp_csrf_token()
         ]);
     }
 
@@ -392,7 +392,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
             'total_slots' => count($processedSlots),
             'available_count' => $availableCount,
             'booked_count' => $bookedCount,
-            'slots' => $processedSlots
+            'slots' => $processedSlots,
+            'csrf_token' => cp_csrf_token()
         ]);
     }
 
@@ -560,19 +561,27 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
     }
 }
 else if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+    cp_verify_csrf();
     if ($action === 'book') {
-        $data = json_decode(file_get_contents('php://input'), true);
+        // Respect global online_booking_enabled & allow_public_captcha settings when unauthenticated
+        $ssRes = @$conn->query("SELECT online_booking_enabled, allow_public_captcha FROM system_state WHERE id = 1 LIMIT 1");
+        $ssRow = $ssRes ? $ssRes->fetch_assoc() : null;
+        if (cp_current_hospital_id() <= 0 && $ssRow && (int)($ssRow['online_booking_enabled'] ?? 1) === 0) {
+            $closedMsg = cp_get_setting($conn, $hospital_id, 'booking_closed_message', 'Online booking is temporarily paused. Please contact Reception.');
+            jsonResponse(['status' => 'error', 'code' => 'BOOKING_DISABLED', 'message' => $closedMsg]);
+        }
+
+        $data = cp_json_input();
         if (!$data) {
             jsonResponse(['status' => 'error', 'message' => 'Invalid request payload.']);
         }
 
         // 1. Anti-Bot / Human Verification ("Not-AI Test")
-        // If not_ai_verified is bypassed, validate answer
+        $captchaSettingOn = ($ssRow['allow_public_captcha'] ?? 1) == 1 && cp_get_setting($conn, $hospital_id, 'allow_public_captcha', '1') === '1';
         $anti_bot_answer = isset($data['anti_bot_answer']) ? (int)$data['anti_bot_answer'] : null;
         $expected_answer = $_SESSION['not_ai_captcha_answer'] ?? null;
-        
-        // Only require anti-bot for non-admin patient booking or check if submitted
-        if (isset($data['require_antibot']) && $data['require_antibot'] === true) {
+
+        if ((isset($data['require_antibot']) && $data['require_antibot'] === true) || (cp_current_hospital_id() <= 0 && $captchaSettingOn)) {
             if ($expected_answer === null || $anti_bot_answer !== (int)$expected_answer) {
                 jsonResponse([
                     'status' => 'error',
@@ -580,7 +589,7 @@ else if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     'message' => 'Anti-Bot Human Verification failed. Please solve the Not-AI math challenge correctly.'
                 ]);
             }
-        } else if (isset($data['anti_bot_answer'])) {
+        } elseif (isset($data['anti_bot_answer'])) {
             if ($expected_answer === null || $anti_bot_answer !== (int)$expected_answer) {
                 jsonResponse([
                     'status' => 'error',
@@ -781,10 +790,12 @@ else if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     
     // Assign Token (Walk-in QR Scan for Online Booked)
     else if ($action === 'assign_token') {
-        $data = json_decode(file_get_contents('php://input'), true);
+        $auth = cp_require_any_permission(['can_assign_tokens', 'can_manage_appointments'], 'Permission denied: Assigning queue tokens requires reception authorization.');
+        $hospital_id = $auth['hospital_id'];
+        $data = cp_json_input();
         $appointment_id = (int)($data['appointment_id'] ?? 0);
-        $staff_id = $_SESSION['staff_id'] ?? 0;
-        $staff_name = $_SESSION['staff_name'] ?? 'Admin';
+        $staff_id = $auth['staff_id'];
+        $staff_name = $auth['actor']['name'];
         
         if (!$appointment_id) {
             jsonResponse(['status' => 'error', 'message' => 'Appointment ID is required.']);
@@ -875,7 +886,9 @@ else if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     
     // Create Walk-in + Assign Token
     else if ($action === 'create_walkin') {
-        $data = json_decode(file_get_contents('php://input'), true);
+        $auth = cp_require_any_permission(['can_assign_tokens', 'can_manage_appointments'], 'Permission denied: Creating walk-in tokens requires reception authorization.');
+        $hospital_id = $auth['hospital_id'];
+        $data = cp_json_input();
         $patient_id = trim($data['patient_id'] ?? '');
         $doctor_id = trim($data['doctor_id'] ?? '');
         $type = trim($data['type'] ?? 'General Consultation');
@@ -956,6 +969,64 @@ else if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 'status' => $status
             ]
         ]);
+    }
+    elseif ($action === 'edit_appointment' || $action === 'reschedule') {
+        $auth = cp_require_any_permission(['can_manage_appointments', 'can_assign_tokens']);
+        $hospital_id = $auth['hospital_id'];
+        $data = cp_json_input();
+        $appointment_id = (int)($data['appointment_id'] ?? 0);
+        if (!$appointment_id) jsonResponse(['status' => 'error', 'message' => 'Appointment ID is required.']);
+
+        $qStmt = $conn->prepare("SELECT * FROM appointments WHERE id = ? AND (hospital_id = ? OR hospital_id IS NULL) LIMIT 1");
+        $qStmt->bind_param("ii", $appointment_id, $hospital_id);
+        $qStmt->execute();
+        $curr = $qStmt->get_result()->fetch_assoc();
+        $qStmt->close();
+        if (!$curr) jsonResponse(['status' => 'error', 'message' => 'Appointment not found.']);
+
+        $doctor_id = trim((string)($data['doctor_id'] ?? $curr['doctor_id']));
+        $type = trim((string)($data['type'] ?? $curr['type']));
+        $symptoms = trim((string)($data['symptoms'] ?? $curr['symptoms']));
+        $date = trim((string)($data['date'] ?? $curr['date']));
+        $slot = trim((string)($data['slot'] ?? $curr['slot']));
+
+        $stmt = $conn->prepare("UPDATE appointments SET doctor_id = ?, type = ?, symptoms = ?, date = ?, slot = ? WHERE id = ? AND (hospital_id = ? OR hospital_id IS NULL)");
+        $stmt->bind_param("sssssii", $doctor_id, $type, $symptoms, $date, $slot, $appointment_id, $hospital_id);
+        $stmt->execute();
+        $stmt->close();
+
+        $time_now = date('h:i A');
+        $event_desc = "Appointment updated: Date: $date, Slot: $slot ($type).";
+        $tStmt = $conn->prepare("INSERT INTO timeline_events (appointment_id, patient_id, event_time, event_description) VALUES (?, ?, ?, ?)");
+        $tStmt->bind_param("isss", $appointment_id, $curr['patient_id'], $time_now, $event_desc);
+        $tStmt->execute();
+        $tStmt->close();
+
+        cp_audit_log($conn, 'appointment_updated', 'appointments', (string)$appointment_id, $event_desc, $hospital_id);
+        jsonResponse(['status' => 'success', 'message' => 'Appointment updated cleanly.']);
+    }
+    elseif ($action === 'cancel_appointment') {
+        $auth = cp_require_any_permission(['can_manage_appointments', 'can_assign_tokens']);
+        $hospital_id = $auth['hospital_id'];
+        $data = cp_json_input();
+        $appointment_id = (int)($data['appointment_id'] ?? 0);
+        $reason = trim((string)($data['reason'] ?? 'Cancelled at reception'));
+        if (!$appointment_id) jsonResponse(['status' => 'error', 'message' => 'Appointment ID required.']);
+
+        $stmt = $conn->prepare("UPDATE appointments SET status = 'Cancelled', stage = 0 WHERE id = ? AND (hospital_id = ? OR hospital_id IS NULL)");
+        $stmt->bind_param("ii", $appointment_id, $hospital_id);
+        $stmt->execute();
+        $stmt->close();
+
+        $time_now = date('h:i A');
+        $desc = "Appointment cancelled. Reason: $reason";
+        $tStmt = $conn->prepare("INSERT INTO timeline_events (appointment_id, event_time, event_description) VALUES (?, ?, ?)");
+        $tStmt->bind_param("iss", $appointment_id, $time_now, $desc);
+        $tStmt->execute();
+        $tStmt->close();
+
+        cp_audit_log($conn, 'appointment_cancelled', 'appointments', (string)$appointment_id, $desc, $hospital_id);
+        jsonResponse(['status' => 'success', 'message' => 'Appointment cancelled.']);
     }
 }
 ?>

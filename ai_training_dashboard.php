@@ -24,16 +24,16 @@ $initProvider = $initAiCfg['provider'] ?? 'ollama';
   <!-- College Project Preview Banner -->
   <div data-cp-enter class="cp-card p-3.5 sm:p-4 !bg-[#FEF3C7] !border-[#FCD34D] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[#78350F]">
     <div class="flex items-start sm:items-center gap-2.5">
-      <i class="fa-solid fa-graduation-cap text-lg text-[#B45309] shrink-0 mt-0.5 sm:mt-0"></i>
+      <i class="fa-solid fa-robot text-lg text-[#B45309] shrink-0 mt-0.5 sm:mt-0"></i>
       <div>
-        <div class="text-xs font-extrabold text-[#78350F]">College Final Year Project Suite Preview</div>
-        <p class="text-[11px] font-medium text-[#78350F]">Hospital is currently set to Client Mode (clean hospital operations). This AI Lab page belongs to your College Project Suite.</p>
+        <div class="text-xs font-extrabold text-[#78350F]">Clinical AI Suite Inactive</div>
+        <p class="text-[11px] font-medium text-[#78350F]">Hospital is currently set to Client Mode (clean hospital operations). This AI Lab page belongs to your Clinical AI Suite.</p>
       </div>
     </div>
     <div class="flex items-center gap-2 shrink-0">
       <button type="button" onclick="toggleSystemMode('college')" class="cp-btn cp-btn-primary !min-h-[40px] !py-1.5 !px-3.5 !text-xs">
-        <i class="fa-solid fa-graduation-cap"></i>
-        <span>Enable College Mode</span>
+        <i class="fa-solid fa-robot"></i>
+        <span>Enable AI Mode</span>
       </button>
       <a href="dashboard.php" class="cp-btn cp-btn-secondary !min-h-[40px] !py-1.5 !px-3.5 !text-xs">
         Return to Dashboard
@@ -703,14 +703,17 @@ function fetchTelemetryStatus() {
             const statText = document.getElementById('stat-engine-text');
             const statLat = document.getElementById('stat-latency-text');
 
+            const heroDot = badge ? badge.querySelector('span.rounded-full') : null;
             if (data.ollama_online) {
                 badge.className = "cp-pill text-[11px] bg-[#E7F5F1] text-[#0F6B58] border border-[#A7DFD2]";
+                if (heroDot) heroDot.className = "w-2 h-2 rounded-full bg-[#0F6B58] shrink-0";
                 text.textContent = `${String(data.provider || 'ollama').toUpperCase()} Active: ${data.current_serving_model || 'Ready'}`;
                 statText.className = 'text-xl sm:text-2xl font-extrabold text-[#0F6B58] flex items-center gap-2';
                 statText.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-[#0F6B58] shrink-0"></span><span>Online</span>';
                 statLat.textContent = data.latency_ms !== null && data.latency_ms !== undefined ? `Measured latency: ${data.latency_ms} ms` : 'Ollama daemon reachable';
             } else {
                 badge.className = "cp-pill text-[11px] bg-[#FEE2E2] text-[#C81E1E] border border-[#FCA5A5]";
+                if (heroDot) heroDot.className = "w-2 h-2 rounded-full bg-[#C81E1E] shrink-0";
                 text.textContent = `${String(data.provider || 'ollama').toUpperCase()} Offline`;
                 statText.className = 'text-xl sm:text-2xl font-extrabold text-[#C81E1E] flex items-center gap-2';
                 statText.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-[#C81E1E] shrink-0"></span><span>Offline</span>';
@@ -1063,7 +1066,7 @@ function runPlaygroundPrompt() {
     .then(res => res.json())
     .then(data => {
         const modeTag = data.mode ? ` &bull; Mode: <span class="uppercase font-extrabold text-[#0F6B58]">${escapeHtml(data.mode)}</span>` : '';
-        document.getElementById('playground-latency').innerHTML = `Latency: <strong class="text-[#A8432A] font-extrabold cp-num">${data.latency_ms || 200} ms</strong>${modeTag}`;
+        document.getElementById('playground-latency').innerHTML = `Latency: <strong class="text-[#A8432A] font-extrabold cp-num">${data.latency_ms ? data.latency_ms + ' ms' : '--'}</strong>${modeTag}`;
 
         let html = '';
         if (data.action_json) {
@@ -1157,7 +1160,7 @@ function trainAiOnLiveDb() {
                 showToast('AI Model Synchronized!', summary, 'success');
                 loadLiveDbCards(data.synced);
                 const badge = document.getElementById('live-db-badge-text');
-                if (badge) badge.textContent = '100% Synced (Just now)';
+                if (badge) badge.textContent = 'Synced (Just now)';
                 pollLogs();
                 fetchTelemetryStatus();
             } else {

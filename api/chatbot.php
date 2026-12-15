@@ -1,9 +1,6 @@
 <?php
 // c:\xampp\htdocs\Hospital Management System\api\chatbot.php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-require_once __DIR__ . '/../db.php';
+require_once __DIR__ . '/_guard.php';
 
 // Include AI components silently
 @require_once __DIR__ . '/../ai/config.php';
@@ -17,27 +14,20 @@ require_once __DIR__ . '/../db.php';
 @require_once __DIR__ . '/../ai/action_engine.php';
 @require_once __DIR__ . '/../ai/intelligence_engine.php';
 
-if (!isset($_SESSION['hospital_id'])) {
-    http_response_code(401);
-    echo json_encode(['error' => 'Unauthorized']);
-    exit;
+$auth = cp_require_auth();
+$method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+if ($method === 'POST') {
+    cp_verify_csrf();
 }
 
-$hospitalId = (int)$_SESSION['hospital_id'];
-$staffId = $_SESSION['staff_id'] ?? null;
+$hospitalId = $auth['hospital_id'];
+$staffId = $auth['staff_id'] ?: null;
 $staffRole = $_SESSION['staff_role'] ?? 'Admin';
-$userId = $_SESSION['username'] ?? $_SESSION['hospital_name'] ?? 'admin';
-
-$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+$userId = $auth['actor']['name'] ?: 'admin';
 
 if ($method === 'POST') {
-    $rawInput = file_get_contents('php://input');
-    $jsonInput = !empty($rawInput) ? json_decode($rawInput, true) : null;
-    if (is_array($jsonInput)) {
-        $input = array_merge($_POST, $jsonInput);
-    } else {
-        $input = $_POST;
-    }
+    $jsonInput = cp_json_input();
+    $input = !empty($jsonInput) ? array_merge($_POST, $jsonInput) : $_POST;
     $action = $input['action'] ?? '';
 } else {
     $action = $_GET['action'] ?? '';

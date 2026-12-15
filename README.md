@@ -3,21 +3,21 @@
 </p>
 
 <h1 align="center">🏥 Hospital Management System — CarePulse OS</h1>
-<h3 align="center">Version 3.5 Enterprise — CarePulse OS · PWA · Multi-Provider Clinical AI · Biometric · On-Premises Healthcare Platform</h3>
+<h3 align="center">Version 4.0 Enterprise — Zero-Trust Security · Staff Portal &amp; Activity Hub · Unified Control Center · PWA · Clinical AI · Biometrics</h3>
 
 <p align="center">
-  <strong>A production-grade, installable PWA Hospital Management System built with PHP 8.2+, MariaDB 10.4+, Tailwind CSS 3.x, GSAP, face-api.js neural face recognition, and BHOOMA AI — supporting local Ollama GPU inference, OpenAI-compatible 70B APIs (with Hybrid Privacy Mode), and AirLLM local 70B streaming.</strong>
+  <strong>A hardened, production-grade, installable PWA Hospital Management System built with PHP 8.2+, MariaDB 10.4+, Tailwind CSS 3.x, GSAP, face-api.js neural face recognition, and BHOOMA AI — featuring CSRF + session-version security hardening, a unified Staff Portal &amp; Activity Hub, centralized 34-table migrations, integrated invoicing, and local/70B clinical AI inference.</strong>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-3.5_CarePulse_OS-A8432A?style=for-the-badge&logo=rocket&logoColor=white" alt="Version"/>
+  <img src="https://img.shields.io/badge/Version-4.0_CarePulse_OS-A8432A?style=for-the-badge&logo=rocket&logoColor=white" alt="Version"/>
+  <img src="https://img.shields.io/badge/Security-CSRF_%7C_Session_Version_%7C_Zero--Trust-0F6B58?style=for-the-badge&logo=shield&logoColor=white" alt="Security"/>
   <img src="https://img.shields.io/badge/PWA-Installable_Offline-0F6B58?style=for-the-badge&logo=pwa&logoColor=white" alt="PWA"/>
   <img src="https://img.shields.io/badge/PHP-8.2+-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP"/>
-  <img src="https://img.shields.io/badge/MariaDB-10.4+-003545?style=for-the-badge&logo=mariadb&logoColor=white" alt="MariaDB"/>
+  <img src="https://img.shields.io/badge/MariaDB-10.4+_(34_Tables)-003545?style=for-the-badge&logo=mariadb&logoColor=white" alt="MariaDB"/>
   <img src="https://img.shields.io/badge/Tailwind_CSS-3.x-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white" alt="Tailwind CSS"/>
   <img src="https://img.shields.io/badge/JavaScript-ES6+-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black" alt="JavaScript"/>
   <img src="https://img.shields.io/badge/BHOOMA_AI-Ollama_%7C_70B_API_%7C_AirLLM-000000?style=for-the-badge&logo=ollama&logoColor=white" alt="BHOOMA AI"/>
-  <img src="https://img.shields.io/badge/NVIDIA_RTX_4060-GPU_Trained-76B900?style=for-the-badge&logo=nvidia&logoColor=white" alt="NVIDIA"/>
   <img src="https://img.shields.io/badge/face--api.js-SSD_MobileNet-FF6F61?style=for-the-badge&logo=tensorflow&logoColor=white" alt="Face API"/>
   <img src="https://img.shields.io/badge/Chart.js-Analytics-FF6384?style=for-the-badge&logo=chartdotjs&logoColor=white" alt="Chart.js"/>
   <img src="https://img.shields.io/badge/GSAP-Animations-88CE02?style=for-the-badge&logo=greensock&logoColor=white" alt="GSAP"/>
@@ -32,9 +32,9 @@
 |---|---|---|
 | 1 | [Executive Overview](#1--executive-overview) | Project vision, core tenets, and transformation goals |
 | 2 | [What Makes This Unique](#2--what-makes-this-project-unique) | Side-by-side comparison with typical HMS projects |
-| 3 | [What's New in V3.5 (CarePulse OS & AI Upgrade)](#3--whats-new-in-version-35-december-2026) | Full changelog of CarePulse OS, PWA, Dual Mode, and AI upgrades |
+| 3 | [What's New in V4.0 (Security, Staff Portal & Consolidation)](#3--whats-new-in-version-40-december-2026) | Security hardening, Staff Portal & Activity Hub, Profile/Settings, Invoicing, v3.5 history |
 | 4 | [System Architecture](#4--system-architecture--data-flow) | Full-stack architecture diagram, tech stack breakdown |
-| 5 | [Complete Feature List (35+ Modules)](#5--complete-feature-list-35-modules) | Every page, modal, PWA asset, and AI module with file references |
+| 5 | [Complete Feature List (35+ Modules)](#5--complete-feature-list-35-modules) | Every consolidated page, drawer component, PWA asset, and AI module |
 | 6 | [Inpatient Bed Ward & Bedside Monitor Workstation](#6--inpatient-bed-ward--bedside-monitor-workstation) | ICU/ward management, hourly vitals, camera monitor capture |
 | 7 | [Smart AI Face Attendance Kiosk](#7--smart-ai-face-attendance-kiosk) | Touchless biometric terminal, neural network pipeline |
 | 8 | [BHOOMA AI Engine, Clinical Intelligence & Model Switcher](#8--bhooma-ai-engine-clinical-intelligence--model-switcher) | Multi-provider LLM, clinical features, hybrid RAG, GPU training |
@@ -42,10 +42,10 @@
 | 10 | [4-Stage Hospital Queue Pipeline](#10--4-stage-hospital-queue-pipeline-kanban) | Real-time Kanban board, mobile swipe, priority tokens |
 | 11 | [Doctor Consultation & Prescription Capture](#11--doctor-consultation--prescription-capture) | 4-step clinical workflow, diagnosis, disposition |
 | 12 | [Appointment Booking & Doctor Slots](#12--appointment-booking--doctor-slots) | 3-step booking, weekly slot deck, public self-booking |
-| 13 | [Staff Management & 11+ Permission Keys](#13--staff-management--11-granular-permission-keys) | RBAC matrix, real-time live access sync, role presets |
-| 14 | [Security Architecture & Data Protection](#14--security-architecture--data-protection) | Zero-Trust, SQL injection defense, BLOB security, audit trails |
-| 15 | [Database Schema (29 Tables)](#15--database-schema-29-tables) | Full ER diagram and complete 29-table index |
-| 16 | [REST API Reference (23+ Endpoints)](#16--rest-api-reference-23-endpoints) | Complete endpoint specs with JSON schemas |
+| 13 | [Staff Portal, Activity Hub & 11 Permission Keys](#13--staff-portal-activity-hub--11-granular-permission-keys) | Portal credentials, session revocation, live activity stream, 11-key RBAC |
+| 14 | [Security Architecture & Data Protection](#14--security-architecture--data-protection) | CSRF defense, `session_version`, plaintext purge, server lockdown, BLOB security |
+| 15 | [Database Schema (34 Tables)](#15--database-schema-34-tables) | Full ER diagram and complete 34-table index (`migrations/`) |
+| 16 | [REST API Reference (27+ Endpoints)](#16--rest-api-reference-27-endpoints) | Complete endpoint specs with JSON schemas |
 | 17 | [Hospital Deployment Master Plan (9 Phases)](#17--hospital-deployment--implementation-master-plan-9-phases) | Full setup roadmap from site survey to go-live |
 | 18 | [Hardware & Network Infrastructure](#18--hardware--network-infrastructure) | VLAN topology, server specs, kiosk cameras, printers |
 | 19 | [Hardware Terminal Setup (Kiosks, Scanners, TVs)](#19--hospital-hardware-terminal-setup) | Detailed per-location hardware deployment guide |
@@ -71,7 +71,7 @@ This system transforms paper-heavy, fragmented hospital operations into a unifie
 | # | Tenet | How We Deliver |
 |---|---|---|
 | 1 | **100% Data Sovereignty** | Patient records, clinical histories, and AI queries run entirely on-premises inside the hospital intranet. Zero data leaks to external clouds. |
-| 2 | **True Paperless Journey** | Walk-in check-in → doctor prescription → ICU hourly monitor snapshots → discharge summaries — everything digitized. |
+| 2 | **True Paperless Journey** | Walk-in check-in → doctor prescription → ICU hourly monitor snapshots → itemized invoices & discharge summaries — everything digitized. |
 | 3 | **Biological Infection Control** | Touchless AI face recognition replaces cross-contaminating fingerprint biometric scanners. |
 | 4 | **Clinical Integrity Guarantee** | Medical files and ICU monitor photos stored as binary BLOBs inside MariaDB, immune to filesystem corruption. |
 | 5 | **Human-Centric Design** | Tailwind CSS 3.x + GSAP animations = fast, responsive, and easy for receptionists, nurses, and senior doctors alike. |
@@ -83,7 +83,7 @@ flowchart LR
     A["🏥 Hospital Entry<br/>(QR Scan & Token)"] --> B["🪑 OPD Waiting Lounge<br/>(Live Kanban Display)"]
     B --> C["👨‍⚕️ Doctor Consultation<br/>(Dossier & E-Prescription)"]
     C --> D{"Disposition"}
-    D -->|"Discharge"| E["💊 Billing & Pharmacy"]
+    D -->|"Discharge"| E["💊 Billing & Invoicing<br/>(api/invoices.php)"]
     D -->|"Diagnostics"| F["🔬 Laboratory / Radiology"]
     D -->|"Admission"| G["🛏️ Inpatient Bed Ward<br/>(Bedside Monitor Deck)"]
     G -->|"Daily Telemetry & Vitals"| G
@@ -95,63 +95,87 @@ flowchart LR
 
 ## 2 · What Makes This Project Unique
 
-| Feature | Most HMS Projects | This Project (CarePulse OS) |
-|---------|------------------|-----------------------------|
-| AI Chatbot & Clinical CDS | ❌ None | ✅ Multi-provider LLM (`Ollama`, `70B OpenAI API` with Hybrid Privacy Mode, `AirLLM 70B`), NL-to-SQL over 29 tables, drug allergy guard, vitals EWS scanner, vision report analysis, conversational charts |
-| Staff Attendance | ❌ Basic checkbox | ✅ Selfie + face-api.js SSD MobileNet face recognition + GPS geofencing + voice greetings |
+| Feature | Most HMS Projects | This Project (CarePulse OS v4.0) |
+|---------|------------------|----------------------------------|
+| AI Chatbot & Clinical CDS | ❌ None | ✅ Multi-provider LLM (`Ollama`, `70B OpenAI API` with Hybrid Privacy Mode, `AirLLM 70B`), NL-to-SQL over 34 tables, drug allergy guard, vitals EWS scanner, vision report analysis, conversational charts |
+| Staff Portal & Activity Hub | ❌ Basic checkbox | ✅ Unified **Staff Portal & Activity** view (`staff.php?tab=portal`) with credential resets, active status control, force sign-out (`session_version`), and multi-source live staff activity stream |
+| Staff Attendance | ❌ Basic checkbox | ✅ Selfie + face-api.js SSD MobileNet face recognition (`api/biometric_attendance.php`) + GPS geofencing + voice greetings |
+| Security & CSRF Hardening | ❌ Open POST routes | ✅ Centralized `api/_guard.php` with CSRF token verification + auto-rotated fetch injection (`js/data-loader.js`), HTTP 403 folder lockdown, plaintext password purge, and `security_audit_log` |
 | Patient ID & Privacy | ❌ Manual search | ✅ Lifetime UUIDv4 QR code → instant scan-to-queue check-in + 1-click **Front-Desk Privacy Mode** |
-| Queue Management | ❌ Simple list | ✅ Real-time Kanban board with slider/stack views, mobile swipe triage cards, priority badges |
+| Queue Management | ❌ Simple list | ✅ Real-time Kanban board with slider/stack views, mobile swipe triage cards, priority badges, fullscreen Lounge TV (`queue.php?view=tv`) |
 | Inpatient Monitoring | ❌ Paper ICU charts | ✅ Fullscreen Bedside Workstation with IEC 60601-1-8 alarm discipline, Night Polarity mode, hourly telemetry & camera monitor snapshots |
-| Online Consultation | ❌ Not included | ✅ Full remote consultation with diagnosis, prescription photo, file upload |
-| File Hub & Storage | ❌ Filesystem (unsafe) | ✅ Dedicated `patient_file.php` vault + binary BLOB in MariaDB + `file_audit_log` HIPAA trail |
-| Permissions & Live Sync | ❌ Basic admin/user | ✅ 11+ granular per-staff permission keys with `live_access_sync.js` real-time enforcement across open devices |
-| PWA & Resilience | ❌ Desktop-only web | ✅ Installable PWA (`manifest.json` + Network-First `sw.js` + `offline.html`), non-blocking inline skeletons, 30-day persistent mobile sessions |
-| Dual System Mode | ❌ Single UI | ✅ Toggle between **Hospital Client Mode** (clean daily ops) and **College AI Project Mode** (full AI Lab & Face Kiosk) |
-| Navigation & UX | ❌ Basic sidebar | ✅ Two-shell UX (Public Portal + CarePulse OS), flexible PC Sidebar/Header switcher, `Ctrl+K` Command Palette, mobile bottom tab bar |
-| Data Isolation | ❌ Single tenant | ✅ Multi-hospital support with `hospital_id` tenant isolation on every query |
+| File Hub & Storage | ❌ Filesystem (unsafe) | ✅ Consolidated Patient Files Vault (`patients.php?view=files`) + binary `LONGBLOB` in MariaDB + `file_audit_log` HIPAA trail |
+| Permissions & Live Sync | ❌ Basic admin/user | ✅ 11 granular per-staff permission keys + 8 presets with `live_access_sync.js` real-time enforcement across open devices |
+| Settings, Profile & Invoicing | ❌ Hardcoded configs | ✅ Unified Admin Control Center (`settings.php`), Personal Cockpit (`profile.php`), and full `INV-YYYY-XXXX` invoicing (`api/invoices.php`) backed by `migrations/` |
+| PWA & Resilience | ❌ Desktop-only web | ✅ Installable PWA (`manifest.json` + Network-First `sw.js` `v1.0.4` + `offline.html`), non-blocking inline skeletons, 30-day persistent mobile sessions |
+| Dual System Mode | ❌ Single UI | ✅ Toggle between **Hospital Client Mode** and **College AI Project Mode** guarded by bcrypt-hashed College Mode PIN |
+| Data Isolation | ❌ Single tenant | ✅ Multi-hospital support with `hospital_id` tenant isolation on every query and API route |
 
 ---
 
-## 3 · What's New in Version 3.5 (December 2026)
+## 3 · What's New in Version 4.0 (December 2026)
+
+### 🔐 Zero-Trust Security Hardening & Credential Hygiene
+- **Centralized API Guard (`api/_guard.php`):** Enforces session authentication (`cp_require_auth()`, `cp_require_admin()`), tenant isolation (`hospital_id`), JSON body parsing (`cp_json_input()`), and strict **CSRF verification** (`cp_csrf_token()` / `cp_verify_csrf()`) across state-mutating POST endpoints.
+- **Automatic CSRF Transport & Session Token Sync (`js/data-loader.js`, `api/auth.php`, `includes/header.php`):** Every page renders `<meta name="csrf-token">`; `js/data-loader.js` transparently attaches `X-CSRF-Token` to all same-origin `POST`/`PUT`/`PATCH`/`DELETE` `fetch()` calls, handles expired `403` CSRF states, and syncs freshly rotated CSRF tokens returned during `login` / `register`.
+- **Session Versioning & Instant Revocation (`session_version`):** Added `session_version` columns to both `hospitals` and `staff`. Blocking/suspending a user, changing portal passwords, disabling `is_user`, or clicking **Force Sign Out** immediately increments `session_version` — invalidating stolen or open sessions on next request.
+- **Plaintext Credential Elimination:** Staff credential saves (`api/staff.php`, `api/permissions.php`) store only `password_hash()` and clear `plain_password = NULL`. Admins control visibility policy (`hide_plaintext_passwords`) and can run 1-click **Purge Plaintext Secrets** in `settings.php`.
+- **College Mode PIN Hardening (`system_state.college_pin_hash`):** Replaced hardcoded PIN checks with bcrypt verification (`password_verify()`), and locked `api/system_mode.php?action=set` to `POST`-only (`GET` mutation rejected with `405`).
+- **Environment Isolation & Folder Lockdown (`.htaccess`, `config/`, `migrations/`):** Sensitive directories (`config/`, `migrations/`, `docs/`) and dotfiles return HTTP `403`; `config/env.php` is gitignored with a clean template in `config/env.example.php`; dev/maintenance scripts (`alter.php`, `setup.php`, `generate_sample_data.php`, `test_*.php`) are guarded for CLI execution only (`403` over HTTP).
+
+### 🚪 Unified Staff Portal, Active Users & All-Staff Activity Hub (`staff.php?tab=portal`)
+- **Single Authority in `staff.php`:** Added the new **Portal & Activity** workspace (`#section-portal`) alongside Daily Roster, Staff Directory, Monthly Sheet, Permissions Matrix, and Face Biometrics — and removed duplicate staff RBAC / force-logout controls from `settings.php`, header menus, and legacy `staff_permissions.php` (now `301` → `staff.php?tab=portal`).
+- **Live Portal Telemetry & Roster Controls (`api/permissions.php?action=get_portal_overview`):**
+  - 4 real-time KPI cards: **Portal Accounts**, **Active Portal Users**, **Checked-In Today**, and **Blocked / Suspended**.
+  - Filterable portal user directory (All / Portal Enabled / Active / Checked-In Today / Blocked) showing login username, `Session vN`, today's biometric/manual check-in status, Face ID enrollment badge, `N/11 RBAC` count, last seen event, and quick **Access & RBAC**, **Block / Activate**, **Force Sign Out**, and **Sign Out All Staff** controls.
+- **Upgraded Portal Credentials & RBAC Modal (`includes/permissions_modal.php`, `js/permissions.js`):**
+  - Integrated `#perm-credentials-panel` directly inside the permissions modal (`#perm-is-user` toggle, username, optional password reset with visibility toggle, `savePortalCredentials()`, `forceLogoutModalStaff()`).
+  - Fixed `PRESETS.doctor.can_view_patients` alignment, eliminated bare `event` bugs and legacy `avatar_data` BLOB leakage, hydrated full server metadata directly in `openPermissionsModal()`, and styled all chips cleanly in CarePulse tokens.
+- **All-Staff Activity Log (`api/permissions.php?action=get_portal_activity`):** Chronological unified feed aggregating `security_audit_log`, `file_audit_log`, and `staff_attendance`, filterable by staff member, category (`security`, `permissions`, `files`, `attendance`), or keyword/IP.
+
+### ⚙️ Settings Control Center (`settings.php`), Personal Cockpit (`profile.php`) & Invoicing (`api/invoices.php`)
+- **Database Migration Runner (`migrations/runner.php`, `001_baseline_v3.php`, `002_profile_settings_billing.php`):** Moved DDL out of `db.php` runtime requests into versioned idempotent migrations (`schema_version = 2`, **34 tables**) adding `hospital_settings`, `user_preferences`, `security_audit_log`, `invoices`, and `invoice_items`.
+- **Unified Settings Control Center (`settings.php`, `api/settings.php`):** 7-tab admin suite covering Hospital Profile & Logo (`logo_data` BLOB), System & AI Mode, Clinical Departments CRUD, Appointments/Queue/TV policy, Billing & Tax tariffs, Attendance/Geofencing thresholds, and Security Policy + `security_audit_log` viewer + Backup/Restore.
+- **Personal Cockpit (`profile.php`, `api/profile.php`):** Allows any signed-in admin or staff user to manage avatar, contact details, password rotation, 6 UI/privacy preferences (Sidebar vs. Header, Privacy Mode, Density, Landing Page, Sound Alerts), biometric status, and inspect their read-only 11-key capability badge.
+- **Structured Invoicing Engine (`api/invoices.php`):** Transaction-safe `INV-YYYY-XXXX` invoice generation with itemized `invoice_items`, tax/discount math, payment methods, and `unpaid` / `partial` / `paid` / `waived` tracking.
+
+### 🧭 Route & Component Consolidation
+- Retired duplicate/overlapping pages behind HTTP `301` redirects while merging duplicate modals into shared components (`includes/components/`, `includes/dossier/`, `includes/beds/`) and merging face/selfie endpoints into `api/biometric_attendance.php`:
+  - `staff_permissions.php` → `staff.php?tab=portal`
+  - `staff_face_test.php` → `staff.php?tab=biometrics`
+  - `charges.php` → `settings.php?tab=billing`
+  - `backup.php` / `restore.php` → `settings.php?tab=backup`
+  - `patient_file.php` → `patients.php?view=files`
+  - `book.php` → `appointments.php?action=new` | `book_appointment.php` & `patient_booking.php` → `patient_book.php`
+  - `patient_profile_qr.php` → `patient_profile.php`
+- Fixed `api/staff.php` and `api/permissions.php` JSON serialization failures (`Unexpected end of JSON input`) when rows contain binary `avatar_data` `LONGBLOB` images by stripping binary fields via `has_avatar_blob` flags.
+
+<details>
+<summary><strong>📦 Version 3.5 (CarePulse OS & Multi-Provider Clinical AI) Summary</strong></summary>
 
 ### 🎨 CarePulse OS Design System & UX Overhaul (`PRODUCT.md`, `assets/`)
 - **"Bhooma Terracotta & Slate" Design Tokens (`assets/css/carepulse-theme.css`):** Unified bone-white/sandstone clinical palette (`#F6F2EB` ground, `#A8432A` terracotta, `#0F6B58` clinical pine, `#182026` slate ink), Plus Jakarta Sans + JetBrains Mono `tabular-nums`, WCAG AA contrast, and `44px+` mobile touch targets.
 - **Two-Shell Architecture:** Calm **Public Patient Portal Shell** (`includes/public_header.php`, `includes/public_footer.php`, `patient_book.php`, `about.php`) separated cleanly from the clinical **CarePulse OS Staff Cockpit** (`includes/header.php`) with centralized hospital metadata (`includes/hospital_config.php`).
-- **Non-Blocking Inline Preloader (`js/data-loader.js`):** Replaced viewport-blocking modal loaders with a 3px top progress trace, embedded `aria-live="polite"` status strip, geometry-matched skeletons, slow-Wi-Fi warnings, offline detection, and Retry/Reload controls.
-- **Clinical Productivity Tools (`assets/js/carepulse-motion.js`):** Global **`Ctrl+K` / `Cmd+K` Command Palette**, **Front-Desk Privacy Mode** (masks patient names on shared displays), flexible PC **Sidebar vs. Top Header** layout switcher, GPU-composited GSAP staggers with `prefers-reduced-motion: reduce` support, and Night Polarity + IEC 60601-1-8 alarm color restraint in `beds.php`.
+- **Non-Blocking Inline Preloader (`js/data-loader.js`):** 3px top progress trace, embedded `aria-live="polite"` status strip, geometry-matched skeletons, slow-Wi-Fi warnings, offline detection, and Retry/Reload controls.
+- **Clinical Productivity Tools (`assets/js/carepulse-motion.js`):** Global **`Ctrl+K` / `Cmd+K` Command Palette**, **Front-Desk Privacy Mode**, flexible PC **Sidebar vs. Top Header** layout switcher, GPU-composited GSAP staggers with `prefers-reduced-motion: reduce`, and Night Polarity + IEC 60601-1-8 alarms in `beds.php`.
 
 ### 📱 Installable Progressive Web App (PWA) & Offline Support
-- Added `manifest.json` (app shortcuts for Dashboard, Beds, Queue, Appointments; maskable & standard icons in `images/icons/`), `favicon.ico`, `includes/pwa_meta.php`, and `includes/pwa_ui.php` (Android/Desktop install banner, HTTPS notice, and iOS Add-to-Home-Screen guide).
-- Added Network-First Service Worker (`sw.js`, cache `bhooma-hms-v1.0.2`) with branded `offline.html` fallback and 30-day mobile-friendly persistent sessions (`db.php`, `logout.php`).
-
-### 🎛️ Dual System Mode, Medical Files Hub & Live RBAC Sync
-- **Dual System Mode (`includes/system_mode.php`, `api/system_mode.php`):** Live toggle between **Client Mode** (streamlined hospital operations without AI/academic UI) and **College Mode** (full BHOOMA AI Assistant, Face Attendance Kiosk, Face Lab, AI Training Lab, and AI Chat Logs).
-- **Patient Medical Files Hub (`patient_file.php`):** Dedicated clinical archive hub with universal live search (Name, MRN, Phone, Blood Group), active inpatient case cards, QR scanner trigger, and `Upload-Only` vs `Full Archive` permission enforcement.
-- **Real-Time RBAC Live Access Sync (`js/live_access_sync.js`, `api/auth.php?action=check_access_status`):** Polls active staff permissions and account status in real time — updating nav/file visibility immediately and redirecting revoked/blocked sessions without requiring a manual page reload.
+- `manifest.json`, `favicon.ico`, `includes/pwa_meta.php`, `includes/pwa_ui.php`, Network-First Service Worker (`sw.js`, cache `bhooma-hms-v1.0.4`) with `offline.html` fallback and 30-day persistent mobile sessions (`db.php`, `logout.php`).
 
 ### 🤖 BHOOMA AI Multi-Provider Engine & 6 Clinical Intelligence Modules
-- **Live AI Engine & Model Switcher (`includes/ai_model_switcher.php`, `ai/config.php`, `ai/ollama_client.php`):** Switch live without editing code between:
-  1. **Local / Remote Ollama GPU** (`hms-ai:latest`, `qwen3:4b`, `qwen2.5-coder:7b`, `qwen3:8b`, `llama3.1:8b`)
-  2. **OpenAI-Compatible 70B APIs** (Groq, Together AI, OpenRouter, vLLM) with **Hybrid Privacy Mode** (keeps patient PHI strictly local in PHP)
-  3. **AirLLM Local 70B Bridge (`ai/python/airllm_server.py`):** Persistent HTTP bridge on `127.0.0.1:11435` streaming 70B layers from NVMe SSD (`D:\huggingface`)
-  4. **Dual-Route Clinical/Vision Model:** Dedicated medical/vision routing (e.g., `medgemma1.5:4b`, `medgemma:4b`)
-- **6 Clinical Decision Support Modules (`ai/clinical_features.php`, `ai/intelligence_engine.php`, `ai/rag_engine.php`):**
-  - Proactive **Drug Allergy & Contraindication Guard** (Penicillin, Sulfa, NSAID, Dengue thrombocytopenia, Warfarin interactions)
-  - **Automated Inpatient Vitals Early Warning Scanner** (`qSOFA`, BP, SpO₂, HR, Temp, RR risk scoring)
-  - **One-Click Discharge Summary & Shift Handover Builder**
-  - **Symptom-to-Doctor Smart Triage & Pre-Filled Booking/Admission Routing**
-  - **Medical Image & Lab Report Vision Analyzer** (direct chat image upload & `patient_files` inspection)
-  - **Conversational Chart.js Analytics Generator** + **Hybrid RAG** (`nomic-embed-text` embeddings + 0ms deterministic clinical reference fallback) + **50-Case Offline Evaluation Suite (`ai/python/test_offline_eval.py`)**.
+- Switch live between **Local / Remote Ollama GPU**, **OpenAI-Compatible 70B APIs** (with Hybrid Privacy Mode), **AirLLM Local 70B Bridge** (`127.0.0.1:11435`), and Dual-Route Clinical/Vision (`medgemma1.5:4b`).
+- Proactive **Drug Allergy Guard**, **Inpatient Vitals EWS/qSOFA Scanner**, **Discharge & Shift Handover Builder**, **Smart Symptom-to-Doctor Triage**, **Medical Image & Lab Vision Analyzer**, **Conversational Chart.js Analytics**, **Hybrid RAG**, and **50-Case Offline Eval (`ai/python/test_offline_eval.py`)**.
+
+</details>
 
 <details>
-<summary><strong>📦 Previous Major Release: Version 3.0 (October 2026) Summary</strong></summary>
+<summary><strong>📦 Version 3.0 Summary</strong></summary>
 
 | Module | Major Upgrades |
 |--------|---------------|
-| 🛏️ **Inpatient Bed Ward & Monitor Deck** | Fullscreen Bedside Workstation · Dual views (Station + Table) · Hourly vitals telemetry (BP, Pulse, SpO₂, Temp, Resp) · Camera capture of ventilator/monitor screens · Bed Add/Edit/Delete inventory · Discharge with permanent archiving |
-| 📸 **Smart AI Face Attendance Kiosk** | Standalone kiosk page (`face_attendance.php`) · Sub-500ms neural recognition · Scan beam animation · Voice greeting (Web Speech API) · Live punch ticker feed · Camera flip + fullscreen kiosk mode |
+| 🛏️ **Inpatient Bed Ward & Monitor Deck** | Fullscreen Bedside Workstation · Dual views (Station + Table) · Hourly vitals telemetry · Camera capture of ventilator/monitor screens · Bed inventory & discharge archiving |
+| 📸 **Smart AI Face Attendance Kiosk** | Standalone kiosk (`face_attendance.php`) · Sub-500ms neural recognition · Scan beam animation · Voice greeting (Web Speech API) · Live punch ticker |
 | 🤖 **BHOOMA AI Chatbot (v3.0)** | Clinical dossier synthesis · Clickable `[View File]` links · Patient vitals query mode · Live GPU training API (`api/ai_train_api.php`) |
-| 📅 **Booking & Doctor Slots** | 3-step booking flow (`book.php`), weekly slot deck (`doctor_slots.php`), public self-booking (`patient_book.php`) |
 | 🌐 **1-Click Control Panel & Tunnels** | `START_CONTROL_PANEL.bat`, `ControlPanel/` (`localhost:8585`), Ngrok & Cloudflare Tunnel pipeline (`DEPLOYMENT_PIPELINE.md`) |
 
 </details>
@@ -164,26 +188,26 @@ flowchart LR
 flowchart TB
     subgraph CLIENT["🌐 Client Tier — CarePulse OS & PWA Terminals"]
         UI["Tailwind CSS 3.x + CarePulse Theme<br/>(Terracotta & Slate Two-Shell UI)"]
-        PWA["PWA Manifest + Service Worker<br/>(sw.js Network-First + offline.html)"]
-        JS["ES6+ Controllers & Live RBAC Sync<br/>(data-loader.js, live_access_sync.js, Ctrl+K)"]
+        PWA["PWA Manifest + Service Worker<br/>(sw.js v1.0.4 Network-First + offline.html)"]
+        JS["ES6+ Controllers, CSRF Fetch Guard & Live RBAC Sync<br/>(data-loader.js, live_access_sync.js, permissions.js, Ctrl+K)"]
         QR_SCAN["jsQR Camera<br/>Scanner"]
         FACE_NN["face-api.js Neural Network<br/>(SSD MobileNet V1)"]
-        VOICE["Web Speech API<br/>Voice Dictation & Synthesis"]
-        CHARTS["Chart.js & GSAP<br/>Analytics & Reduced-Motion Engine"]
+        CHARTS["Chart.js, Web Speech & GSAP<br/>Analytics, Voice & Reduced-Motion"]
     end
 
-    subgraph SERVER["⚙️ Application Tier — PHP 8.2+ Backend"]
-        AUTH["auth.php<br/>Session, Tenancy & Live RBAC"]
-        MODE["system_mode.php<br/>Client vs College Mode Guard"]
-        SCHEMA["db.php<br/>29-Table Auto Schema Manager"]
-        MODULES["40+ PHP Views & Modals"]
-        REST_API["REST API Layer<br/>(23 Endpoints)"]
+    subgraph SERVER["⚙️ Application Tier — PHP 8.2+ Hardened Backend"]
+        GUARD["api/_guard.php & .htaccess<br/>CSRF Check, Tenant Isolation & Folder Lockdown"]
+        AUTH["auth.php<br/>Session Validation, session_version & Live RBAC"]
+        MODE["system_mode.php<br/>Client vs College Mode Guard (bcrypt PIN)"]
+        MIG["migrations/runner.php & db.php<br/>Versioned Schema Manager (schema_version = 2)"]
+        MODULES["Consolidated PHP Pages & Shared Components<br/>(staff.php Portal, settings.php, profile.php, components/)"]
+        REST_API["REST API Layer (27+ Endpoints)"]
     end
 
-    subgraph DATA["💾 Storage Tier — MariaDB"]
-        RELATIONAL["29 Relational Tables"]
-        BLOB_STORE["LONGBLOB Medical File<br/>& Monitor Image Vault"]
-        AUDIT_LOGS["Immutable Timeline<br/>& HIPAA File Audit Logs"]
+    subgraph DATA["💾 Storage Tier — MariaDB (34 Tables)"]
+        RELATIONAL["34 Relational Tables<br/>(incl. hospital_settings, user_preferences, invoices)"]
+        BLOB_STORE["LONGBLOB Medical File,<br/>Avatar & Logo Vault"]
+        AUDIT_LOGS["security_audit_log, file_audit_log<br/>& timeline_events"]
     end
 
     subgraph AI["🤖 Multi-Provider Clinical AI Tier (ai/)"]
@@ -194,12 +218,16 @@ flowchart TB
         SANITIZER["4-Layer AST<br/>SQL Sanitizer & Domain Guard"]
     end
 
-    CLIENT --> SERVER
-    SERVER --> DATA
-    SERVER --> AI
+    CLIENT --> GUARD
+    GUARD --> REST_API
+    AUTH --> MODULES
+    MODE --> MODULES
+    MIG --> DATA
+    MODULES --> DATA
+    REST_API --> DATA
+    MODULES --> AI
     FACE_NN --> REST_API
     QR_SCAN --> REST_API
-    VOICE --> REST_API
     ENGINE --> OLLAMA
     ENGINE --> API70B
     ENGINE --> AIRLLM
@@ -209,9 +237,9 @@ flowchart TB
 
 | Layer | Technologies |
 |-------|-------------|
-| **Frontend & PWA** | Tailwind CSS 3.x · `assets/css/carepulse-theme.css` · JavaScript ES6+ · PWA (`manifest.json`, `sw.js`) · Chart.js · GSAP 3.12.5 · face-api.js (TensorFlow.js) · jsQR · Web Speech API · html2canvas |
-| **Backend** | PHP 8.2+ · Apache 2.4+ (XAMPP) · 23 RESTful JSON API endpoints · Dual System Mode |
-| **Database** | MariaDB 10.4+ / MySQL 8.0+ · 29 relational tables · LONGBLOB binary storage · Auto schema migration |
+| **Frontend & PWA** | Tailwind CSS 3.x · `assets/css/carepulse-theme.css` · JavaScript ES6+ (`js/data-loader.js` auto-CSRF transport) · PWA (`manifest.json`, `sw.js` `v1.0.4`) · Chart.js · GSAP 3.12.5 · face-api.js · jsQR · Web Speech API · html2canvas |
+| **Backend & Security** | PHP 8.2+ · Apache 2.4+ · `.htaccess` directory lockdown · `api/_guard.php` (CSRF + tenancy + admin/auth gates) · `migrations/` schema runner (`v2`) · 27+ RESTful JSON API endpoints |
+| **Database** | MariaDB 10.4+ / MySQL 8.0+ · **34 relational tables** · `LONGBLOB` binary vault · `security_audit_log`, `file_audit_log`, `invoices` & `invoice_items` |
 | **AI Engine** | Multi-Provider (`Ollama`, `OpenAI-Compatible 70B API`, `AirLLM Local 70B Bridge`) · Hybrid RAG · Vision Triage (`medgemma1.5:4b`) · NVIDIA RTX 4060 QLoRA |
 | **Training & Eval** | Python 3.12 · Hugging Face Transformers · PEFT · TRL · bitsandbytes · ChatML/Alpaca dataset generator · 50-case offline evaluator |
 
@@ -219,32 +247,34 @@ flowchart TB
 
 ## 5 · Complete Feature List (35+ Modules)
 
-### 🏠 Core Hospital Operations & Shell
+### 🏠 Core Hospital Operations, Shell & Control Center
 | Module | File | Description |
 |--------|------|-------------|
-| **Login, Logout & Auth** | `login.php`, `logout.php`, `auth.php` | Secure session-based login (30-day persistent cookies), hospital code check, live staff status validation |
+| **Login, Logout & Auth** | `login.php`, `logout.php`, `auth.php`, `api/auth.php` | Salted `password_hash()` auth, CSRF rotation, `session_version` validation, 30-day persistent cookies, live staff status check |
+| **Personal Profile Cockpit** | `profile.php`, `api/profile.php` | Staff/Admin identity editor, avatar upload, password rotation, 6 UI/privacy preferences, biometric badge & read-only RBAC summary |
+| **Hospital Settings Control Center** | `settings.php`, `api/settings.php` | 7-tab admin cockpit: Branding/Logo, System Mode & AI, Departments CRUD, Appointments/TV, Billing/Tax, Attendance Geofencing, Security Audit & Backup |
 | **Hospital Registration** | `register_hospital.php` | New hospital onboarding with unique code generation, admin account creation |
-| **Dashboard** | `dashboard.php` | CarePulse OS KPI cockpit, Chart.js analytics, inpatient ward mini-summary, staff attendance roster, quick actions |
-| **Reception Hub** | `index.php`, `includes/reception_hub.php` | Walk-in registration, returning lookup, recent walk-ins, printable QR slips |
+| **Dashboard** | `dashboard.php`, `api/dashboard.php` | CarePulse OS KPI cockpit, Chart.js analytics, inpatient ward mini-summary, staff attendance roster, quick actions |
+| **Reception Hub** | `index.php` | Walk-in registration, returning lookup, recent walk-ins, printable QR slips (consolidated directly into `index.php`) |
 | **Public Hospital Portal** | `about.php`, `patient_book.php`, `includes/public_header.php`, `includes/public_footer.php` | Calm public shell with live DB counts (`includes/hospital_config.php`), helpline links, public booking |
-| **PWA & Offline Shell** | `manifest.json`, `sw.js`, `offline.html`, `includes/pwa_meta.php`, `includes/pwa_ui.php` | Installable Android/iOS/Desktop PWA, Network-First caching, offline fallback screen |
-| **Dual System Mode** | `includes/system_mode.php`, `api/system_mode.php` | Toggle cleanly between `client` (Hospital Ops) and `college` (Full AI & Biometrics Suite) |
+| **PWA & Offline Shell** | `manifest.json`, `sw.js`, `offline.html`, `includes/pwa_meta.php`, `includes/pwa_ui.php` | Installable Android/iOS/Desktop PWA, Network-First caching (`v1.0.4`), offline fallback screen |
+| **Dual System Mode** | `includes/system_mode.php`, `api/system_mode.php` | Toggle cleanly between `client` (Hospital Ops) and `college` (Full AI & Biometrics Suite) guarded by bcrypt PIN |
 
 ### 👤 Patient Management & Medical Files
 | Module | File | Description |
 |--------|------|-------------|
-| **Patient Directory** | `patients.php`, `api/patients.php` | Full CRUD — name, father name, age, gender, blood group, phone, demographics, emergency contact |
-| **Patient Profile & QR Pass** | `patient_profile.php`, `patient_profile_qr.php` | Single-patient clinical dossier, medical files, appointment timeline, dual-mode QR health card |
-| **Patient Medical Files Hub** | `patient_file.php`, `patient_file_view.php` | Dedicated clinical records hub with live search (MRN/Name/Phone/Blood Group), active inpatient files, secure viewer |
-| **Online Patient Booking** | `patient_book.php` | Public 4-step self-booking — phone verification, doctor & slot selection, symptoms, instant reference |
+| **Patient Directory & Files Vault** | `patients.php`, `patients.php?view=files`, `api/patients.php` | Full CRUD + Medical Files Vault (live search, active inpatient records, `Upload-Only` vs `Full Archive`); legacy `patient_file.php` 301-redirects here |
+| **Patient Profile & QR Pass** | `patient_profile.php`, `includes/components/patient_qr_card_modal.php` | Single-patient clinical dossier (`includes/dossier/`), medical files, appointment timeline, dual-mode QR health card; `patient_profile_qr.php` 301-redirects here |
+| **File Security & Media Preview** | `patient_file_view.php`, `includes/components/media_lightbox.php` | Authenticated `LONGBLOB` document viewer (`api/file.php`) and image preview lightbox |
+| **Online Patient Booking** | `patient_book.php` | Public 4-step self-booking — phone verification, doctor & slot selection, symptoms, instant reference (`book_appointment.php` / `patient_booking.php` 301-redirect here) |
 
 ### 🏥 Queue & Appointment Pipeline
 | Module | File | Description |
 |--------|------|-------------|
-| **Hospital Queue (Kanban)** | `queue.php`, `api/queue.php` | Multi-stage pipeline: Checked-In → Arrived → Waiting Lounge → Consultation. Desktop Kanban/Table + mobile triage swipe cards |
-| **Pre-Booked Appointments** | `appointments.php` | View, filter (Today / Upcoming / Custom Date), check-in, undo, edit, delete |
+| **Hospital Queue & TV Display** | `queue.php`, `queue.php?view=tv`, `api/queue.php` | Multi-stage Kanban (Checked-In → Arrived → Waiting Lounge → Consultation), mobile swipe triage cards, fullscreen Waiting Lounge TV board |
+| **Pre-Booked Appointments** | `appointments.php`, `includes/components/booking_drawer.php` | Daily/upcoming schedule, filter, check-in, undo, edit, delete, and unified booking drawer (`book.php` 301-redirects to `appointments.php?action=new`) |
 | **QR Scanner Check-In** | `js/qr-scanner.js`, `includes/qr_scanner_modal.php` | Browser-based camera QR scanner for instant patient check-in |
-| **Booking Modals** | `includes/booking_modal.php`, `includes/book_popup.php` | Walk-in booking form & quick slot appointment scheduler |
+| **Patient Registration Drawer** | `includes/components/patient_register_modal.php`, `includes/components/file_upload_modal.php` | Shared modular patient creation & BLOB file upload components |
 
 ### 👨‍⚕️ Doctor & Consultation
 | Module | File | Description |
@@ -253,44 +283,43 @@ flowchart TB
 | **Doctor Consultation** | `queue.php`, `api/consultation.php` | 4-step workflow: Clinical Diagnosis → Prescription Photo → Digital Rx → Disposition |
 | **Online Consultation** | `online_consult.php`, `api/online_consultation.php` | Remote telemedicine consultation desk |
 | **Doctor Time Slots** | `doctor_slots.php` | Weekly slot schedules (`doctor_day_schedules`) with duration picker and break windows |
-| **Patient Dossier** | `includes/dossier_modal.php` | Full clinical record popup — history, files, past consultations, test results |
 
 ### 🛏️ Bed & Ward Management
 | Module | File | Description |
 |--------|------|-------------|
-| **Inpatient Bed Deck** | `beds.php`, `api/beds.php` | Ward census (Station + Slider + Table views), IEC 60601-1-8 alarm badges, Night Polarity drawer, hourly vitals |
+| **Inpatient Bed Deck** | `beds.php`, `api/beds.php`, `includes/beds/observation_panel.php` | Ward census (Station + Slider + Table views), IEC 60601-1-8 alarm badges, Night Polarity drawer, hourly vitals telemetry |
 | **Bedside Workstation** | `beds.php` (drawer & modal) | Dedicated bedside terminal with vitals gauges, monitor camera capture, transfer & discharge archiving |
 | **Bed Inventory** | `api/beds.php` | Add/Edit/Delete beds, ward types (`ICU`, `HDU`, `OPD`, `General`, `Private`), wing/floor locations |
 
-### 👥 Staff, Biometrics & Live RBAC
+### 👥 Staff Portal, Permissions & Biometrics
 | Module | File | Description |
 |--------|------|-------------|
-| **Staff Management** | `staff.php`, `api/staff.php` | Full CRUD — profile, role, salary, shift, joining date, multi-view directory, live attendance roster |
-| **Staff Permissions & Live Sync** | `staff_permissions.php`, `api/permissions.php`, `js/live_access_sync.js` | 11+ granular permission keys, role presets, real-time cross-device permission & block enforcement |
-| **Face Attendance Kiosk** | `face_attendance.php`, `staff_face_test.php` | Standalone touchless AI biometric terminal with voice, scan beam, live ticker, and testing lab |
-| **Selfie Attendance** | `selfie_attendance.php`, `api/attendance_selfie.php` | Mark attendance via webcam selfie with GPS campus geofencing |
-| **Face Registration** | `includes/face_register_modal.php`, `api/staff_face.php` | Register 128-D face descriptors for recognition-based attendance |
+| **Staff Operations Hub** | `staff.php`, `api/staff.php` | 6-view console: Daily Roster, Staff Directory, Monthly Sheet, **Portal & Activity**, Permissions Matrix, Face Biometrics |
+| **Staff Portal & Activity Log** | `staff.php?tab=portal`, `api/permissions.php`, `includes/permissions_modal.php`, `js/permissions.js` | Manage portal credentials (`is_user`, username, password reset), active status, force sign-out, today's check-in & aggregated multi-source activity stream (`staff_permissions.php` 301-redirects here) |
+| **11-Key RBAC & Live Access Sync** | `js/permissions.js`, `js/live_access_sync.js`, `includes/permission_check.php` | 11 granular permission keys, 8 role presets, and real-time cross-device session/block enforcement |
+| **Face Biometrics & Attendance Kiosk** | `face_attendance.php`, `selfie_attendance.php`, `api/biometric_attendance.php`, `includes/components/face_enroll_modal.php` | Unified biometric API for touchless AI face kiosk, GPS geofenced selfie punches, and 128-D enrollment (`staff_face_test.php` 301-redirects to `staff.php?tab=biometrics`) |
 
-### 💰 Finance & Billing
+### 💰 Finance, Billing & Invoicing
 | Module | File | Description |
 |--------|------|-------------|
-| **Charges & Billing** | `charges.php`, `api/charges.php` | Consultation fees, bed charges, procedure tariffs (`consultation_charges`), itemized bills |
+| **Invoices & Payment Lifecycle** | `api/invoices.php`, `includes/components/invoice_drawer.php` | Itemized `INV-YYYY-XXXX` invoice generator (`opd`, `online`, `ipd_discharge`, `procedure`), discounts, taxes, `unpaid`/`partial`/`paid`/`waived` status & receipts |
+| **Consultation Tariffs & Billing Config** | `settings.php?tab=billing`, `api/charges.php` | Consultation fees, bed charges, procedure tariffs (`consultation_charges`), PDF footer/tax policy (`charges.php` 301-redirects here) |
 | **Revenue Analytics** | `dashboard.php` | Chart.js revenue and census analytics — daily, weekly, monthly trends |
 
 ### 🤖 BHOOMA AI & Clinical Intelligence
 | Module | File | Description |
 |--------|------|-------------|
 | **BHOOMA AI Chatbot** | `includes/chatbot_widget.php`, `api/chatbot.php` | Multi-provider NL-to-SQL, clinical dossier synthesis, voice dictation, image upload, action cards, charts |
-| **Intelligence & Clinical Engine** | `ai/intelligence_engine.php`, `ai/clinical_features.php`, `ai/rag_engine.php` | 29-table pipeline, drug allergy guard, vitals EWS scanner, discharge/handover builder, triage routing, vision analyzer, hybrid RAG |
+| **Intelligence & Clinical Engine** | `ai/intelligence_engine.php`, `ai/clinical_features.php`, `ai/rag_engine.php` | 34-table pipeline, drug allergy guard, vitals EWS scanner, discharge/handover builder, triage routing, vision analyzer, hybrid RAG |
 | **AI Model Switcher** | `includes/ai_model_switcher.php`, `ai/config.php`, `ai/ollama_client.php` | Live switching between Ollama, OpenAI-Compatible 70B API (Hybrid Privacy Mode), AirLLM 70B Bridge (`ai/python/airllm_server.py`), and Vision models |
 | **AI Training Dashboard & API** | `ai_training_dashboard.php`, `api/ai_train_api.php`, `includes/ai_dashboard_control.php` | GPU training controls, live loss curves, dataset generation, Ollama & AirLLM process control, 50-case evaluator (`ai/python/test_offline_eval.py`) |
 | **AI Logs Viewer** | `ai_logs.php` | View executed SQL queries, response times, action logs, and error traces |
 
-### 🔧 System, Control Panel & Utilities
+### 🔧 System, Migrations, Control Panel & Utilities
 | Module | File | Description |
 |--------|------|-------------|
-| **Backup & Restore** | `backup.php`, `restore.php`, `api/backup.php` | Built-in backup with schema validation, animated progress, one-click restore |
-| **Database & Inline Loader** | `db.php`, `js/data-loader.js` | 29-table auto-migration engine + non-blocking inline skeleton & network sync strip |
+| **Schema Migrations & DB Engine** | `migrations/runner.php`, `migrations/001_baseline_v3.php`, `migrations/002_profile_settings_billing.php`, `db.php` | Idempotent versioned migration runner (`schema_version = 2`, 34 tables) + BLOB storage helper (`includes/file_storage_helper.php`) |
+| **Backup, Restore & Security Guard** | `settings.php?tab=backup`, `api/backup.php`, `api/_guard.php`, `js/data-loader.js` | Built-in backup & restore (`backup.php`/`restore.php` 301-redirect to `settings.php?tab=backup`), auto-CSRF loader, CLI script lockdown |
 | **Patient History & Guide** | `history.php`, `api/history.php`, `guide.php` | Complete patient visit timeline + interactive system user guide |
 | **Master Control Panel & Tunnels** | `START_CONTROL_PANEL.bat`, `ControlPanel/`, `DEPLOYMENT_PIPELINE.md` | 1-click XAMPP/MySQL/Ngrok/Cloudflare launcher dashboard (`http://localhost:8585/`) |
 
@@ -730,14 +759,36 @@ sequenceDiagram
 
 ---
 
-## 13 · Staff Management & 11 Granular Permission Keys
+## 13 · Staff Portal, Activity Hub & 11 Granular Permission Keys
+
+All staff account management, credentials, active status enforcement, RBAC matrix editing, and cross-module activity monitoring are unified inside **`staff.php`** (`Portal & Activity` tab + `Permissions Matrix` tab + `Face Biometrics` tab). Legacy standalone `staff_permissions.php` permanently `301`-redirects to `staff.php?tab=portal`.
+
+### Staff Portal Architecture (`staff.php?tab=portal` & `api/permissions.php`)
+
+```mermaid
+flowchart LR
+    ADMIN["👩‍💼 Admin opens<br/>staff.php?tab=portal"] --> OVERVIEW["get_portal_overview<br/>KPI Strip + Active Roster + Today Check-In"]
+    ADMIN --> MODAL["#modal-staff-permissions<br/>Credentials, Session vN & 11-Key Matrix"]
+    MODAL -->|"update_credentials / force_logout_staff"| SV["Bump session_version<br/>Clear plain_password = NULL"]
+    MODAL -->|"set_permissions / quick_preset"| RBAC["Update staff_permissions<br/>& account_status"]
+    SV --> SYNC["js/live_access_sync.js & auth.php<br/>Immediate Session Invalidation"]
+    RBAC --> SYNC
+    ADMIN --> FEED["All-Staff Activity Log<br/>(get_portal_activity)"]
+    SEC["security_audit_log"] --> FEED
+    FILES["file_audit_log"] --> FEED
+    ATT["staff_attendance"] --> FEED
+```
+
+- **Portal KPI Summary & Live Filtering:** Displays **Portal Accounts**, **Active Portal Users**, **Checked-In Today**, and **Blocked / Suspended**, with quick filter chips (`All Staff`, `Portal Enabled`, `Active Only`, `Checked-In Today`, `Blocked / Suspended`), search by name/@username/code/department, and mobile-responsive cards.
+- **Credential & Session Control Panel (`includes/permissions_modal.php`, `js/permissions.js`):** Enable/disable portal login (`is_user`), edit username (enforcing hospital + staff uniqueness), rotate password (clearing plaintext secret), view live `Session vN`, trigger **Force Sign Out** per user or **Sign Out All Staff** across the hospital.
+- **All-Staff Portal & Operational Activity Stream (`get_portal_activity`):** Merges `security_audit_log`, `file_audit_log`, and `staff_attendance` into one chronological stream filterable by staff member, category (`security`, `permissions`, `files`, `attendance`), or keyword/IP.
 
 ### The 11 Capability Keys (`staff_permissions`)
 
 | Permission Key | Display Name | Controls |
 |---|---|---|
 | `can_upload` | Upload Files | Upload prescriptions, lab scans, and clinical photos |
-| `can_view_files` | View Medical Files | Browse `patient_file.php`, `history.php`, and `patient_file_view.php` |
+| `can_view_files` | View Medical Files | Browse `patients.php?view=files`, `history.php`, and `patient_file_view.php` |
 | `can_edit_files` | Edit File Metadata | Update file titles, categories, highlights, and clinical tags |
 | `can_delete_files` | Delete Medical Files | Remove uploaded clinical records from patient dossier |
 | `can_view_patients` | View Patients | Browse directories, search demographics, view health passes |
@@ -745,47 +796,48 @@ sequenceDiagram
 | `can_manage_appointments` | Manage Appointments | Schedule, check-in, update, or cancel appointments |
 | `can_assign_tokens` | Assign Queue Tokens | Assign OPD queue tokens and advance patient stages |
 | `can_generate_qr` | Generate QR Cards | Generate and print lifetime Patient QR health cards |
-| `can_download_pdf` | Download Clinical PDFs | Export dossiers, prescriptions, and summary PDFs |
+| `can_download_pdf` | Download Clinical PDFs | Export dossiers, invoices, prescriptions, and summary PDFs |
 | `can_consult_online` | Online Telemedicine | Conduct remote consultations in `online_consult.php` |
 
-### Real-Time RBAC & Role Presets (`js/live_access_sync.js`)
-- Staff roles (`Full Admin`, `Doctor`, `Receptionist`, `Lab Tech`, `Upload-Only`, etc.) auto-seed defaults on staff creation (`api/staff.php`).
+### 8 Role Presets & Live Sync (`js/live_access_sync.js`)
+- Supported quick role presets across frontend and backend (`api/permissions.php`, `js/permissions.js`): `full_access` (`11/11`), `doctor` (`can_view_patients`, `can_upload`, `can_view_files`, `can_edit_files`, `can_delete_files`, `can_download_pdf`, `can_consult_online`), `reception`, `lab_tech`, `upload_view`, `view_only`, `upload_only`, and `blocked` (`0/11` + `account_status = 'Blocked'`).
 - `js/live_access_sync.js` polls `api/auth.php?action=check_access_status` across open devices so role updates, `Upload-Only` restrictions, or account blocks/suspensions enforce immediately without waiting for manual page reload.
 
 ---
 
 ## 14 · Security Architecture & Data Protection
 
-### Zero-Trust Access Model
-- Authenticated sessions are scoped to `hospital_id` tenant
-- Staff capabilities governed by individual togglable permission keys (`staff_permissions`) and live `account_status` (`Active`, `Suspended`, `Blocked`)
-- Every sensitive page and API endpoint checks session validity + permission keys before rendering or streaming data
+### Zero-Trust & Multi-Tenant Access Control (`api/_guard.php`, `auth.php`)
+- **Centralized Guard Middleware (`api/_guard.php`):** Provides `cp_require_auth()`, `cp_require_admin()`, `cp_require_permission()`, `cp_current_hospital_id()`, and `cp_json_input()`. Every protected API route rejects unauthenticated calls with HTTP `401`.
+- **Tenant Isolation:** Every query scopes strictly to `WHERE hospital_id = ?` (staff from Hospital A can never view or mutate Hospital B records).
+- **Live Permission & Status Enforcement:** Staff capabilities validate against `staff_permissions` and live `account_status` (`Active`, `Suspended`, `Blocked`) on every page load and API action.
 
-### SQL Injection Prevention
-- 100% of user inputs use `mysqli_prepare()` parameterized bound queries
-- AI-generated SQL passes through AST analysis (`ai/sql_sanitizer.php`) blocking `INSERT`, `UPDATE`, `DELETE`, `ALTER`, `DROP`, `TRUNCATE`, `UNION`, and sensitive credential/biometric columns
+### Global CSRF Defense & Automatic Transport (`js/data-loader.js`)
+- All pages emit a per-session 256-bit CSRF token (`cp_csrf_token()`) via `<meta name="csrf-token">`.
+- All state-mutating `POST`/`PUT`/`PATCH`/`DELETE` API calls pass through `cp_verify_csrf()` using timing-safe `hash_equals()`, returning HTTP `403` when missing or stale.
+- `js/data-loader.js` automatically injects `X-CSRF-Token` on same-origin `fetch()` calls, updates active tokens after login/registration (`api/auth.php` session regeneration), and surfaces clean retry guidance on expiry.
 
-### Binary BLOB Medical File Security
-- Patient files stored as `LONGBLOB` inside MariaDB — cannot be downloaded without authenticating through `api/file.php`
-- Every file access (`upload`, `view`, `edit`, `delete`, `download`) validates hospital tenancy + permission keys and writes an entry to `file_audit_log`
-- Immune to directory traversal attacks (`../../uploads/secret.pdf`)
+### Password Hygiene & Session Version Revocation
+- **Salted Cryptographic Hashing:** All account passwords (`hospitals`, `staff`) and the College Mode elevation PIN (`system_state.college_pin_hash`) use `password_hash()` / `password_verify()`.
+- **Plaintext Elimination & Audit Control:** Updating passwords in `api/staff.php` or `api/permissions.php` sets `plain_password = NULL`. Admins can enforce `hide_plaintext_passwords` and run 1-click **Purge Plaintext Secrets** in `settings.php`.
+- **`session_version` Instant Sign-Out:** Both `hospitals` and `staff` track an integer `session_version`. Changing credentials, disabling `is_user`, setting `Suspended`/`Blocked`, or clicking **Force Sign Out** increments `session_version`, terminating active sessions across browsers immediately.
 
-### Session Hardening (`db.php`, `auth.php`)
-- `HttpOnly` & `SameSite=Lax` session cookies (with automatic `Secure` flag over HTTPS/tunnel) and 30-day persistent mobile/PWA session support
-- Every authenticated page (`auth.php`) validates active staff status against MariaDB in real time
+### Server Lockdown & Environment Isolation (`.htaccess`, `config/`, `migrations/`)
+- `.htaccess` returns **HTTP 403 Forbidden** for direct web requests to `config/`, `migrations/`, `docs/`, `.env`, `.git*`, and package lockfiles.
+- Database credentials live in `config/env.php` (excluded via `.gitignore`), paired with a clean `config/env.example.php` template.
+- Maintenance, setup, and evaluation scripts (`alter.php`, `setup.php`, `generate_sample_data.php`, `test_*.php`) block web requests with **HTTP 403 CLI-only** guards.
 
-### Immutable Audit Trail
-- Every clinical action logged in `timeline_events` and `file_audit_log`: timestamp, patient MRN, staff ID, and event description
-- Logs cannot be overwritten or deleted from the frontend interface
+### Binary BLOB Vault, SQL Defense & Audit Trails
+- **SQL Injection Defense:** 100% of queries use `mysqli_prepare()` parameterized bindings; AI-generated SQL passes AST analysis (`ai/sql_sanitizer.php`) blocking write statements, `UNION`, and credential/biometric columns.
+- **BLOB Vault & Sanitization:** Medical files (`patient_files`, `images`), hospital logos (`logo_data`), and staff avatars (`avatar_data`) are stored inside MariaDB and streamed safely via `api/file.php`. Binary BLOBs are stripped from JSON list payloads (`has_avatar_blob` flag) to prevent JSON truncation errors.
+- **Multi-Source Audit Logging:** Configuration changes, logins, RBAC edits, invoice actions, and file accesses are recorded chronologically in `security_audit_log`, `file_audit_log`, and `timeline_events`.
 
-### Multi-Hospital Tenant Isolation
-- Every table includes `hospital_id` foreign key
-- Queries automatically inject `WHERE hospital_id = ?`
-- Staff from Hospital A can never access Hospital B data
+### Session Cookie Hardening (`db.php`, `auth.php`)
+- `HttpOnly` & `SameSite=Lax` session cookies (with automatic `Secure` flag over HTTPS/Cloudflare tunnels) and 30-day persistent PWA session support.
 
 ---
 
-## 15 · Database Schema (29 Tables)
+## 15 · Database Schema (34 Tables)
 
 ```mermaid
 erDiagram
@@ -793,41 +845,68 @@ erDiagram
     hospitals ||--o{ doctors : "employs"
     hospitals ||--o{ staff : "employs"
     hospitals ||--o{ beds : "maintains"
-    
+    hospitals ||--o{ hospital_settings : "configures"
+    hospitals ||--o{ invoices : "bills"
+    hospitals ||--o{ security_audit_log : "audits"
+
     patients ||--o{ appointments : "books"
     patients ||--o{ beds : "occupies"
     patients ||--o{ bed_observations : "has vitals"
     patients ||--o{ patient_files : "owns files"
     patients ||--o{ timeline_events : "has history"
-    
+    patients ||--o{ invoices : "billed for"
+
+    invoices ||--o{ invoice_items : "contains"
     doctors ||--o{ appointments : "conducts"
     doctors ||--o{ doctor_categories : "belongs to"
     departments ||--o{ doctor_categories : "groups"
     doctors ||--o{ doctor_day_schedules : "schedules"
     doctors ||--o{ doctor_slots : "slots"
-    
+
     staff ||--o{ staff_attendance : "punches"
     staff ||--o{ staff_permissions : "holds RBAC"
-    
+
     appointments ||--o{ timeline_events : "generates"
     appointments ||--o{ diagnoses : "records"
     appointments ||--o{ prescriptions : "issues"
 ```
 
-### Complete 29-Table Index (`hospital_db`)
+### Complete 34-Table Index (`hospital_db` · Managed by `migrations/runner.php` → `v2`)
 
 | Domain | Tables |
 |--------|--------|
-| **Multi-Tenant & Patient Vault (6)** | `hospitals`, `patients` (MRN + UUID `qr_token`), `patient_files` (`LONGBLOB`), `images` (`LONGBLOB` clinical scans), `file_audit_log`, `timeline_events` |
+| **Multi-Tenant & Patient Vault (6)** | `hospitals` (`logo_data`, `session_version`), `patients` (MRN + UUID `qr_token`), `patient_files` (`LONGBLOB`), `images` (`LONGBLOB` clinical scans), `file_audit_log`, `timeline_events` |
 | **Clinicians & Scheduling (5)** | `departments`, `doctors`, `doctor_categories` (M:N specialty bridge), `doctor_day_schedules`, `doctor_slots` |
-| **OPD, Telemedicine & Tariffs (5)** | `appointments` (6-stage queue + token), `diagnoses`, `prescriptions`, `online_consultations`, `consultation_charges` |
+| **OPD, Telemedicine & Billing (7)** | `appointments` (6-stage queue + `consultation_channel`), `diagnoses`, `prescriptions`, `online_consultations`, `consultation_charges`, `invoices` (`INV-YYYY-XXXX`), `invoice_items` |
 | **Inpatient Beds & Telemetry (3)** | `beds` (`ICU`, `OPD`, `General`, `Private`, `Semi-Private`), `bed_observations` (BP, Pulse, SpO₂, Temp, Resp), `bed_observation_images` |
-| **Workforce, Biometrics & State (5)** | `staff` (`128-D face_descriptor`), `staff_attendance` (GPS + selfie/face), `staff_permissions`, `hospital_geofence`, `system_state` (`line_running`, `online_booking_enabled`, `system_mode`) |
+| **Workforce, Config, Audit & State (8)** | `staff` (`128-D face_descriptor`, `avatar_data`, `session_version`), `staff_attendance` (GPS + selfie/face), `staff_permissions`, `hospital_geofence`, `hospital_settings`, `user_preferences`, `security_audit_log`, `system_state` (`schema_version`, `college_pin_hash`, `system_mode`) |
 | **BHOOMA AI Audit & Config (5)** | `ai_conversations`, `ai_chat_messages`, `ai_pending_actions`, `ai_action_log`, `ai_config` (`provider`, `model_name`, `medical_model`, `api_key`, `hybrid_privacy_mode`) |
 
 ---
 
-## 16 · REST API Reference (23+ Endpoints)
+## 16 · REST API Reference (27+ Endpoints)
+
+> All state-mutating `POST` requests enforce CSRF validation via `api/_guard.php` (`X-CSRF-Token` header, automatically sent by `js/data-loader.js`).
+
+### Staff Portal, RBAC & Activity API — `api/permissions.php`
+
+| Action | Method | Description |
+|--------|--------|-------------|
+| `get_portal_overview` / `get_all_staff_permissions` | `GET` | Returns summary KPIs (`portal_enabled`, `portal_active`, `portal_blocked`, `checked_in_today`) + BLOB-safe staff portal rows with RBAC counts, today's attendance, and latest activity |
+| `get_portal_activity` | `GET` | Aggregated chronological stream from `security_audit_log`, `file_audit_log`, and `staff_attendance` filterable by `staff_id`, `source`, `q`, `limit` |
+| `get_permissions` | `GET` | Fetch single staff member's 11 permission keys + resolved avatar/department/credentials/session status |
+| `update_credentials` | `POST` | Toggle `is_user`, update unique username, hash/rotate password (`plain_password = NULL`), bump & return `session_version` |
+| `set_permissions` / `quick_preset` | `POST` | Save custom 11-key matrix or apply 1 of 8 role presets (`full_access`, `doctor`, `reception`, `lab_tech`, `upload_view`, `view_only`, `upload_only`, `blocked`) |
+| `toggle_status` | `POST` | Switch `account_status` (`Active`, `Suspended`, `Blocked`) and revoke active sessions |
+| `force_logout_staff` / `force_logout_all_staff` | `POST` | Increment `session_version` for one staff account or all staff accounts in the hospital |
+
+### Unified Settings, Profile & Invoicing APIs (`api/settings.php`, `api/profile.php`, `api/invoices.php`)
+
+| Endpoint | Actions | Description |
+|----------|---------|-------------|
+| `api/settings.php` | `get_all_settings`, `save_hospital_profile`, `save_group_settings`, `save_department`, `delete_department`, `get_audit_logs`, `purge_plaintext_passwords` | Admin Control Center configuration, logo upload, departments CRUD, plaintext purge, and security/file audit logs |
+| `api/profile.php` | `get_profile`, `update_profile`, `change_password`, `upload_avatar`, `save_preferences` | Personal cockpit for both Hospital Admins and Staff accounts (`user_preferences` + avatar BLOB/file update + session-safe password rotation) |
+| `api/invoices.php` | `list`, `get`, `create_custom`, `record_payment` | Auto-numbered (`INV-YYYY-XXXX`) itemized invoices, tax/discount math, payment settlement, and `security_audit_log` trail |
 
 ### Bed Management API — `api/beds.php`
 
@@ -858,21 +937,10 @@ erDiagram
 }
 ```
 
-### Face Attendance API — `api/staff_face.php`
+### Unified Biometric Face & Selfie API — `api/biometric_attendance.php` *(replaces `staff_face.php` / `attendance_selfie.php`)*
 
-**GET** `?action=get_descriptors` — Returns all enrolled face vectors for kiosk matching
-```json
-{
-  "status": "success", "count": 48,
-  "staff": [{"id": 1, "name": "Dr. Ambarish Kulkarni", "descriptor": [-0.14, 0.08, ...]}]
-}
-```
-
-**POST** `action=record_punch` — Record biometric face attendance
-```json
-{"action": "record_punch", "staff_id": 1, "confidence": 96.4}
-```
-→ Response: `{"staff_name": "Dr. Kulkarni", "punch_type": "Check-In", "time": "08:02 AM", "attendance_status": "Present"}`
+**GET** `?action=get_all_staff` / `?action=get_registered_faces` — Returns BLOB-safe enrollment status & 128-D descriptors for kiosk & lab terminals.
+**POST** `action=register_face` / `action=delete_face` / `action=auto_punch_attendance` / `action=mark_selfie_punch` — Manages 128-D enrollment, duplicate detection, GPS geofence verification, and timed check-in/out punches.
 
 ### AI Chatbot API — `api/chatbot.php`
 
@@ -901,21 +969,21 @@ erDiagram
 | `start_training` / `generate_dataset` / `train_live_db` | POST | Trigger GPU LoRA fine-tuning, ChatML dataset generation, or live DB sync |
 | `analyze_patient_file` / `scan_vitals_risk` | GET/POST | Run dual-route vision analysis or inpatient EWS/qSOFA risk scan |
 
-### Additional Endpoints (`api/`)
+### Core Operational Endpoints (`api/`)
 
 | Endpoint | Actions |
 |----------|---------|
-| `api/auth.php` | Login, logout, session check, `check_access_status` / `ping` for real-time RBAC sync |
-| `api/system_mode.php` | `get`, `set`, `toggle` between `client` and `college` modes |
+| `api/auth.php` | CSRF-protected login (with fresh CSRF token rotation), hospital onboarding, logout, session check, `check_access_status` / `ping` |
+| `api/system_mode.php` | `get` (`GET`), `set` / `toggle` (`POST`-only, verified via `college_pin_hash`) between `client` and `college` modes |
 | `api/patients.php` | Patient search, registration, profile updates |
 | `api/doctors.php` | Doctor profiles & department category assignments |
-| `api/staff.php` | Staff CRUD, role-based permission seeding, password management |
+| `api/staff.php` | Staff CRUD (BLOB-safe `has_avatar_blob`), role-based permission seeding, hashed password saves (`plain_password = NULL`), attendance roster |
 | `api/dashboard.php` | Real-time counters, revenue, bed occupancy |
 | `api/charges.php` | Consultation charges, tariffs, itemized billing |
-| `api/file.php`, `api/files.php` | Binary BLOB upload, medical file hub search, and authenticated stream download |
+| `api/file.php`, `api/files.php` | Binary BLOB upload, medical file hub search, hospital logo & staff avatar streaming |
 | `api/history.php` | Patient visit timeline events |
-| `api/queue.php`, `api/booking.php`, `api/consultation.php` | Queue stages, token assignment, appointment booking, doctor consultation |
-| `api/permissions.php`, `api/attendance_selfie.php`, `api/online_consultation.php`, `api/backup.php`, `api/pdf.php` | Staff RBAC matrix, GPS selfie punches, telemedicine, backups, PDF generation |
+| `api/queue.php`, `api/booking.php`, `api/consultation.php` | Queue stages, Waiting Lounge TV board, token assignment, appointment booking, doctor consultation |
+| `api/online_consultation.php`, `api/backup.php`, `api/pdf.php` | Telemedicine, hospital backups, dynamic branding clinical PDF data |
 
 ---
 
@@ -1243,18 +1311,31 @@ Get-ChildItem $BackupDir -Filter "*.zip" | Where-Object { $_.LastWriteTime -lt (
 
 ```
 Hospital Management System/
-├── 📄 PRODUCT.md                  ← CarePulse OS Design & Engineering Spec
-├── 📄 DEPLOYMENT_PIPELINE.md      ← Ngrok & Cloudflare Enterprise Tunnel Guide
-├── 📄 START_CONTROL_PANEL.bat     ← 1-Click Master Control Panel Launcher
-├── 📄 manifest.json, sw.js, offline.html, favicon.ico  ← Installable PWA Shell
+├── 📄 .htaccess                    ← Directory Lockdown (HTTP 403 on config/migrations/docs & dotfiles)
+├── 📄 PRODUCT.md                   ← CarePulse OS Design & Engineering Spec
+├── 📄 DEPLOYMENT_PIPELINE.md       ← Ngrok & Cloudflare Enterprise Tunnel Guide
+├── 📄 START_CONTROL_PANEL.bat      ← 1-Click Master Control Panel Launcher
+├── 📄 manifest.json, sw.js (v1.0.4), offline.html, favicon.ico  ← Installable PWA Shell
 ├── 📄 index.php, login.php, logout.php, register_hospital.php, dashboard.php, about.php
-├── 📄 patients.php, patient_profile.php, patient_profile_qr.php, patient_book.php
-├── 📄 patient_file.php, patient_file_view.php, history.php
-├── 📄 queue.php, appointments.php, book.php, doctor_slots.php
-├── 📄 doctors.php, beds.php, staff.php, staff_permissions.php, charges.php
-├── 📄 face_attendance.php, selfie_attendance.php, staff_face_test.php, online_consult.php
-├── 📄 ai_logs.php, ai_training_dashboard.php
-├── 📄 backup.php, restore.php, guide.php, db.php, auth.php
+├── 📄 profile.php, settings.php     ← Personal Cockpit & 7-Tab Admin Control Center
+├── 📄 patients.php, patient_profile.php, patient_book.php, patient_file_view.php, history.php
+├── 📄 queue.php, appointments.php, doctor_slots.php, doctors.php, beds.php
+├── 📄 staff.php                    ← 6-View Staff, Portal & Activity, RBAC & Biometrics Hub
+├── 📄 face_attendance.php, selfie_attendance.php, online_consult.php
+├── 📄 ai_logs.php, ai_training_dashboard.php, guide.php, db.php, auth.php
+├── 📄 staff_permissions.php, staff_face_test.php, charges.php, backup.php, restore.php  ← 301 Redirects
+├── 📄 book.php, book_appointment.php, patient_booking.php, patient_file.php, patient_profile_qr.php
+│
+├── config/                       ← Environment Config (HTTP 403 locked)
+│   ├── .htaccess
+│   ├── env.example.php           ← Safe VCS template (copy to gitignored env.php)
+│   └── env.php                   ← Local/production credentials (gitignored)
+│
+├── migrations/                   ← Versioned Schema Migrations (HTTP 403 locked, v2 / 34 tables)
+│   ├── .htaccess
+│   ├── runner.php
+│   ├── 001_baseline_v3.php
+│   └── 002_profile_settings_billing.php
 │
 ├── assets/                       ← CarePulse OS Theme & Motion Engine
 │   ├── css/carepulse-theme.css
@@ -1263,28 +1344,30 @@ Hospital Management System/
 ├── ControlPanel/                 ← Local Control Panel Server & UI (localhost:8585)
 │   ├── LAUNCH.bat, index.html, server.ps1
 │
-├── api/                          ← REST API Layer (23 endpoints)
-│   ├── auth.php, system_mode.php, patients.php, doctors.php, staff.php, staff_face.php
+├── api/                          ← Hardened REST API Layer (27 endpoints + _guard.php)
+│   ├── _guard.php                ← Centralized CSRF, Session, Tenant & Role Guard
+│   ├── auth.php, system_mode.php, profile.php, settings.php, permissions.php
+│   ├── patients.php, doctors.php, staff.php, biometric_attendance.php, attendance_selfie.php
 │   ├── beds.php, chatbot.php, qr.php, queue.php, dashboard.php
-│   ├── charges.php, file.php, files.php, history.php, permissions.php
-│   ├── ai_train_api.php, booking.php, consultation.php
-│   └── attendance_selfie.php, online_consultation.php, backup.php, pdf.php
+│   ├── charges.php, invoices.php, file.php, files.php, history.php
+│   └── ai_train_api.php, booking.php, consultation.php, online_consultation.php, backup.php, pdf.php
 │
-├── includes/                     ← Reusable PHP Components (25+ partials)
+├── includes/                     ← Reusable PHP Components & Drawers
 │   ├── header.php, footer.php, public_header.php, public_footer.php
 │   ├── hospital_config.php, system_mode.php, pwa_meta.php, pwa_ui.php
+│   ├── file_storage_helper.php, permission_check.php, permissions_modal.php
 │   ├── chatbot_widget.php, ai_dashboard_control.php, ai_model_switcher.php
-│   ├── booking_modal.php, book_popup.php, confirm_modal.php
-│   ├── dossier_modal.php, face_register_modal.php, file_viewer_modal.php
-│   ├── patient_qr_card_modal.php, permissions_modal.php, permission_check.php
-│   ├── qr_scanner_modal.php, reception_hub.php, staff_dashboard_view.php
-│   └── upload_modal.php, logout_modal.php
+│   ├── confirm_modal.php, qr_scanner_modal.php, logout_modal.php
+│   ├── beds/observation_panel.php
+│   ├── dossier/summary_pdf_trigger.php
+│   └── components/               ← Modular UI Drawers (booking, face_enroll, file_upload, invoice, lightbox, qr_card, patient_register)
 │
 ├── js/                           ← Client-Side JavaScript Modules
-│   ├── data-loader.js, live_access_sync.js
+│   ├── data-loader.js            ← Inline skeletons & automatic X-CSRF-Token fetch injector
+│   ├── live_access_sync.js       ← Cross-device live RBAC & session status sync
+│   ├── permissions.js            ← Portal credentials, session revocation & 11-key matrix
 │   ├── face-api.min.js, selfie-attendance.js, qr-scanner.js
-│   ├── permissions.js, file-upload.js, file-viewer.js
-│   └── pdf-generator.js, html2canvas.min.js
+│   └── file-upload.js, file-viewer.js, pdf-generator.js, html2canvas.min.js
 │
 ├── ai/                           ← Multi-Provider AI Engine & Clinical CDS
 │   ├── config.php, ollama_client.php, intelligence_engine.php
@@ -1299,7 +1382,7 @@ Hospital Management System/
 │       ├── hms_training_chatml.jsonl, hms_training_alpaca.json
 │       ├── live_hospital_dataset.jsonl, hms_master_schema.json
 │
-├── docs/                         ← Enterprise Documentation Suite
+├── docs/                         ← Enterprise Documentation Suite (HTTP 403 web-locked)
 │   ├── HOSPITAL_DEPLOYMENT_PLAN.md
 │   ├── BED_WARD_MONITOR_GUIDE.md
 │   ├── FACE_ATTENDANCE_KIOSK_GUIDE.md
@@ -1336,10 +1419,11 @@ For on-premises deployment to any client PC without configuring XAMPP manually:
 
 ### 3-Step Setup (Manual Method)
 
-**Step 1 — Clone Repository:**
+**Step 1 — Clone Repository & Configure Environment:**
 ```bash
 git clone https://github.com/PoojanPatel7/hospital_management_system_Project.git
 # Move to: D:\xampp\htdocs\Hospital Management System
+# Copy config/env.example.php -> config/env.php and fill local/production DB credentials
 ```
 
 **Step 2 — Start Services:**
@@ -1347,8 +1431,8 @@ git clone https://github.com/PoojanPatel7/hospital_management_system_Project.git
 
 **Step 3 — Open in Browser:**
 - Navigate to: `http://localhost/Hospital%20Management%20System/`
-- The system auto-detects the database, runs all schema migrations, creates all 29 tables, and loads the login page!
-- Toggle between **Hospital Client Mode** and **College AI Project Mode** inside the header or dashboard (`api/system_mode.php`).
+- `migrations/runner.php` auto-detects the database, applies migrations (`schema_version = 2`), creates all **34 tables**, hashes the default College Mode PIN, and loads the login page!
+- Toggle between **Hospital Client Mode** and **College AI Project Mode** inside the header or `settings.php` (`api/system_mode.php`).
 
 ### Optional: Deploy & Evaluate BHOOMA AI
 ```powershell
@@ -1396,5 +1480,5 @@ D:\ai_env\Scripts\python.exe test_offline_eval.py
 </p>
 
 <p align="center">
-  <strong>🏥 Hospital Management System v3.5 (CarePulse OS) — Designed to Save Lives, Not Just Data.</strong>
+  <strong>🏥 Hospital Management System v4.0 (CarePulse OS) — Designed to Save Lives, Not Just Data.</strong>
 </p>

@@ -1,4 +1,8 @@
 <?php
+if (php_sapi_name() !== 'cli' && !defined('CP_ALLOW_WEB_MAINT')) {
+    http_response_code(403);
+    exit('CLI access only.');
+}
 $_SESSION['hospital_id'] = 1;
 $_SESSION['staff_role'] = 'Admin';
 require_once 'D:/xampp/htdocs/Hospital Management System/db.php';

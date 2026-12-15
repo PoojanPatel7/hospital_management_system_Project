@@ -51,8 +51,7 @@ if (!$file) {
       </p>
       <div class="pt-2 flex flex-wrap gap-2 justify-center">
         <?php if ($isStaffSession): ?>
-          <a href="patient_file.php" class="cp-btn cp-btn-primary !min-h-[44px]">Medical Files Hub</a>
-          <a href="patients.php" class="cp-btn cp-btn-secondary !min-h-[44px]">Patient Directory</a>
+          <a href="patients.php" class="cp-btn cp-btn-primary !min-h-[44px]">Patient Directory &amp; Files</a>
         <?php else: ?>
           <a href="patient_book.php" class="cp-btn cp-btn-primary !min-h-[44px]">Patient Portal</a>
         <?php endif; ?>

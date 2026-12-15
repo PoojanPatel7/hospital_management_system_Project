@@ -1,13 +1,128 @@
-<?php require_once 'auth.php'; ?>
-<?php include 'includes/header.php'; ?>
+<?php
+require_once 'auth.php';
+require_once __DIR__ . '/includes/hospital_config.php';
+
+if (($_GET['view'] ?? '') === 'tv') {
+    $hospital_name = $_SESSION['hospital_name'] ?? CP_HOSPITAL_FULL_NAME;
+    ?>
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <meta name="csrf-token" content="<?php echo htmlspecialchars(cp_csrf_token()); ?>" />
+      <title>Waiting Lounge Display | <?php echo htmlspecialchars($hospital_name); ?></title>
+      <script src="https://cdn.tailwindcss.com"></script>
+      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+      <link rel="stylesheet" href="assets/css/carepulse-theme.css" />
+    </head>
+    <body class="min-h-screen bg-[#182026] text-white font-sans p-5 sm:p-8 flex flex-col justify-between">
+      <div>
+        <header class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-white/15">
+          <div class="flex items-center gap-4">
+            <div class="bg-white rounded-2xl p-2 px-3">
+              <img src="<?php echo htmlspecialchars(CP_HOSPITAL_LOGO); ?>" alt="Hospital" class="h-10 w-auto object-contain" />
+            </div>
+            <div>
+              <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight"><?php echo htmlspecialchars($hospital_name); ?></h1>
+              <p class="text-xs sm:text-sm text-[#A7DFD2] font-bold uppercase tracking-wider">Outpatient Waiting Lounge &bull; Live Queue Display</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="tv-line-badge" class="px-4 py-2 rounded-full text-sm font-extrabold bg-[#0F6B58] text-white">LINE ACTIVE</span>
+            <span id="tv-clock" class="px-4 py-2 rounded-2xl bg-white/10 cp-mono text-xl font-extrabold">--:--</span>
+            <a href="queue.php" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-[#E2D9CC]">Reception View</a>
+          </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
+          <section class="lg:col-span-5 bg-[#0F6B58]/25 border border-[#0F6B58] rounded-3xl p-6">
+            <h2 class="text-sm font-extrabold uppercase tracking-widest text-[#A7DFD2] mb-4 flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-[#34D399] animate-pulse"></span><span>Now Consulting / Called</span>
+            </h2>
+            <div id="tv-now-list" class="space-y-4"></div>
+          </section>
+
+          <section class="lg:col-span-7 bg-white/5 border border-white/15 rounded-3xl p-6">
+            <h2 class="text-sm font-extrabold uppercase tracking-widest text-[#F2C9BE] mb-4">Up Next in Queue</h2>
+            <div id="tv-next-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+          </section>
+        </div>
+      </div>
+
+      <footer class="pt-4 mt-6 border-t border-white/10 flex justify-between text-xs text-[#E2D9CC]/70">
+        <span>Please keep your OPD Token slip ready when your number is called.</span>
+        <span id="tv-refresh-note" class="cp-mono">Syncing...</span>
+      </footer>
+
+      <script>
+      function escTv(s) { return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+      let tvTimer = null;
+      async function refreshTvBoard() {
+        try {
+          const res = await fetch('api/queue.php?action=get_tv_board');
+          const data = await res.json();
+          if (data.status !== 'success') return;
+
+          document.getElementById('tv-clock').textContent = data.server_time || '';
+          const badge = document.getElementById('tv-line-badge');
+          if (data.line_running) {
+            badge.textContent = 'OPD LINE RUNNING';
+            badge.className = 'px-4 py-2 rounded-full text-sm font-extrabold bg-[#0F6B58] text-white';
+          } else {
+            badge.textContent = 'LINE PAUSED';
+            badge.className = 'px-4 py-2 rounded-full text-sm font-extrabold bg-[#A8432A] text-white';
+          }
+
+          const items = data.items || [];
+          const consulting = items.filter(i => Number(i.stage) === 4 || Number(i.stage) === 3);
+          const waiting = items.filter(i => Number(i.stage) <= 2);
+
+          document.getElementById('tv-now-list').innerHTML = consulting.map(i => `
+            <div class="p-5 rounded-2xl bg-white text-[#182026] flex items-center justify-between gap-4 shadow-xl">
+              <div>
+                <div class="text-xs font-extrabold uppercase text-[#A8432A]">${escTv(i.status)}</div>
+                <div class="text-2xl font-extrabold mt-0.5">${escTv(i.display_patient)}</div>
+                <div class="text-sm font-bold text-[#4B5563] mt-0.5">${escTv(i.doctor_name || 'Duty Physician')}</div>
+              </div>
+              <div class="px-5 py-3 rounded-2xl bg-[#182026] text-white text-3xl font-extrabold cp-num">#${String(i.token_number || i.id).padStart(2, '0')}</div>
+            </div>`).join('') || '<div class="p-6 rounded-2xl bg-white/10 text-sm text-[#E2D9CC]">No patient currently inside consultation room.</div>';
+
+          document.getElementById('tv-next-list').innerHTML = waiting.slice(0, 10).map(i => `
+            <div class="p-4 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-base font-extrabold text-white truncate">${escTv(i.display_patient)}</div>
+                <div class="text-xs text-[#E2D9CC] truncate">${escTv(i.doctor_name || 'OPD')} &bull; ${escTv(i.status)}</div>
+              </div>
+              <span class="px-3.5 py-2 rounded-xl bg-[#A8432A] text-white text-xl font-extrabold cp-num shrink-0">#${String(i.token_number || i.id).padStart(2, '0')}</span>
+            </div>`).join('') || '<div class="sm:col-span-2 p-6 text-sm text-[#E2D9CC]">Waiting queue is currently clear.</div>';
+
+          const sec = Math.max(5, Number(data.refresh_seconds || 15));
+          document.getElementById('tv-refresh-note').textContent = `Auto-refresh every ${sec}s`;
+          if (tvTimer) clearTimeout(tvTimer);
+          tvTimer = setTimeout(refreshTvBoard, sec * 1000);
+        } catch (e) {
+          if (tvTimer) clearTimeout(tvTimer);
+          tvTimer = setTimeout(refreshTvBoard, 15000);
+        }
+      }
+      document.addEventListener('DOMContentLoaded', refreshTvBoard);
+      </script>
+    </body>
+    </html>
+    <?php
+    exit;
+}
+include 'includes/header.php';
+?>
 <?php
 $todayLocalDate = date('Y-m-d');
 $todayLocalDisplay = date('D, d M Y');
 ?>
 
-<div class="space-y-4 sm:space-y-6 font-sans pb-24 md:pb-8">
+<div class="space-y-2.5 sm:space-y-5 font-sans pb-28 md:pb-8">
   <!-- Top Navigation & Control Bar -->
-  <section class="cp-card cp-queue-enter p-3.5 sm:p-5 flex flex-col xl:flex-row items-start xl:items-center justify-between gap-3 sm:gap-4">
+  <section class="cp-card cp-queue-enter p-3 sm:p-5 flex flex-col xl:flex-row items-start xl:items-center justify-between gap-2.5 sm:gap-4">
     <div class="min-w-0">
       <div class="flex items-center gap-2.5">
         <span class="w-9 h-9 rounded-xl bg-[#A8432A] text-white flex items-center justify-center text-sm shrink-0">
@@ -27,7 +142,11 @@ $todayLocalDisplay = date('D, d M Y');
     </div>
 
     <div class="flex flex-wrap items-center gap-2.5 w-full xl:w-auto justify-start xl:justify-end">
-      <!-- Front-Desk Privacy Mode Toggle -->
+      <!-- Front-Desk Privacy Mode Toggle + Waiting TV -->
+      <a href="queue.php?view=tv" target="_blank" class="cp-btn cp-btn-secondary !min-h-[44px] md:!min-h-[38px] !py-1.5 !px-3 !text-xs shrink-0" title="Open Fullscreen Waiting Lounge TV Board">
+        <i class="fa-solid fa-tv text-[#0F6B58] text-xs"></i>
+        <span>Lounge TV</span>
+      </a>
       <button
         type="button"
         data-cp-privacy-toggle
@@ -120,12 +239,12 @@ $todayLocalDisplay = date('D, d M Y');
   </section>
 
   <!-- Daily Register Controller & Live KPI Strip (Collapsible controls on < 768px so triage cards sit above fold) -->
-  <section class="cp-card cp-queue-enter p-3.5 sm:p-5 space-y-3 md:space-y-0 md:flex md:flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3 sm:gap-5">
+  <section class="cp-card cp-queue-enter p-2.5 sm:p-5 space-y-2 md:space-y-0 md:flex md:flex-col xl:flex-row items-stretch xl:items-center justify-between gap-2.5 sm:gap-5">
     <!-- Left: Date Navigator & Live Status Badge -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full xl:w-auto">
-      <div class="flex items-center justify-between gap-2.5 w-full sm:w-auto">
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-[#182026] text-[#F2C9BE] flex items-center justify-center text-lg sm:text-xl shrink-0">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 w-full xl:w-auto">
+      <div class="flex items-center justify-between gap-2 w-full sm:w-auto">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="hidden sm:flex w-12 h-12 rounded-2xl bg-[#182026] text-[#F2C9BE] items-center justify-center text-xl shrink-0">
             <i class="fa-solid fa-hospital-user"></i>
           </div>
           <div class="min-w-0">
@@ -251,7 +370,7 @@ $todayLocalDisplay = date('D, d M Y');
 
   <div id="queue-views-stage" class="space-y-5">
   <!-- ================= MOBILE TRIAGE VIEW (< 768px) ================= -->
-  <section id="queue-mobile-views" class="md:hidden space-y-3">
+  <section id="queue-mobile-views" class="md:hidden space-y-2">
     <!-- Horizontal Doctor Chips -->
     <div>
       <div class="flex items-center justify-between mb-1.5 px-0.5">
@@ -408,14 +527,13 @@ $todayLocalDisplay = date('D, d M Y');
         <table class="w-full text-left text-xs sm:text-sm text-[#4B5563]">
           <thead class="bg-[#FAF7F2] text-[#182026] uppercase font-extrabold text-[11px] tracking-wider border-b border-[#E2D9CC]">
             <tr>
-              <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Token</th>
-              <th class="py-2.5 px-2.5 whitespace-nowrap">App ID</th>
+              <th class="py-2.5 px-2.5 whitespace-nowrap">Token / ID</th>
               <th class="py-2.5 px-2.5 whitespace-nowrap">Patient</th>
               <th class="py-2.5 px-2.5 whitespace-nowrap">Doctor</th>
               <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Slot / Wait</th>
               <th class="py-2.5 px-2.5 whitespace-nowrap">Symptoms</th>
               <th class="py-2.5 px-2.5 whitespace-nowrap">Stage</th>
-              <th class="py-2.5 px-2.5 text-right whitespace-nowrap sticky right-0 bg-[#FAF7F2] z-10 shadow-[-8px_0_12px_-8px_rgba(24,32,38,0.12)]">Actions</th>
+              <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Actions</th>
             </tr>
           </thead>
           <tbody id="queue-table-tbody" class="divide-y divide-[#F2ECE1]"></tbody>
@@ -2081,7 +2199,12 @@ $todayLocalDisplay = date('D, d M Y');
     if (p.stage === 3) {
       return `<button type="button" onclick="promptQueueStatusMove('${pStr}', 'In Consulting Room', 4, 'Called into consulting room.')" class="cp-btn cp-btn-primary w-full !min-h-[48px] !text-sm"><i class="fa-solid fa-door-open"></i><span>Engage Consult</span></button>`;
     }
-    return `<button type="button" onclick="openConsultChoiceModal(${p.appointment_id})" class="cp-btn cp-btn-pine w-full !min-h-[48px] !text-sm"><i class="fa-solid fa-stethoscope"></i><span>Check-Out &amp; Rx</span></button>`;
+    return `
+      <div class="flex items-center gap-2 w-full">
+        <button type="button" onclick="openConsultChoiceModal(${p.appointment_id})" class="cp-btn cp-btn-pine flex-1 !min-h-[48px] !text-sm"><i class="fa-solid fa-stethoscope"></i><span>Check-Out &amp; Rx</span></button>
+        <button type="button" onclick="openQueueInvoiceFor('${pStr}')" class="cp-btn cp-btn-secondary !min-h-[48px] !px-3.5 !text-xs" title="Billing &amp; Invoice"><i class="fa-solid fa-file-invoice-dollar text-[#A8432A]"></i><span>Bill</span></button>
+      </div>
+    `;
   }
 
   function renderMobileTriageCards(filtered) {
@@ -2276,7 +2399,7 @@ $todayLocalDisplay = date('D, d M Y');
       if (!tbody) return;
       tbody.innerHTML = '';
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="text-center text-[#5C6470] py-12 text-sm font-semibold"><i class="fa-solid fa-inbox text-[#CBBFA9] text-2xl block mb-2"></i>No patient applications found for this date.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center text-[#5C6470] py-12 text-sm font-semibold"><i class="fa-solid fa-inbox text-[#CBBFA9] text-2xl block mb-2"></i>No patient applications found for this date.</td></tr>`;
         return;
       }
       tbody.innerHTML = filtered.map(p => {
@@ -2290,13 +2413,13 @@ $todayLocalDisplay = date('D, d M Y');
 
         return `
           <tr class="hover:bg-[#FAF7F2] transition-colors border-b border-[#F2ECE1] ${isEmergency ? 'bg-[#FEE2E2]/45' : (isCompleted ? 'bg-[#FAF7F2]/60 opacity-85 hover:opacity-100' : '')}">
-            <td class="py-2.5 px-2.5 text-right whitespace-nowrap">
-              ${p.token_no
-                ? `<span class="inline-flex items-center justify-center cp-mono cp-num ${isEmergency ? 'bg-[#C81E1E] text-white' : 'bg-[#182026] text-white'} text-xs font-extrabold px-2.5 py-1 rounded-xl">#${p.token_no}</span>`
-                : `<span class="bg-[#FAF7F2] text-[#5C6470] text-xs font-bold px-2 py-1 rounded-xl border border-[#E2D9CC] cp-num">--</span>`}
-            </td>
             <td class="py-2.5 px-2.5 whitespace-nowrap">
-              <span class="cp-mono cp-num text-xs font-extrabold px-2 py-1 rounded-xl bg-[#FAF7F2] text-[#182026] border border-[#E2D9CC]">${escapeHtml(apptCode)}</span>
+              <div class="flex flex-col items-start gap-1">
+                ${p.token_no
+                  ? `<span class="inline-flex items-center justify-center cp-mono cp-num ${isEmergency ? 'bg-[#C81E1E] text-white' : 'bg-[#182026] text-white'} text-[11px] font-extrabold px-2 py-0.5 rounded-lg">#${p.token_no}</span>`
+                  : `<span class="bg-[#FAF7F2] text-[#5C6470] text-[11px] font-bold px-2 py-0.5 rounded-lg border border-[#E2D9CC] cp-num">--</span>`}
+                <span class="cp-mono cp-num text-[10px] font-semibold text-[#5C6470]">${escapeHtml(apptCode)}</span>
+              </div>
             </td>
             <td class="py-2.5 px-2.5">
               <button type="button" onclick="openPatientDossier('${escapeJsQueue(p.id)}')" class="font-extrabold text-[#182026] hover:text-[#A8432A] text-left transition flex items-center gap-1.5 text-xs sm:text-sm group cursor-pointer">
@@ -2321,7 +2444,7 @@ $todayLocalDisplay = date('D, d M Y');
                 ${escapeHtml(waitMeta.label)}
               </div>
             </td>
-            <td class="py-2.5 px-2.5 truncate max-w-[140px] text-xs font-medium text-[#4B5563]" title="${escapeHtml(p.symptoms || '')}">
+            <td class="py-2.5 px-2.5 max-w-[165px] truncate text-xs font-medium text-[#4B5563]" title="${escapeHtml(p.symptoms || '')}">
               ${escapeHtml(p.symptoms || 'General Consultation')}
             </td>
             <td class="py-2.5 px-2.5 whitespace-nowrap">
@@ -2330,7 +2453,7 @@ $todayLocalDisplay = date('D, d M Y');
                 <span>${stageMeta.label}</span>
               </span>
             </td>
-            <td class="py-2.5 px-2.5 text-right sticky right-0 bg-white z-10 shadow-[-8px_0_12px_-8px_rgba(24,32,38,0.12)] whitespace-nowrap">
+            <td class="py-2.5 px-2.5 text-right whitespace-nowrap">
               <div class="inline-flex items-center justify-end gap-1">
                 <button type="button" onclick="openPatientDossier('${escapeJsQueue(p.id)}')" class="cp-btn cp-btn-secondary !min-h-[34px] !py-1 !px-2 !text-xs" title="View Patient Dossier"><i class="fa-solid fa-folder-open text-[#A8432A]"></i></button>
                 ${isPreBooked ? `<button type="button" onclick="checkInAdvancePatient(${p.appointment_id})" class="cp-btn cp-btn-primary !min-h-[34px] !py-1 !px-2.5 !text-xs"><i class="fa-solid fa-check"></i> Check-In</button>` : ''}
@@ -2495,7 +2618,8 @@ $todayLocalDisplay = date('D, d M Y');
       html += `<button type="button" onclick="promptQueueStatusMove('${pStr}', 'In Consulting Room', 4, 'Called into consulting room.')" class="cp-btn cp-btn-primary flex-1 min-w-[110px] !min-h-[34px] !py-1 !px-3 !text-xs"><i class="fa-solid fa-door-open"></i> Call to Room</button>`;
     } else if (stage === 4) {
       html += `<button type="button" onclick="promptQueueStatusMove('${pStr}', 'In Waiting Area', 3, 'Reverted to waiting room.')" class="cp-btn cp-btn-secondary !min-h-[34px] !w-[34px] !px-0 shrink-0" title="Back to Waiting Lounge" aria-label="Back to Waiting Lounge"><i class="fa-solid fa-rotate-left text-xs"></i></button>`;
-      html += `<button type="button" onclick="openConsultChoiceModal(${p.appointment_id})" class="cp-btn cp-btn-pine flex-1 min-w-[130px] !min-h-[34px] !py-1 !px-3 !text-xs"><i class="fa-solid fa-stethoscope"></i> Consult &amp; Prescribe</button>`;
+      html += `<button type="button" onclick="openConsultChoiceModal(${p.appointment_id})" class="cp-btn cp-btn-pine flex-1 min-w-[120px] !min-h-[34px] !py-1 !px-3 !text-xs"><i class="fa-solid fa-stethoscope"></i> Consult &amp; Rx</button>`;
+      html += `<button type="button" onclick="openQueueInvoiceFor('${pStr}')" class="cp-btn cp-btn-secondary !min-h-[34px] !px-2.5 !text-xs" title="Billing &amp; Invoice"><i class="fa-solid fa-file-invoice-dollar text-[#A8432A]"></i></button>`;
     }
     return html;
   }
@@ -3479,7 +3603,25 @@ $todayLocalDisplay = date('D, d M Y');
   }
 </script>
 
-<?php include 'includes/booking_modal.php'; ?>
-<?php include 'includes/book_popup.php'; ?>
-<?php include 'includes/dossier_modal.php'; ?>
+<?php include 'includes/components/patient_register_modal.php'; ?>
+<?php include 'includes/components/booking_drawer.php'; ?>
+<?php include 'includes/components/patient_qr_card_modal.php'; ?>
+<?php include 'includes/components/file_upload_modal.php'; ?>
+<?php include 'includes/components/media_lightbox.php'; ?>
+<?php include 'includes/components/invoice_drawer.php'; ?>
+<script>
+function openQueueInvoiceFor(encodedPatientStr) {
+  try {
+    const p = JSON.parse(decodeURIComponent(encodedPatientStr));
+    if (typeof window.openInvoiceDrawer === 'function') {
+      window.openInvoiceDrawer({
+        patient_id: p.id,
+        patient_name: ((p.name || '') + ' ' + (p.surname || '')).trim(),
+        appointment_id: p.appointment_id || '',
+        invoice_type: (p.consultation_channel === 'online' || p.booking_type === 'online') ? 'online' : 'opd'
+      });
+    }
+  } catch (e) {}
+}
+</script>
 <?php include 'includes/footer.php'; ?>

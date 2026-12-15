@@ -78,7 +78,7 @@ $user_name = $_SESSION['username'] ?? ($_SESSION['staff_name'] ?? 'Administrator
     <!-- 2. MODULE FILTER TABS & MOBILE ACCORDION CONTROLS                         -->
     <!-- ========================================================================= -->
     <section aria-label="Guide Category Filters" class="cp-guide-reveal space-y-3">
-        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 text-xs font-bold">
+        <div class="flex flex-wrap items-center gap-2 pb-1 text-xs font-bold">
             <button type="button" onclick="selectGuideCategory('all')" id="tab-cat-all" class="guide-cat-tab min-h-[44px] px-4 py-2 rounded-xl bg-[#182026] text-white border border-[#182026] transition shrink-0 inline-flex items-center gap-2 cursor-pointer">
                 <i class="fa-solid fa-layer-group"></i>
                 <span>All Modules (<span class="cp-num">12</span>)</span>
@@ -188,7 +188,7 @@ $user_name = $_SESSION['username'] ?? ($_SESSION['staff_name'] ?? 'Administrator
                 <div class="p-5 rounded-2xl bg-[#FCEEE9] border border-[#F2C9BE] space-y-2.5">
                     <div class="flex items-center justify-between">
                         <span class="w-7 h-7 rounded-lg bg-[#A8432A] text-white font-extrabold cp-num text-xs flex items-center justify-center">2</span>
-                        <a href="book.php" class="text-xs font-bold text-[#A8432A] hover:underline">Book Appointment &rarr;</a>
+                        <a href="appointments.php?action=new" class="text-xs font-bold text-[#A8432A] hover:underline">Book Appointment &rarr;</a>
                     </div>
                     <h3 class="font-extrabold text-[#182026] text-sm">Consultation Booking</h3>
                     <p class="text-xs text-[#4B5563] leading-relaxed">
@@ -389,18 +389,18 @@ $user_name = $_SESSION['username'] ?? ($_SESSION['staff_name'] ?? 'Administrator
                         </div>
                         <div class="min-w-0">
                             <div class="flex flex-wrap items-center gap-2">
-                                <h3 class="text-base sm:text-lg font-extrabold text-[#182026] tracking-tight">Book Appointment Workspace</h3>
-                                <span class="text-[11px] cp-mono font-bold px-2 py-0.5 rounded bg-[#FCEEE9] text-[#A8432A] border border-[#F2C9BE]">book.php</span>
+                                <h3 class="text-base sm:text-lg font-extrabold text-[#182026] tracking-tight">Book &amp; Schedule Appointments Workspace</h3>
+                                <span class="text-[11px] cp-mono font-bold px-2 py-0.5 rounded bg-[#FCEEE9] text-[#A8432A] border border-[#F2C9BE]">appointments.php</span>
                             </div>
-                            <p class="text-xs text-[#4B5563] mt-0.5">Scheduling consultations, choosing doctors, time slots, and token allocation.</p>
+                            <p class="text-xs text-[#4B5563] mt-0.5">Scheduling consultations, choosing doctors, time slots, and token allocation via unified booking drawer.</p>
                         </div>
                     </div>
                     <span class="md:hidden w-9 h-9 rounded-lg bg-[#FAF7F2] border border-[#E2D9CC] flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-chevron-down text-xs text-[#4B5563] guide-acc-chevron transition-transform duration-150"></i>
                     </span>
                 </button>
-                <a href="book.php" class="hidden md:inline-flex cp-btn cp-btn-secondary !min-h-[40px] !py-1.5 !px-3.5 !text-xs shrink-0">
-                    <span>Open Booking Page</span> <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                <a href="appointments.php?action=new" class="hidden md:inline-flex cp-btn cp-btn-secondary !min-h-[40px] !py-1.5 !px-3.5 !text-xs shrink-0">
+                    <span>Open Booking Drawer</span> <i class="fa-solid fa-arrow-right text-[10px]"></i>
                 </a>
             </div>
 
@@ -432,8 +432,8 @@ $user_name = $_SESSION['username'] ?? ($_SESSION['staff_name'] ?? 'Administrator
                     </div>
                 </div>
                 <div class="md:hidden pt-2 border-t border-[#E2D9CC]">
-                    <a href="book.php" class="cp-btn cp-btn-secondary w-full !min-h-[44px] !text-xs">
-                        <span>Open Booking Page</span> <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    <a href="appointments.php?action=new" class="cp-btn cp-btn-secondary w-full !min-h-[44px] !text-xs">
+                        <span>Open Booking Drawer</span> <i class="fa-solid fa-arrow-right text-[10px]"></i>
                     </a>
                 </div>
             </div>
@@ -868,18 +868,18 @@ $user_name = $_SESSION['username'] ?? ($_SESSION['staff_name'] ?? 'Administrator
                         </div>
                         <div class="min-w-0">
                             <div class="flex flex-wrap items-center gap-2">
-                                <h3 class="text-base sm:text-lg font-extrabold text-[#182026] tracking-tight">Database Backup &amp; Disaster Recovery</h3>
-                                <span class="text-[11px] cp-mono font-bold px-2 py-0.5 rounded bg-[#FAF7F2] text-[#182026] border border-[#CBBFA9]">backup.php</span>
+                                <h3 class="text-base sm:text-lg font-extrabold text-[#182026] tracking-tight">Hospital Settings, Backups &amp; Control Center</h3>
+                                <span class="text-[11px] cp-mono font-bold px-2 py-0.5 rounded bg-[#FAF7F2] text-[#182026] border border-[#CBBFA9]">settings.php</span>
                             </div>
-                            <p class="text-xs text-[#4B5563] mt-0.5">Disaster recovery snapshots, safe archives, and database restore procedures.</p>
+                            <p class="text-xs text-[#4B5563] mt-0.5">Hospital branding, departments master, tariffs, geofencing, security PIN, AI engine switching, backups &amp; audit logs.</p>
                         </div>
                     </div>
                     <span class="md:hidden w-9 h-9 rounded-lg bg-[#FAF7F2] border border-[#E2D9CC] flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-chevron-down text-xs text-[#4B5563] guide-acc-chevron transition-transform duration-150"></i>
                     </span>
                 </button>
-                <a href="backup.php" class="hidden md:inline-flex cp-btn cp-btn-secondary !min-h-[40px] !py-1.5 !px-3.5 !text-xs shrink-0">
-                    <span>Open Backup Center</span> <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                <a href="settings.php?tab=backup" class="hidden md:inline-flex cp-btn cp-btn-secondary !min-h-[40px] !py-1.5 !px-3.5 !text-xs shrink-0">
+                    <span>Open Control Center</span> <i class="fa-solid fa-arrow-right text-[10px]"></i>
                 </a>
             </div>
 
@@ -888,30 +888,30 @@ $user_name = $_SESSION['username'] ?? ($_SESSION['staff_name'] ?? 'Administrator
                     <div class="space-y-2">
                         <h4 class="font-extrabold text-[#182026] text-sm">How to Take an SQL Snapshot:</h4>
                         <ol class="space-y-1.5 list-decimal list-inside">
-                            <li>Navigate to <strong>Database Backup</strong> (<code class="cp-mono font-bold">backup.php</code>).</li>
-                            <li>Click the prominent button: <strong>Take Full Database Backup Now</strong>.</li>
-                            <li>The system automatically serializes all <span class="cp-num font-bold">16</span> MySQL tables into a timestamped <code class="cp-mono">.sql</code> file in the <code class="cp-mono">backups/</code> folder.</li>
+                            <li>Navigate to <strong>Hospital Settings &rarr; Backup</strong> (<code class="cp-mono font-bold">settings.php?tab=backup</code>).</li>
+                            <li>Click the prominent button: <strong>Create Full Backup Snapshot</strong>.</li>
+                            <li>The system serializes all MySQL tables into a timestamped <code class="cp-mono">.sql</code> file in the <code class="cp-mono">backups/</code> folder.</li>
                             <li>Click <strong>Download SQL</strong> to store a secondary copy on your local computer or secure drive.</li>
                         </ol>
                     </div>
 
                     <div class="space-y-2">
-                        <h4 class="font-extrabold text-[#182026] text-sm">Restoring from a Snapshot:</h4>
+                        <h4 class="font-extrabold text-[#182026] text-sm">Personal Profile &amp; Preferences:</h4>
                         <p>
-                            In the event of accidental data loss or hardware migration, visit <strong class="cp-mono">restore.php</strong>, select the desired backup file, and execute restoration to return the database to that snapshot.
+                            Every logged-in administrator or staff member can manage their avatar photo, password (invalidates old sessions), UI preferences, and self-enroll face biometrics inside <a href="profile.php" class="text-[#A8432A] font-bold underline">profile.php</a>.
                         </p>
                     </div>
 
                     <div class="space-y-2 bg-[#EFF6FF] p-4 rounded-2xl border border-[#BFDBFE]">
                         <h4 class="font-extrabold text-[#1D4ED8] text-sm">Recommended Best Practice:</h4>
                         <p class="text-[#182026] font-medium">
-                            Hospital administrators should create a backup daily at the end of shifts or before performing major staff roster updates.
+                            Hospital administrators should create a backup daily at the end of shifts or before performing major staff roster or permission updates.
                         </p>
                     </div>
                 </div>
                 <div class="md:hidden pt-2 border-t border-[#E2D9CC]">
-                    <a href="backup.php" class="cp-btn cp-btn-secondary w-full !min-h-[44px] !text-xs">
-                        <span>Open Backup Center</span> <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    <a href="settings.php?tab=backup" class="cp-btn cp-btn-secondary w-full !min-h-[44px] !text-xs">
+                        <span>Open Control Center</span> <i class="fa-solid fa-arrow-right text-[10px]"></i>
                     </a>
                 </div>
             </div>
@@ -944,7 +944,7 @@ $user_name = $_SESSION['username'] ?? ($_SESSION['staff_name'] ?? 'Administrator
                     <i class="fa-solid fa-chevron-down text-xs text-[#4B5563] md:hidden guide-faq-chevron transition-transform duration-150 shrink-0"></i>
                 </button>
                 <div class="guide-faq-body hidden md:block px-4 pb-4 sm:px-5 sm:pb-5 pt-0 leading-relaxed">
-                    <span class="cp-num font-bold">1.</span> Go to <strong>Book Appointment</strong> (<code class="cp-mono font-bold">book.php</code>).<br>
+                    <span class="cp-num font-bold">1.</span> Open <strong>Appointments &rarr; Book</strong> (<code class="cp-mono font-bold">appointments.php?action=new</code>).<br>
                     <span class="cp-num font-bold">2.</span> Select the patient or quickly register them at <strong>Reception</strong>.<br>
                     <span class="cp-num font-bold">3.</span> Select Type: <strong class="text-[#C81E1E] font-bold">Emergency Case</strong>.<br>
                     <span class="cp-num font-bold">4.</span> Submit booking. The patient immediately appears on the top red <strong>Emergency Alert Banner</strong> on the Dashboard and in the Live Pipeline with high-priority red badges for instant triage.

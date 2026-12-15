@@ -100,12 +100,17 @@
     { label: 'Live Bed Observation & ICU', hint: 'Ward & Bedside Vitals', href: 'beds.php', icon: 'fa-solid fa-bed-pulse' },
     { label: 'Reception Desk & Registration', hint: 'New Walk-In Patient', href: 'index.php', icon: 'fa-solid fa-hospital-user' },
     { label: 'Patient Directory', hint: 'Search MRN & Records', href: 'patients.php', icon: 'fa-solid fa-address-book' },
-    { label: 'Book Appointment (Staff)', hint: 'Schedule Consultation', href: 'book.php', icon: 'fa-solid fa-calendar-plus' },
+    { label: 'Book Appointment (Staff)', hint: 'Schedule Consultation', href: 'appointments.php?action=new', icon: 'fa-solid fa-calendar-plus' },
     { label: 'Public Patient Booking Portal', hint: 'Self-Booking View', href: 'patient_book.php', icon: 'fa-solid fa-globe' },
     { label: 'Appointments Schedule', hint: 'Daily Calendar', href: 'appointments.php', icon: 'fa-solid fa-calendar-check' },
+    { label: 'Waiting Lounge TV Display', hint: 'Full-Screen Token Board', href: 'queue.php?view=tv', icon: 'fa-solid fa-tv' },
     { label: 'Doctors & Slot Timings', hint: 'Roster & Slots', href: 'doctors.php', icon: 'fa-solid fa-user-doctor' },
     { label: 'Online Consultations', hint: 'Telemedicine Desk', href: 'online_consult.php', icon: 'fa-solid fa-laptop-medical' },
-    { label: 'Staff & Selfie Attendance', hint: 'Shift Roster', href: 'staff.php', icon: 'fa-solid fa-clipboard-user' }
+    { label: 'Staff & Selfie Attendance', hint: 'Shift Roster', href: 'staff.php', icon: 'fa-solid fa-clipboard-user' },
+    { label: 'Staff Portal, Permissions & Activity', hint: 'Portal Users, Sessions, RBAC & Live Audit', href: 'staff.php?tab=portal', icon: 'fa-solid fa-door-open' },
+    { label: 'Face Biometrics Lab', hint: '128-D Enrollment & Kiosk Test', href: 'staff.php?tab=biometrics', icon: 'fa-solid fa-face-viewfinder' },
+    { label: 'My Profile & Preferences', hint: 'Avatar, Password, UI & Biometrics', href: 'profile.php', icon: 'fa-solid fa-id-badge' },
+    { label: 'Hospital Settings Control Center', hint: 'Branding, Departments, Billing, AI & Audit', href: 'settings.php', icon: 'fa-solid fa-gear' }
   ];
 
   let lastPaletteOpener = null;
