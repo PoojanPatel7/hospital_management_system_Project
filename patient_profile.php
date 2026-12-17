@@ -506,7 +506,7 @@ endif;
 
 // Fetch recorded allergies from recent appointments (without exposing anything if none recorded)
 $patientAllergies = [];
-$allergyStmt = $conn->prepare("SELECT DISTINCT allergies FROM appointments WHERE patient_id = ? AND allergies IS NOT NULL AND TRIM(allergies) != '' ORDER BY id DESC LIMIT 10");
+$allergyStmt = $conn->prepare("SELECT allergies FROM appointments WHERE patient_id = ? AND allergies IS NOT NULL AND TRIM(allergies) != '' GROUP BY allergies ORDER BY MAX(id) DESC LIMIT 10");
 if ($allergyStmt) {
     $allergyStmt->bind_param("s", $patient_id);
     $allergyStmt->execute();
@@ -646,438 +646,200 @@ include 'includes/header.php';
     box-shadow: 0 -4px 10px rgba(24, 32, 38, 0.04), 0 2px 0 #FFFFFF;
     border-bottom: 2px solid transparent !important;
 }
+
+/* Redesigned Patient Dossier: Hide steady-state sync banner (status shown inline in tab bar) */
+#cp-inline-status.cp-status-ready {
+    display: none !important;
+}
+#cp-status-slot:has(#cp-inline-status.cp-status-ready),
+#cp-status-slot:has(#cp-inline-status.hidden) {
+    margin-bottom: 0 !important;
+}
+
+/* Underline Dossier Tabs */
+.dossier-tab {
+    position: relative;
+    border-bottom: 2.5px solid transparent;
+    margin-bottom: -1px;
+    transition: color 160ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.dossier-tab.is-active {
+    color: #182026 !important;
+    border-bottom-color: #A8432A !important;
+    font-weight: 800 !important;
+}
 </style>
 
 <!-- Main Clinical Dossier Cockpit Wrapper -->
-<div class="max-w-[1680px] mx-auto space-y-4 pb-24 md:pb-12">
+<div class="max-w-[1520px] mx-auto space-y-4 pb-24 md:pb-12">
 
-    <!-- ================= MOBILE & TABLET TOP IDENTITY BANNER (< lg) ================= -->
-    <div id="top-identity-banner" class="lg:hidden cp-card relative overflow-hidden">
+    <!-- ================= 1. UNIFIED PATIENT IDENTITY BANNER (DESKTOP & MOBILE) ================= -->
+    <section id="patient-identity-banner" class="cp-card px-4 py-4 sm:px-6 sm:py-4.5 bg-white" data-cp-enter aria-label="Patient Identity and Primary Actions">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
 
-        <!-- 1. COMPACT COLLAPSED VIEW (DEFAULT MOBILE VIEW) -->
-        <div id="top-banner-collapsed-view" class="p-3.5 sm:p-4 bg-white">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                
-                <!-- Patient Identity & Demographics Block -->
-                <div class="flex items-start sm:items-center gap-3 min-w-0 flex-1">
-                    <div class="shrink-0 pt-0.5 sm:pt-0">
-                        <span class="cp-mono cp-num text-xs font-extrabold bg-[#182026] text-white px-2.5 py-1 rounded-lg tracking-tight inline-block">
-                            <?= htmlspecialchars($patient_id) ?>
-                        </span>
-                    </div>
-
-                    <div class="min-w-0 flex-1">
-                        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                            <span class="cp-phi-mask text-sm sm:text-base font-extrabold text-[#182026] leading-snug break-words tracking-tight" title="<?= htmlspecialchars($fullName) ?>">
-                                <?= htmlspecialchars($fullName) ?>
-                            </span>
-
-                            <?php if ($isAdmitted): ?>
-                            <span class="cp-pill text-[10px] bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]">
-                                <i class="fa-solid fa-bed-pulse"></i>
-                                <span class="cp-num">Bed #<?= htmlspecialchars($admittedBedNumber) ?></span>
-                            </span>
-                            <?php endif; ?>
-
-                            <span id="top-collapsed-token-badge" class="<?= $activeTokenNum ? 'inline-flex' : 'hidden' ?> items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-[#E7F5F1] text-[#0F6B58] border border-[#A7DFD2] cp-num shrink-0">
-                                <i class="fa-solid fa-ticket text-[10px]"></i>
-                                <span id="top-collapsed-token-text">Token #<?= $activeTokenNum ?></span>
-                            </span>
-                        </div>
-
-                        <!-- Secondary Row: Phone, Demographics & Allergy Flag -->
-                        <div class="flex flex-wrap items-center gap-2 mt-1.5 text-xs">
-                            <?php if (!empty($rawPhone)): ?>
-                            <a href="tel:<?= htmlspecialchars($rawPhone) ?>" class="cp-phi-mask inline-flex items-center gap-1.5 cp-mono cp-num text-xs font-bold text-[#A8432A] hover:text-[#8F3721] bg-[#FCEEE9] px-2 py-0.5 rounded-md border border-[#F2C9BE] transition shrink-0" title="Tap to Call Patient">
-                                <i class="fa-solid fa-phone text-[10px]"></i>
-                                <span><?= htmlspecialchars($rawPhone) ?></span>
-                            </a>
-                            <?php endif; ?>
-
-                            <span class="text-[11px] font-bold text-[#4B5563] flex items-center gap-1.5 cp-num">
-                                <?php if (!empty($age)): ?><span><?= htmlspecialchars($age) ?> Y</span><?php endif; ?>
-                                <?php if (!empty($gender)): ?><span class="text-[#CBBFA9]">/</span><span><?= htmlspecialchars($gender) ?></span><?php endif; ?>
-                                <?php if (!empty($blood)): ?><span class="text-[#CBBFA9]">/</span><span class="text-[#A8432A] font-extrabold"><?= htmlspecialchars($blood) ?></span><?php endif; ?>
-                            </span>
-
-                            <?php if ($hasAllergyAlert): ?>
-                            <span class="cp-pill text-[10px] bg-[#FEE2E2] text-[#C81E1E] border border-[#FCA5A5]">
-                                <i class="fa-solid fa-triangle-exclamation"></i>
-                                <span>Allergy: <?= htmlspecialchars($allergyDisplayText) ?></span>
-                            </span>
-                            <?php else: ?>
-                            <span class="cp-pill text-[10px] bg-[#E7F5F1] text-[#0F6B58] border border-[#A7DFD2]">
-                                <i class="fa-solid fa-shield-check"></i>
-                                <span>NKDA</span>
-                            </span>
-                            <?php endif; ?>
-                        </div>
-                    </div>
+            <!-- Left: Avatar + Name, MRN, Status, Allergy & Compact Meta Line -->
+            <div class="flex items-start sm:items-center gap-3.5 sm:gap-4 min-w-0 flex-1">
+                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#182026] text-white flex items-center justify-center font-extrabold text-lg sm:text-xl border-2 border-[#A8432A] shrink-0">
+                    <?= htmlspecialchars($initials) ?>
                 </div>
 
-                <!-- Action Controls Block -->
-                <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0 pt-2 sm:pt-0 border-t border-[#E2D9CC] sm:border-0">
-                    <div id="top-collapsed-action-buttons" class="flex items-center gap-1.5">
-                        <?php if ($activeTokenNum): ?>
-                        <button type="button" onclick="openSection('section-today-visit')" class="cp-btn cp-btn-pine !min-h-[44px] sm:!min-h-[36px] !px-3 !text-xs cp-num">
-                            <i class="fa-solid fa-ticket text-xs"></i>
-                            <span>Token #<?= $activeTokenNum ?></span>
-                        </button>
-                        <?php else: ?>
-                        <button type="button" onclick="openSection('section-today-visit'); focusTokenInput();" class="cp-btn cp-btn-ink !min-h-[44px] sm:!min-h-[36px] !px-3 !text-xs">
-                            <i class="fa-solid fa-ticket text-[#FCD34D] text-xs"></i>
-                            <span>+ Token</span>
-                        </button>
-                        <?php endif; ?>
-
-                        <?php if ($isAdmitted): ?>
-                        <button type="button" onclick="openSection('section-bed-rounds')" class="cp-btn cp-btn-primary !min-h-[44px] sm:!min-h-[36px] !px-3 !text-xs" title="Hourly Bed Round Check">
-                            <i class="fa-solid fa-clock-rotate-left text-xs"></i>
-                            <span>Round</span>
-                        </button>
-                        <?php endif; ?>
-                    </div>
-
-                    <button type="button" onclick="toggleTopBannerCollapse()" id="btn-toggle-collapsed-expand" class="cp-btn cp-btn-secondary !min-h-[44px] sm:!min-h-[36px] !px-3 !text-xs shrink-0" title="Expand Full Demographics & Actions">
-                        <span>Details</span>
-                        <i class="fa-solid fa-chevron-down text-xs text-[#5C6470]"></i>
-                    </button>
-                </div>
-
-            </div>
-
-            <?php if ($latestVitals): ?>
-            <!-- Mobile Latest Vitals Strip -->
-            <div class="mt-2.5 pt-2.5 border-t border-[#E2D9CC] grid grid-cols-4 gap-1.5 text-center cp-num">
-                <div class="bg-[#FAF7F2] border border-[#E2D9CC] rounded-lg py-1 px-1.5">
-                    <span class="text-[9px] font-bold uppercase text-[#5C6470] block">Pulse</span>
-                    <span class="text-xs font-extrabold text-[#182026]"><?= htmlspecialchars($latestVitals['vital_pulse'] ?: '--') ?></span>
-                </div>
-                <div class="bg-[#FAF7F2] border border-[#E2D9CC] rounded-lg py-1 px-1.5">
-                    <span class="text-[9px] font-bold uppercase text-[#5C6470] block">BP</span>
-                    <span class="text-xs font-extrabold text-[#182026]"><?= htmlspecialchars($latestVitals['vital_bp'] ?: '--') ?></span>
-                </div>
-                <div class="bg-[#FAF7F2] border border-[#E2D9CC] rounded-lg py-1 px-1.5">
-                    <span class="text-[9px] font-bold uppercase text-[#5C6470] block">SpO2</span>
-                    <span class="text-xs font-extrabold text-[#0F6B58]"><?= htmlspecialchars($latestVitals['vital_spo2'] ?: '--') ?></span>
-                </div>
-                <div class="bg-[#FAF7F2] border border-[#E2D9CC] rounded-lg py-1 px-1.5">
-                    <span class="text-[9px] font-bold uppercase text-[#5C6470] block">Temp</span>
-                    <span class="text-xs font-extrabold text-[#182026]"><?= htmlspecialchars($latestVitals['vital_temp'] ?: '--') ?></span>
-                </div>
-            </div>
-            <?php endif; ?>
-        </div>
-
-        <!-- 2. FULL EXPANDED MOBILE VIEW -->
-        <div id="top-banner-expanded-view" class="hidden p-4 sm:p-5 bg-white">
-            <div class="flex flex-col gap-4">
-                <div class="flex items-start gap-3.5 min-w-0">
-                    <div class="relative shrink-0">
-                        <div class="w-14 h-14 rounded-2xl bg-[#182026] text-white flex items-center justify-center font-extrabold text-xl border-2 border-[#A8432A]">
-                            <?= htmlspecialchars($initials) ?>
-                        </div>
-                        <span class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full <?= $isAdmitted ? 'bg-[#1D4ED8]' : 'bg-[#0F6B58]' ?> border-2 border-white"></span>
-                    </div>
-
-                    <div class="min-w-0 flex-1">
-                        <div class="flex flex-wrap items-center gap-1.5 mb-1">
-                            <span class="cp-mono cp-num text-xs font-extrabold bg-[#182026] text-white px-2.5 py-0.5 rounded-lg">
-                                <?= htmlspecialchars($patient_id) ?>
-                            </span>
-                            <?php if ($isAdmitted): ?>
-                            <span class="cp-pill text-[11px] bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] cp-num">
-                                <i class="fa-solid fa-bed-pulse"></i>
-                                <span>Bed #<?= htmlspecialchars($admittedBedNumber) ?> (<?= htmlspecialchars($admittedBedType) ?>)</span>
-                            </span>
-                            <?php else: ?>
-                            <span class="cp-pill text-[11px] bg-[#FAF7F2] text-[#4B5563] border border-[#E2D9CC]">
-                                <i class="fa-solid fa-user-check text-[#0F6B58]"></i>
-                                <span>Outpatient</span>
-                            </span>
-                            <?php endif; ?>
-
-                            <span id="top-token-badge-pill" class="<?= $activeTokenNum ? 'inline-flex' : 'hidden' ?> items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-[#E7F5F1] text-[#0F6B58] border border-[#A7DFD2] cp-num">
-                                <i class="fa-solid fa-ticket"></i>
-                                <span id="top-token-badge-text">Today's Token #<?= $activeTokenNum ?: '--' ?></span>
-                            </span>
-                        </div>
-
-                        <h1 class="cp-phi-mask text-xl font-extrabold text-[#182026] tracking-tight leading-tight break-words">
+                <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="cp-phi-mask text-lg sm:text-xl font-extrabold text-[#182026] tracking-tight leading-snug break-words">
                             <?= htmlspecialchars($fullName) ?>
                         </h1>
 
-                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5 text-xs text-[#4B5563] font-semibold cp-num">
-                            <span><?= htmlspecialchars($age ? $age . ' Yrs' : 'Age N/A') ?></span>
-                            <span class="text-[#CBBFA9]">&bull;</span>
-                            <span><?= htmlspecialchars($gender ?: 'Gender N/A') ?></span>
-                            <span class="text-[#CBBFA9]">&bull;</span>
-                            <span class="font-extrabold text-[#A8432A]"><?= htmlspecialchars($blood ?: 'Blood N/A') ?></span>
-                            <?php if (!empty($rawPhone)): ?>
-                            <span class="text-[#CBBFA9]">&bull;</span>
-                            <a href="tel:<?= htmlspecialchars($rawPhone) ?>" class="cp-phi-mask cp-mono text-[#A8432A] hover:underline"><?= htmlspecialchars($rawPhone) ?></a>
-                            <?php endif; ?>
-                        </div>
-                    </div>
-                </div>
+                        <span class="cp-mono cp-num text-[11px] font-bold bg-[#182026] text-white px-2.5 py-0.5 rounded-lg tracking-tight shrink-0">
+                            <?= htmlspecialchars($patient_id) ?>
+                        </span>
 
-                <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-[#E2D9CC]">
-                    <div id="top-token-button-wrapper" class="flex-1 min-w-[140px]">
-                        <?php if ($activeTokenNum): ?>
-                        <button type="button" onclick="openSection('section-today-visit')" class="cp-btn cp-btn-pine w-full !min-h-[44px] !text-xs cp-num">
-                            <i class="fa-solid fa-ticket"></i>
-                            <span>Token #<?= $activeTokenNum ?> Active</span>
-                        </button>
-                        <?php else: ?>
-                        <button type="button" onclick="openSection('section-today-visit'); focusTokenInput();" class="cp-btn cp-btn-ink w-full !min-h-[44px] !text-xs">
-                            <i class="fa-solid fa-ticket text-[#FCD34D]"></i>
-                            <span>+ Assign Token</span>
-                        </button>
-                        <?php endif; ?>
-                    </div>
-
-                    <?php if ($isAdmitted): ?>
-                    <button type="button" onclick="openSection('section-bed-rounds')" class="cp-btn cp-btn-primary !min-h-[44px] !text-xs">
-                        <i class="fa-solid fa-clock-rotate-left"></i>
-                        <span>Hourly Round</span>
-                    </button>
-                    <?php else: ?>
-                    <a href="beds.php?patient_id=<?= urlencode($patient_id) ?>" class="cp-btn cp-btn-secondary !min-h-[44px] !text-xs">
-                        <i class="fa-solid fa-bed text-[#1D4ED8]"></i>
-                        <span>Admit Bed</span>
-                    </a>
-                    <?php endif; ?>
-
-                    <button type="button" onclick="openEditProfile()" class="cp-btn cp-btn-secondary !min-h-[44px] !w-11 !px-0" title="Edit Demographics & Phone" aria-label="Edit Demographics">
-                        <i class="fa-solid fa-user-pen text-xs"></i>
-                    </button>
-                    <button type="button" onclick="shareStaffQRToDoctor()" class="cp-btn cp-btn-secondary !min-h-[44px] !w-11 !px-0" title="Share Patient QR Pass" aria-label="Share Patient QR Pass">
-                        <i class="fa-solid fa-share-nodes text-xs"></i>
-                    </button>
-                    <button type="button" onclick="toggleTopBannerCollapse()" id="btn-toggle-top-collapse" class="cp-btn cp-btn-ink !min-h-[44px] !w-11 !px-0" title="Collapse Header" aria-label="Collapse Header">
-                        <i id="top-banner-arrow" class="fa-solid fa-chevron-up text-xs"></i>
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ================= ELATION-INSPIRED 3-PANE CLINICAL COCKPIT (LG+) ================= -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-
-        <!-- ========== LEFT PANE (LG+ STICKY): IDENTITY, MRN, BLOOD, ALLERGY & LATEST VITALS ========== -->
-        <aside class="hidden lg:block lg:col-span-3 lg:sticky lg:top-20 space-y-4" aria-label="Patient Clinical Identity Summary">
-
-            <!-- Identity & Allergy Summary Card -->
-            <div class="cp-card overflow-hidden" data-cp-enter>
-                <div class="bg-[#182026] text-white p-4 space-y-3 border-b border-[#2A353E]">
-                    <div class="flex items-start gap-3">
-                        <div class="w-12 h-12 rounded-2xl bg-[#A8432A] text-white flex items-center justify-center font-extrabold text-lg border border-[#F2C9BE]/30 shrink-0">
-                            <?= htmlspecialchars($initials) ?>
-                        </div>
-                        <div class="min-w-0 flex-1">
-                            <div class="flex flex-wrap items-center gap-1.5 mb-1">
-                                <span class="cp-mono cp-num text-[11px] font-extrabold bg-white/15 text-white px-2 py-0.5 rounded-md border border-white/15">
-                                    <?= htmlspecialchars($patient_id) ?>
-                                </span>
-                                <span id="left-pane-token-badge" class="<?= $activeTokenNum ? 'inline-flex' : 'hidden' ?> items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-[#0F6B58] text-white cp-num">
-                                    <i class="fa-solid fa-ticket text-[9px]"></i>
-                                    <span id="left-pane-token-text">Token #<?= $activeTokenNum ?: '--' ?></span>
-                                </span>
-                            </div>
-                            <h1 class="cp-phi-mask text-base font-extrabold text-white leading-snug break-words tracking-tight">
-                                <?= htmlspecialchars($fullName) ?>
-                            </h1>
-                            <div class="text-xs text-[#CBBFA9] font-semibold mt-0.5 cp-num">
-                                <?= htmlspecialchars($age ? $age . ' Yrs' : 'Age N/A') ?> &bull; <?= htmlspecialchars($gender ?: 'Gender N/A') ?>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Admission / Care Setting Pill -->
-                    <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-white/15 text-xs">
                         <?php if ($isAdmitted): ?>
-                        <span class="inline-flex items-center gap-1.5 font-extrabold text-[#BFDBFE] cp-num">
-                            <i class="fa-solid fa-bed-pulse"></i>
-                            <span>Inpatient: Bed #<?= htmlspecialchars($admittedBedNumber) ?> (<?= htmlspecialchars($admittedBedType) ?>)</span>
+                        <span class="cp-pill text-[11px] bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] cp-num">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#1D4ED8]"></span>
+                            <span>Bed #<?= htmlspecialchars($admittedBedNumber) ?> (<?= htmlspecialchars($admittedBedType) ?>)</span>
                         </span>
                         <?php else: ?>
-                        <span class="inline-flex items-center gap-1.5 font-bold text-[#A7DFD2]">
-                            <i class="fa-solid fa-user-check"></i>
+                        <span class="cp-pill text-[11px] bg-[#E7F5F1] text-[#0F6B58] border border-[#A7DFD2]">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#0F6B58]"></span>
                             <span>Outpatient Care</span>
                         </span>
                         <?php endif; ?>
-                    </div>
-                </div>
 
-                <div class="p-4 space-y-3 bg-white">
-                    <!-- Blood Group & Phone Row -->
-                    <div class="grid grid-cols-2 gap-2">
-                        <div class="p-2.5 rounded-xl bg-[#FCEEE9] border border-[#F2C9BE]">
-                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#A8432A] block">Blood Group</span>
-                            <span class="cp-num text-base font-extrabold text-[#182026] mt-0.5 block">
-                                <i class="fa-solid fa-droplet text-[#A8432A] text-xs mr-1"></i><?= htmlspecialchars($blood ?: 'Unknown') ?>
-                            </span>
-                        </div>
-                        <div class="p-2.5 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC]">
-                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#5C6470] block">Mobile</span>
-                            <?php if (!empty($rawPhone)): ?>
-                            <a href="tel:<?= htmlspecialchars($rawPhone) ?>" class="cp-phi-mask cp-mono cp-num text-xs font-extrabold text-[#182026] hover:text-[#A8432A] mt-1 block truncate" title="<?= htmlspecialchars($rawPhone) ?>">
-                                <?= htmlspecialchars($rawPhone) ?>
-                            </a>
-                            <?php else: ?>
-                            <span class="text-xs font-bold text-[#5C6470] mt-1 block">Not provided</span>
-                            <?php endif; ?>
-                        </div>
+                        <span id="header-token-pill" class="<?= $activeTokenNum ? 'inline-flex' : 'hidden' ?> items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#FEF3C7] text-[#78350F] border border-[#FCD34D] cp-num">
+                            <i class="fa-solid fa-ticket text-[10px]"></i>
+                            <span id="header-token-text">Token #<?= $activeTokenNum ?: '--' ?></span>
+                        </span>
+
+                        <span id="header-allergy-pill" class="cp-pill text-[11px] <?= $hasAllergyAlert ? 'bg-[#FEE2E2] text-[#C81E1E] border border-[#FCA5A5]' : 'bg-[#E7F5F1] text-[#0F6B58] border border-[#A7DFD2]' ?>">
+                            <i class="fa-solid <?= $hasAllergyAlert ? 'fa-triangle-exclamation' : 'fa-check' ?> text-[10px]"></i>
+                            <span id="header-allergy-text"><?= $hasAllergyAlert ? 'Allergy: ' . htmlspecialchars($allergyDisplayText) : 'No Known Allergies (NKDA)' ?></span>
+                        </span>
                     </div>
 
-                    <!-- IEC-60601-1-8 Allergy Alert Box (Crimson ONLY when true allergy exists) -->
-                    <div id="left-pane-allergy-box" class="p-3 rounded-xl <?= $hasAllergyAlert ? 'bg-[#FEE2E2] border border-[#FCA5A5] text-[#C81E1E]' : 'bg-[#E7F5F1] border border-[#A7DFD2] text-[#0F6B58]' ?>">
-                        <div class="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider">
-                            <i class="fa-solid <?= $hasAllergyAlert ? 'fa-triangle-exclamation' : 'fa-shield-check' ?>"></i>
-                            <span><?= $hasAllergyAlert ? 'Clinical Allergy Alert' : 'Allergies' ?></span>
-                        </div>
-                        <div id="left-pane-allergy-text" class="text-xs font-extrabold mt-1 leading-snug <?= $hasAllergyAlert ? 'text-[#7F1D1D]' : 'text-[#0F6B58]' ?>">
-                            <?= htmlspecialchars($allergyDisplayText) ?>
-                        </div>
-                    </div>
-
-                    <!-- Emergency Contact Summary -->
-                    <div class="p-2.5 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC] text-xs space-y-1">
-                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#5C6470] block">Emergency Contact</span>
-                        <div class="font-bold text-[#182026] truncate">
-                            <?= htmlspecialchars($patient['emergency_contact_name'] ?: 'Not recorded') ?>
-                        </div>
-                        <?php if (!empty($patient['emergency_contact_phone'])): ?>
-                        <a href="tel:<?= htmlspecialchars($patient['emergency_contact_phone']) ?>" class="cp-mono cp-num text-[11px] font-bold text-[#A8432A] hover:underline block">
-                            <i class="fa-solid fa-phone-volume mr-1"></i><?= htmlspecialchars($patient['emergency_contact_phone']) ?>
+                    <!-- Clean Single-Line Demographic Strip -->
+                    <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-[13px] font-semibold text-[#4B5563] cp-num">
+                        <span><?= htmlspecialchars($age ? $age . ' Yrs' : 'Age N/A') ?> &bull; <?= htmlspecialchars($gender ?: 'Gender N/A') ?></span>
+                        <span class="text-[#D5CBB9]">|</span>
+                        <span>Blood: <span class="px-2 py-0.5 rounded-md bg-[#FCEEE9] border border-[#F2C9BE] text-[#A8432A] font-extrabold text-xs"><?= htmlspecialchars($blood ?: 'Unknown') ?></span></span>
+                        <?php if (!empty($rawPhone)): ?>
+                        <span class="text-[#D5CBB9]">|</span>
+                        <a href="tel:<?= htmlspecialchars($rawPhone) ?>" class="cp-phi-mask cp-mono font-bold text-[#182026] hover:text-[#A8432A] transition" title="Call Patient">
+                            <?= htmlspecialchars($rawPhone) ?>
                         </a>
                         <?php endif; ?>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-2 pt-1">
-                        <button type="button" onclick="openEditProfile()" class="cp-btn cp-btn-secondary !min-h-[36px] !text-xs !px-2.5">
-                            <i class="fa-solid fa-user-pen text-[#A8432A]"></i>
-                            <span>Edit Info</span>
-                        </button>
-                        <button type="button" onclick="shareStaffQRToDoctor()" class="cp-btn cp-btn-secondary !min-h-[36px] !text-xs !px-2.5">
-                            <i class="fa-solid fa-share-nodes text-[#0F6B58]"></i>
-                            <span>Share QR</span>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Latest Recorded Bedside Vitals Card -->
-            <div id="left-pane-vitals-card" class="cp-card p-4 space-y-3" data-cp-enter>
-                <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#E2D9CC]">
-                    <div class="flex items-center gap-2">
-                        <span class="w-7 h-7 rounded-lg bg-[#FCEEE9] text-[#A8432A] flex items-center justify-center text-xs">
-                            <i class="fa-solid fa-heart-pulse"></i>
+                        <?php if (!empty($patient['emergency_contact_name'])): ?>
+                        <span class="text-[#D5CBB9] hidden sm:inline">|</span>
+                        <span class="hidden sm:inline text-[#5C6470]">
+                            Emergency: <strong class="text-[#182026]"><?= htmlspecialchars($patient['emergency_contact_name']) ?></strong><?= !empty($patient['emergency_contact_phone']) ? ' (' . htmlspecialchars($patient['emergency_contact_phone']) . ')' : '' ?>
                         </span>
-                        <span class="text-xs font-extrabold text-[#182026] tracking-tight">Latest Vitals</span>
-                    </div>
-                    <span id="left-pane-vitals-time" class="cp-mono cp-num text-[10px] font-semibold text-[#5C6470]">
-                        <?= $latestVitals ? htmlspecialchars($latestVitals['observed_label'] ?? 'Recorded') : 'No vitals yet' ?>
-                    </span>
-                </div>
-
-                <div class="grid grid-cols-2 gap-2 text-xs cp-num">
-                    <div class="p-2 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC]">
-                        <span class="text-[9px] font-bold uppercase tracking-wider text-[#5C6470] block">Pulse</span>
-                        <span id="lv-pulse" class="text-sm font-extrabold text-[#182026]"><?= $latestVitals && !empty($latestVitals['vital_pulse']) ? htmlspecialchars($latestVitals['vital_pulse']) . ' bpm' : '--' ?></span>
-                    </div>
-                    <div class="p-2 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC]">
-                        <span class="text-[9px] font-bold uppercase tracking-wider text-[#5C6470] block">BP (mmHg)</span>
-                        <span id="lv-bp" class="text-sm font-extrabold text-[#182026]"><?= $latestVitals && !empty($latestVitals['vital_bp']) ? htmlspecialchars($latestVitals['vital_bp']) : '--' ?></span>
-                    </div>
-                    <div class="p-2 rounded-xl bg-[#E7F5F1] border border-[#A7DFD2]">
-                        <span class="text-[9px] font-bold uppercase tracking-wider text-[#0F6B58] block">SpO2</span>
-                        <span id="lv-spo2" class="text-sm font-extrabold text-[#0F6B58]"><?= $latestVitals && !empty($latestVitals['vital_spo2']) ? htmlspecialchars($latestVitals['vital_spo2']) : '--' ?></span>
-                    </div>
-                    <div class="p-2 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC]">
-                        <span class="text-[9px] font-bold uppercase tracking-wider text-[#5C6470] block">Temp / Resp</span>
-                        <span id="lv-temp" class="text-xs font-extrabold text-[#182026]"><?= $latestVitals && !empty($latestVitals['vital_temp']) ? htmlspecialchars($latestVitals['vital_temp']) : '--' ?></span>
-                        <span id="lv-resp" class="text-[10px] font-bold text-[#5C6470] block"><?= $latestVitals && !empty($latestVitals['vital_resp']) ? htmlspecialchars($latestVitals['vital_resp']) : '' ?></span>
+                        <?php endif; ?>
                     </div>
                 </div>
-
-                <button type="button" onclick="openSection('section-bed-rounds')" class="cp-btn cp-btn-secondary w-full !min-h-[38px] !text-xs">
-                    <i class="fa-solid fa-bed-pulse text-[#1D4ED8]"></i>
-                    <span><?= $isAdmitted ? 'Record Hourly Round' : 'View Vitals Log' ?></span>
-                </button>
             </div>
 
-        </aside>
+            <!-- Right: Clean Primary Action Row -->
+            <div class="flex flex-wrap items-center gap-2 shrink-0 pt-2 xl:pt-0 border-t border-[#F2ECE1] xl:border-t-0">
+                <div id="header-token-cta-wrapper">
+                    <?php if ($activeTokenNum): ?>
+                    <button type="button" onclick="openSection('section-today-visit')" class="cp-btn cp-btn-pine !min-h-[40px] !px-4 !text-xs cp-num">
+                        <i class="fa-solid fa-ticket"></i>
+                        <span>Token #<?= $activeTokenNum ?> Active</span>
+                    </button>
+                    <?php else: ?>
+                    <button type="button" onclick="openSection('section-today-visit'); focusTokenInput();" class="cp-btn cp-btn-primary !min-h-[40px] !px-4 !text-xs">
+                        <i class="fa-solid fa-plus text-[11px]"></i>
+                        <span>Assign OPD Token</span>
+                    </button>
+                    <?php endif; ?>
+                </div>
 
-        <!-- ========== CENTER PANE: TRIAGE TABS + CHRONOLOGICAL TIMELINE + MODULE WORKSPACE ========== -->
-        <section class="lg:col-span-6 space-y-4 min-w-0" aria-label="Patient Clinical Timeline & Modules">
+                <button type="button" onclick="openSection('section-upload-files')" class="cp-btn cp-btn-secondary !bg-[#FAF7F2] !min-h-[40px] !px-3.5 !text-xs">
+                    <i class="fa-solid fa-arrow-up-from-bracket text-[#0F6B58]"></i>
+                    <span>Upload Scan</span>
+                </button>
 
-            <!-- Unified Responsive Triage Tabs Bar (Wraps cleanly on desktop so all 6 modules stay visible) -->
-            <div id="section-subnav-bar" class="cp-card p-1.5 sm:p-2 flex items-center md:flex-wrap gap-1 overflow-x-auto md:overflow-visible no-scrollbar" role="tablist" aria-label="Clinical Dossier Modules">
-                <button type="button" onclick="returnToHub()" id="nav-pill-timeline" role="tab" class="cp-btn !min-h-[44px] sm:!min-h-[36px] !px-2.5 !text-xs whitespace-nowrap bg-[#182026] text-white shrink-0">
-                    <i class="fa-solid fa-timeline text-[#F2C9BE]"></i>
-                    <span>Timeline</span>
+                <button type="button" onclick="openInvoiceDrawer({ patient_id: currentPatientId, patient_name: <?php echo htmlspecialchars(json_encode($fullName), ENT_QUOTES, 'UTF-8'); ?> })" class="cp-btn cp-btn-secondary !bg-[#FAF7F2] !min-h-[40px] !px-3.5 !text-xs">
+                    <i class="fa-solid fa-file-invoice-dollar text-[#4B5563]"></i>
+                    <span>Billing</span>
                 </button>
-                <button type="button" onclick="openSection('section-today-visit')" id="nav-pill-today-visit" role="tab" class="cp-btn !min-h-[44px] sm:!min-h-[36px] !px-2.5 !text-xs whitespace-nowrap text-[#4B5563] hover:text-[#182026] hover:bg-[#FAF7F2] shrink-0">
-                    <i class="fa-solid fa-ticket text-[#B45309]"></i>
-                    <span>Token &amp; Visit</span>
+
+                <?php if ($canViewFiles): ?>
+                <button type="button" onclick="openPdfDownloadModal()" class="cp-btn cp-btn-secondary !bg-[#FAF7F2] !min-h-[40px] !px-3.5 !text-xs" title="Export Clinical PDF">
+                    <i class="fa-solid fa-file-pdf text-[#A8432A]"></i>
+                    <span>PDF</span>
                 </button>
-                <button type="button" onclick="openSection('section-bed-rounds')" id="nav-pill-bed-rounds" role="tab" class="cp-btn !min-h-[44px] sm:!min-h-[36px] !px-2.5 !text-xs whitespace-nowrap text-[#4B5563] hover:text-[#182026] hover:bg-[#FAF7F2] shrink-0">
-                    <i class="fa-solid fa-bed-pulse text-[#1D4ED8]"></i>
-                    <span>Bed &amp; Rounds</span>
-                </button>
-                <button type="button" onclick="openSection('section-medical-file')" id="nav-pill-medical-file" role="tab" class="cp-btn !min-h-[44px] sm:!min-h-[36px] !px-2.5 !text-xs whitespace-nowrap text-[#4B5563] hover:text-[#182026] hover:bg-[#FAF7F2] shrink-0 <?= !$canViewFiles ? 'opacity-45 pointer-events-none' : '' ?>">
-                    <i class="fa-solid <?= $canViewFiles ? 'fa-book-medical text-[#A8432A]' : 'fa-lock text-[#B45309]' ?>"></i>
-                    <span>Case File <?= !$canViewFiles ? '(Locked)' : '' ?></span>
-                </button>
-                <button type="button" onclick="openSection('section-upload-files')" id="nav-pill-upload-files" role="tab" class="cp-btn !min-h-[44px] sm:!min-h-[36px] !px-2.5 !text-xs whitespace-nowrap text-[#4B5563] hover:text-[#182026] hover:bg-[#FAF7F2] shrink-0">
-                    <i class="fa-solid fa-cloud-arrow-up text-[#0F6B58]"></i>
-                    <span>Upload Scans</span>
-                </button>
-                <button type="button" onclick="openSection('section-full-info')" id="nav-pill-full-info" role="tab" class="cp-btn !min-h-[44px] sm:!min-h-[36px] !px-2.5 !text-xs whitespace-nowrap text-[#4B5563] hover:text-[#182026] hover:bg-[#FAF7F2] shrink-0">
-                    <i class="fa-solid fa-id-card text-[#4B5563]"></i>
-                    <span>Full Info</span>
+                <?php endif; ?>
+
+                <button type="button" onclick="openEditProfile()" class="cp-btn cp-btn-secondary !min-h-[40px] !w-10 !px-0" title="Edit Patient Demographics" aria-label="Edit Patient Demographics">
+                    <i class="fa-solid fa-pen text-xs text-[#4B5563]"></i>
                 </button>
             </div>
+        </div>
+    </section>
 
-            <!-- ================= DEFAULT CENTER VIEW: CHRONOLOGICAL TIMELINE + MODULE LAUNCHER ================= -->
+    <!-- ================= 2. UNIFIED UNDERLINE TAB BAR + INLINE SYNC STATUS ================= -->
+    <div id="section-subnav-bar" class="flex items-center justify-between gap-4 border-b border-[#E2D9CC]" role="tablist" aria-label="Clinical Dossier Modules">
+        <div class="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar">
+            <button type="button" onclick="returnToHub()" id="nav-pill-timeline" role="tab" aria-selected="true" class="dossier-tab is-active min-h-[44px] sm:min-h-[40px] px-3 sm:px-4 text-xs sm:text-[13px] font-bold text-[#5C6470] hover:text-[#182026] whitespace-nowrap inline-flex items-center gap-2 cursor-pointer shrink-0">
+                <i class="fa-regular fa-clock text-[#A8432A]"></i>
+                <span>Timeline</span>
+            </button>
+            <button type="button" onclick="openSection('section-today-visit')" id="nav-pill-today-visit" role="tab" aria-selected="false" class="dossier-tab min-h-[44px] sm:min-h-[40px] px-3 sm:px-4 text-xs sm:text-[13px] font-bold text-[#5C6470] hover:text-[#182026] whitespace-nowrap inline-flex items-center gap-2 cursor-pointer shrink-0">
+                <i class="fa-solid fa-ticket text-[#B45309]"></i>
+                <span>Today's Visit &amp; Token</span>
+            </button>
+            <button type="button" onclick="openSection('section-bed-rounds')" id="nav-pill-bed-rounds" role="tab" aria-selected="false" class="dossier-tab min-h-[44px] sm:min-h-[40px] px-3 sm:px-4 text-xs sm:text-[13px] font-bold text-[#5C6470] hover:text-[#182026] whitespace-nowrap inline-flex items-center gap-2 cursor-pointer shrink-0">
+                <i class="fa-solid fa-heart-pulse text-[#1D4ED8]"></i>
+                <span>Vitals &amp; Bed Rounds</span>
+            </button>
+            <?php if ($canViewFiles): ?>
+            <button type="button" onclick="openSection('section-medical-file')" id="nav-pill-medical-file" role="tab" aria-selected="false" class="dossier-tab min-h-[44px] sm:min-h-[40px] px-3 sm:px-4 text-xs sm:text-[13px] font-bold text-[#5C6470] hover:text-[#182026] whitespace-nowrap inline-flex items-center gap-2 cursor-pointer shrink-0">
+                <i class="fa-solid fa-folder-open text-[#A8432A]"></i>
+                <span>Case File &amp; Scans</span>
+            </button>
+            <?php else: ?>
+            <button type="button" onclick="openSection('section-upload-files')" id="nav-pill-upload-files" role="tab" aria-selected="false" class="dossier-tab min-h-[44px] sm:min-h-[40px] px-3 sm:px-4 text-xs sm:text-[13px] font-bold text-[#5C6470] hover:text-[#182026] whitespace-nowrap inline-flex items-center gap-2 cursor-pointer shrink-0">
+                <i class="fa-solid fa-cloud-arrow-up text-[#0F6B58]"></i>
+                <span>Upload Scans</span>
+            </button>
+            <?php endif; ?>
+            <button type="button" onclick="openSection('section-full-info')" id="nav-pill-full-info" role="tab" aria-selected="false" class="dossier-tab min-h-[44px] sm:min-h-[40px] px-3 sm:px-4 text-xs sm:text-[13px] font-bold text-[#5C6470] hover:text-[#182026] whitespace-nowrap inline-flex items-center gap-2 cursor-pointer shrink-0">
+                <i class="fa-regular fa-id-card text-[#0F6B58]"></i>
+                <span>Full Profile &amp; QR</span>
+            </button>
+        </div>
+
+        <button type="button" onclick="loadPatientMasterData(true)" id="dossier-sync-btn" class="hidden sm:inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#0F6B58] hover:text-[#0B5647] pb-1.5 shrink-0 cursor-pointer" title="Click to refresh patient records">
+            <span id="dossier-sync-dot" class="w-2 h-2 rounded-full bg-[#0F6B58]"></span>
+            <span id="dossier-sync-label" class="cp-num">Syncing...</span>
+        </button>
+    </div>
+
+    <!-- ================= 3. CLEAN 2-COLUMN CLINICAL WORKSPACE (MAIN + SUMMARY RAIL) ================= -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- ========== MAIN WORKSPACE (8 COLS): TIMELINE OR ACTIVE MODULE PANEL ========== -->
+        <section class="lg:col-span-8 space-y-4 min-w-0" aria-label="Patient Clinical Timeline & Modules">
+
+            <!-- DEFAULT VIEW: CHRONOLOGICAL CLINICAL TIMELINE -->
             <div id="first-interface-hub" class="space-y-4">
-
-                <!-- 1. Chronological Clinical Timeline Card -->
-                <div id="center-chronological-timeline-card" class="cp-card p-4 sm:p-5 space-y-4" data-cp-enter>
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E2D9CC]">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-9 h-9 rounded-xl bg-[#FCEEE9] border border-[#F2C9BE] text-[#A8432A] flex items-center justify-center text-sm shrink-0">
-                                <i class="fa-solid fa-clock-rotate-left"></i>
-                            </span>
-                            <div>
-                                <div class="flex items-center gap-2">
-                                    <h2 class="text-base sm:text-lg font-extrabold text-[#182026] tracking-tight">Chronological Clinical Timeline</h2>
-                                    <span id="center-timeline-count" class="cp-pill text-[11px] bg-[#FAF7F2] text-[#4B5563] border border-[#E2D9CC] cp-num">0 events</span>
-                                </div>
-                                <p class="text-xs text-[#5C6470] font-medium">Unified feed of doctor visits, prescriptions, hourly bed rounds &amp; diagnostic uploads.</p>
+                <div id="center-chronological-timeline-card" class="cp-card p-5 sm:p-6 space-y-5" data-cp-enter>
+                    <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2.5">
+                                <h2 class="text-base sm:text-lg font-extrabold text-[#182026] tracking-tight">Clinical Timeline</h2>
+                                <span id="center-timeline-count" class="cp-num text-xs font-bold text-[#5C6470]">0 events</span>
                             </div>
+                            <p class="text-xs text-[#5C6470] font-medium mt-0.5">Doctor consultations, prescriptions, vitals rounds, and uploaded reports in order.</p>
                         </div>
 
-                        <button type="button" onclick="loadPatientMasterData(true)" class="cp-btn cp-btn-secondary !min-h-[38px] !px-3 !text-xs self-start sm:self-auto" title="Refresh Patient Dossier">
-                            <i class="fa-solid fa-arrows-rotate text-[#0F6B58]"></i>
-                            <span>Sync</span>
-                        </button>
-                    </div>
-
-                    <!-- Timeline Category Filter Chips -->
-                    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-                        <button type="button" onclick="filterChronologicalTimeline('all')" id="tl-filter-all" class="tl-filter-btn cp-btn !min-h-[40px] md:!min-h-[34px] !py-1 !px-3 !text-xs bg-[#182026] text-white shrink-0">All Activity</button>
-                        <button type="button" onclick="filterChronologicalTimeline('visit')" id="tl-filter-visit" class="tl-filter-btn cp-btn !min-h-[40px] md:!min-h-[34px] !py-1 !px-3 !text-xs bg-[#FAF7F2] text-[#4B5563] border border-[#E2D9CC] hover:text-[#182026] shrink-0">
-                            <i class="fa-solid fa-stethoscope text-[#A8432A]"></i> Visits &amp; Rx
-                        </button>
-                        <button type="button" onclick="filterChronologicalTimeline('vitals')" id="tl-filter-vitals" class="tl-filter-btn cp-btn !min-h-[40px] md:!min-h-[34px] !py-1 !px-3 !text-xs bg-[#FAF7F2] text-[#4B5563] border border-[#E2D9CC] hover:text-[#182026] shrink-0">
-                            <i class="fa-solid fa-heart-pulse text-[#1D4ED8]"></i> Bed Vitals
-                        </button>
-                        <button type="button" onclick="filterChronologicalTimeline('file')" id="tl-filter-file" class="tl-filter-btn cp-btn !min-h-[40px] md:!min-h-[34px] !py-1 !px-3 !text-xs bg-[#FAF7F2] text-[#4B5563] border border-[#E2D9CC] hover:text-[#182026] shrink-0">
-                            <i class="fa-solid fa-file-medical text-[#0F6B58]"></i> Scans &amp; Labs
-                        </button>
+                        <!-- Timeline Category Filter Chips -->
+                        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="filterChronologicalTimeline('all')" id="tl-filter-all" class="tl-filter-btn cp-btn !rounded-full !min-h-[34px] !py-1 !px-3.5 !text-xs bg-[#182026] text-white shrink-0">All</button>
+                            <button type="button" onclick="filterChronologicalTimeline('visit')" id="tl-filter-visit" class="tl-filter-btn cp-btn !rounded-full !min-h-[34px] !py-1 !px-3.5 !text-xs bg-[#FAF7F2] text-[#4B5563] border border-[#E2D9CC] hover:text-[#182026] shrink-0">Visits &amp; Rx</button>
+                            <button type="button" onclick="filterChronologicalTimeline('vitals')" id="tl-filter-vitals" class="tl-filter-btn cp-btn !rounded-full !min-h-[34px] !py-1 !px-3.5 !text-xs bg-[#FAF7F2] text-[#4B5563] border border-[#E2D9CC] hover:text-[#182026] shrink-0">Vitals</button>
+                            <button type="button" onclick="filterChronologicalTimeline('file')" id="tl-filter-file" class="tl-filter-btn cp-btn !rounded-full !min-h-[34px] !py-1 !px-3.5 !text-xs bg-[#FAF7F2] text-[#4B5563] border border-[#E2D9CC] hover:text-[#182026] shrink-0">Scans</button>
+                        </div>
                     </div>
 
                     <!-- Inline Skeleton Placeholder on Initial Mount (Populated by renderChronologicalTimeline) -->
@@ -1102,115 +864,6 @@ include 'includes/header.php';
 
                     <div id="center-timeline-loadmore" class="text-center hidden pt-1"></div>
                 </div>
-
-                <!-- 2. Compact Clinical Module Hub Tiles -->
-                <div class="space-y-2.5">
-                    <div class="flex items-center justify-between px-1">
-                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#5C6470]">Clinical Modules</h3>
-                        <span class="text-[11px] font-semibold text-[#5C6470]">Tap to open workspace</span>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <!-- Tile 1: Today's Visit & Token -->
-                        <button type="button" onclick="openSection('section-today-visit')" class="cp-card cp-card-interactive p-4 text-left flex items-start gap-3.5 cursor-pointer group min-h-[44px]">
-                            <div class="w-11 h-11 rounded-xl bg-[#FEF3C7] border border-[#FCD34D] text-[#B45309] flex items-center justify-center text-base shrink-0">
-                                <i class="fa-solid fa-ticket"></i>
-                            </div>
-                            <div class="min-w-0 flex-1">
-                                <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#5C6470]">OPD Desk</div>
-                                <h4 class="text-sm font-extrabold text-[#182026] mt-0.5">Token &amp; Visit</h4>
-                                <p id="hub-tile-token-desc" class="text-xs text-[#4B5563] mt-0.5 leading-snug">
-                                    <?= $activeTokenNum ? "Active Token #$activeTokenNum in Live Queue" : "Assign walk-in token or check in booking" ?>
-                                </p>
-                                <span id="hub-tile-token-action" class="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#A8432A] mt-2">
-                                    <?= $activeTokenNum ? "View Queue" : "Assign Token" ?> <i class="fa-solid fa-arrow-right text-[10px]"></i>
-                                </span>
-                            </div>
-                        </button>
-
-                        <!-- Tile 2: Inpatient Bed & Hourly Rounds -->
-                        <button type="button" onclick="openSection('section-bed-rounds')" class="cp-card cp-card-interactive p-4 text-left flex items-start gap-3.5 cursor-pointer group min-h-[44px]">
-                            <div class="w-11 h-11 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] flex items-center justify-center text-base shrink-0">
-                                <i class="fa-solid fa-bed-pulse"></i>
-                            </div>
-                            <div class="min-w-0 flex-1">
-                                <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#5C6470]">Inpatient Care</div>
-                                <h4 class="text-sm font-extrabold text-[#182026] mt-0.5">Bed &amp; 1-Hr Rounds</h4>
-                                <p class="text-xs text-[#4B5563] mt-0.5 leading-snug">
-                                    <?= $isAdmitted ? "Bed #$admittedBedNumber ($admittedBedType). Hourly vitals & monitor log." : "Outpatient status. View past bed logs or admit." ?>
-                                </p>
-                                <span class="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#1D4ED8] mt-2">
-                                    <?= $isAdmitted ? "Take Hourly Round" : "Bed & Rounds" ?> <i class="fa-solid fa-arrow-right text-[10px]"></i>
-                                </span>
-                            </div>
-                        </button>
-
-                        <!-- Tile 3: Medical Case File (Book UI) -->
-                        <?php if ($canViewFiles): ?>
-                        <button type="button" onclick="openSection('section-medical-file')" class="cp-card cp-card-interactive p-4 text-left flex items-start gap-3.5 cursor-pointer group min-h-[44px]">
-                            <div class="w-11 h-11 rounded-xl bg-[#FCEEE9] border border-[#F2C9BE] text-[#A8432A] flex items-center justify-center text-base shrink-0">
-                                <i class="fa-solid fa-book-medical"></i>
-                            </div>
-                            <div class="min-w-0 flex-1">
-                                <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#5C6470]">Case Folder</div>
-                                <h4 class="text-sm font-extrabold text-[#182026] mt-0.5">Medical Case File</h4>
-                                <p class="text-xs text-[#4B5563] mt-0.5 leading-snug">
-                                    Prescriptions (Rx), doctor case sheets, lab reports &amp; PDF export.
-                                </p>
-                                <span class="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#A8432A] mt-2">
-                                    Open Case File <i class="fa-solid fa-arrow-right text-[10px]"></i>
-                                </span>
-                            </div>
-                        </button>
-                        <?php else: ?>
-                        <button type="button" onclick="openSection('section-upload-files'); if(typeof showToast==='function') showToast('Upload-Only Account', 'Viewing existing medical case files is restricted for your role. Please upload reports here.', 'warning');" class="cp-card p-4 text-left flex items-start gap-3.5 cursor-pointer border-[#FCD34D] bg-[#FEF3C7]/35 min-h-[44px]">
-                            <div class="w-11 h-11 rounded-xl bg-[#FEF3C7] text-[#B45309] flex items-center justify-center text-base shrink-0">
-                                <i class="fa-solid fa-lock"></i>
-                            </div>
-                            <div class="min-w-0 flex-1">
-                                <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#B45309]">Restricted Archive</div>
-                                <h4 class="text-sm font-extrabold text-[#182026] mt-0.5">Medical Case File</h4>
-                                <p class="text-xs text-[#4B5563] mt-0.5 leading-snug">Upload-Only account. Use Upload Scans to attach new reports.</p>
-                            </div>
-                        </button>
-                        <?php endif; ?>
-
-                        <!-- Tile 4: Upload Records & Scans -->
-                        <button type="button" onclick="openSection('section-upload-files')" class="cp-card cp-card-interactive p-4 text-left flex items-start gap-3.5 cursor-pointer group min-h-[44px]">
-                            <div class="w-11 h-11 rounded-xl bg-[#E7F5F1] border border-[#A7DFD2] text-[#0F6B58] flex items-center justify-center text-base shrink-0">
-                                <i class="fa-solid fa-cloud-arrow-up"></i>
-                            </div>
-                            <div class="min-w-0 flex-1">
-                                <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#5C6470]">Documents</div>
-                                <h4 class="text-sm font-extrabold text-[#182026] mt-0.5">Upload Scans</h4>
-                                <p class="text-xs text-[#4B5563] mt-0.5 leading-snug">
-                                    Snap camera photos or upload prescriptions, labs, X-rays &amp; ECGs.
-                                </p>
-                                <span class="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#0F6B58] mt-2">
-                                    Upload Document <i class="fa-solid fa-arrow-right text-[10px]"></i>
-                                </span>
-                            </div>
-                        </button>
-
-                        <!-- Tile 5: Full Patient Information (Full width on 2-col grid) -->
-                        <button type="button" onclick="openSection('section-full-info')" class="cp-card cp-card-interactive p-4 text-left flex items-start gap-3.5 cursor-pointer group sm:col-span-2 min-h-[44px]">
-                            <div class="w-11 h-11 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC] text-[#182026] flex items-center justify-center text-base shrink-0">
-                                <i class="fa-solid fa-id-card"></i>
-                            </div>
-                            <div class="min-w-0 flex-1">
-                                <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#5C6470]">Master Record</div>
-                                <h4 class="text-sm font-extrabold text-[#182026] mt-0.5">Full Patient Info &amp; Lifetime Visit Log</h4>
-                                <p class="text-xs text-[#4B5563] mt-0.5 leading-snug">
-                                    Demographics, family emergency contact, lifetime QR pass, and full consultation table.
-                                </p>
-                            </div>
-                            <span class="text-xs font-extrabold text-[#A8432A] self-center shrink-0">
-                                Open <i class="fa-solid fa-arrow-right text-[10px] ml-0.5"></i>
-                            </span>
-                        </button>
-                    </div>
-                </div>
-
             </div>
 
             <!-- ================= DEDICATED SECTION PANELS CONTAINER ================= -->
@@ -1564,14 +1217,21 @@ include 'includes/header.php';
                                     <i class="fa-solid fa-cloud-arrow-up"></i>
                                 </span>
                                 <div>
-                                    <h2 class="text-base sm:text-lg font-extrabold text-[#182026] tracking-tight leading-tight">Patient Scans &amp; Files</h2>
+                                    <h2 class="text-base sm:text-lg font-extrabold text-[#182026] tracking-tight leading-tight">Upload Patient Scans &amp; Files</h2>
                                     <p class="text-xs text-[#5C6470] font-medium">Direct upload: Snap with camera or select from device</p>
                                 </div>
                             </div>
+                            <?php if ($canViewFiles): ?>
+                            <button type="button" onclick="openSection('section-medical-file')" class="cp-btn cp-btn-secondary !min-h-[36px] !px-3 !text-xs">
+                                <i class="fa-solid fa-folder-open text-[#A8432A]"></i>
+                                <span>View Case File</span>
+                            </button>
+                            <?php else: ?>
                             <span class="cp-pill text-[11px] text-[#4B5563] bg-[#FAF7F2] border border-[#E2D9CC]">
                                 <i class="fa-solid fa-folder-closed text-[#A8432A]"></i>
                                 <span>Normal Files Archive</span>
                             </span>
+                            <?php endif; ?>
                         </div>
 
                         <form id="quick-file-upload-form" onsubmit="handleQuickFileUpload(event)" class="bg-[#FAF7F2] rounded-2xl p-3.5 sm:p-4 border border-[#E2D9CC] space-y-3">
@@ -1793,141 +1453,116 @@ include 'includes/header.php';
 
         </section>
 
-        <!-- ========== RIGHT PANE (LG+ STICKY): QUICK CLINICAL ACTIONS & AI RAIL ========== -->
-        <aside class="lg:col-span-3 lg:sticky lg:top-20 space-y-4" aria-label="Quick Actions and Clinical Copilot">
+        <!-- ========== SLIM RIGHT SUMMARY RAIL (4 COLS): LATEST VITALS + CHART SUMMARY & QR ========== -->
+        <aside class="lg:col-span-4 lg:sticky lg:top-20 space-y-4" aria-label="Latest Vitals and Chart Summary">
 
-            <!-- Card 1: Quick Clinical Actions -->
-            <div class="cp-card p-4 space-y-3" data-cp-enter>
-                <div class="flex items-center justify-between pb-2 border-b border-[#E2D9CC]">
-                    <span class="text-xs font-extrabold uppercase tracking-wider text-[#5C6470]">Quick Actions</span>
-                    <span class="cp-mono cp-num text-[11px] font-bold text-[#182026]"><?= htmlspecialchars($patient_id) ?></span>
+            <!-- Card 1: Latest Vitals -->
+            <div id="left-pane-vitals-card" class="cp-card p-5 space-y-3" data-cp-enter>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-[#5C6470]">Latest Vitals</span>
+                    <button type="button" onclick="openSection('section-bed-rounds')" class="text-xs font-extrabold text-[#A8432A] hover:underline cursor-pointer">
+                        <?= $isAdmitted ? '+ Record Vitals →' : '+ Record Vitals →' ?>
+                    </button>
                 </div>
 
-                <div class="space-y-2">
-                    <div id="right-rail-token-wrapper">
-                        <?php if ($activeTokenNum): ?>
-                        <button type="button" onclick="openSection('section-today-visit')" class="cp-btn cp-btn-pine w-full justify-between !min-h-[44px] !text-xs cp-num">
-                            <span class="flex items-center gap-2"><i class="fa-solid fa-ticket"></i> Manage Token #<?= $activeTokenNum ?></span>
-                            <i class="fa-solid fa-chevron-right text-[10px]"></i>
-                        </button>
-                        <?php else: ?>
-                        <button type="button" onclick="openSection('section-today-visit'); focusTokenInput();" class="cp-btn cp-btn-primary w-full justify-between !min-h-[44px] !text-xs">
-                            <span class="flex items-center gap-2"><i class="fa-solid fa-ticket"></i> + Assign OPD Token</span>
-                            <i class="fa-solid fa-chevron-right text-[10px]"></i>
-                        </button>
-                        <?php endif; ?>
+                <div class="grid grid-cols-2 gap-2.5 text-xs cp-num">
+                    <div class="p-3 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC]">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#5C6470] block">Pulse</span>
+                        <span id="lv-pulse" class="text-base font-extrabold text-[#182026] mt-0.5 block"><?= $latestVitals && !empty($latestVitals['vital_pulse']) ? htmlspecialchars($latestVitals['vital_pulse']) . ' bpm' : '--' ?></span>
                     </div>
+                    <div class="p-3 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC]">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#5C6470] block">BP (mmHg)</span>
+                        <span id="lv-bp" class="text-base font-extrabold text-[#182026] mt-0.5 block"><?= $latestVitals && !empty($latestVitals['vital_bp']) ? htmlspecialchars($latestVitals['vital_bp']) : '--' ?></span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-[#E7F5F1] border border-[#A7DFD2]">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#0F6B58] block">SpO2</span>
+                        <span id="lv-spo2" class="text-base font-extrabold text-[#0F6B58] mt-0.5 block"><?= $latestVitals && !empty($latestVitals['vital_spo2']) ? htmlspecialchars($latestVitals['vital_spo2']) : '--' ?></span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC]">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#5C6470] block">Temp</span>
+                        <span id="lv-temp" class="text-base font-extrabold text-[#182026] mt-0.5 block"><?= $latestVitals && !empty($latestVitals['vital_temp']) ? htmlspecialchars($latestVitals['vital_temp']) : '--' ?></span>
+                        <span id="lv-resp" class="text-[10px] font-bold text-[#5C6470] block"><?= $latestVitals && !empty($latestVitals['vital_resp']) ? htmlspecialchars($latestVitals['vital_resp']) : '' ?></span>
+                    </div>
+                </div>
 
+                <div id="left-pane-vitals-time" class="text-[11.5px] font-semibold text-[#5C6470] cp-num">
+                    <?= $latestVitals ? 'Recorded ' . htmlspecialchars($latestVitals['observed_label'] ?? '') : 'No bedside observations recorded yet.' ?>
+                </div>
+            </div>
+
+            <!-- Card 2: Chart Summary & Health QR Pass -->
+            <div id="right-rail-clinical-snapshot" class="cp-card p-5 space-y-3.5" data-cp-enter>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-[#5C6470]">Chart Summary</span>
                     <?php if ($isAdmitted): ?>
-                    <button type="button" onclick="openSection('section-bed-rounds')" class="cp-btn cp-btn-ink w-full justify-between !min-h-[42px] !text-xs">
-                        <span class="flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-[#A7DFD2]"></i> Record Hourly Bed Round</span>
-                        <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                    <button type="button" onclick="openSection('section-bed-rounds')" class="text-xs font-extrabold text-[#1D4ED8] hover:underline cursor-pointer">
+                        Bed #<?= htmlspecialchars($admittedBedNumber) ?> →
                     </button>
                     <?php else: ?>
-                    <a href="beds.php?patient_id=<?= urlencode($patient_id) ?>" class="cp-btn cp-btn-secondary w-full justify-between !min-h-[42px] !text-xs">
-                        <span class="flex items-center gap-2"><i class="fa-solid fa-bed-pulse text-[#1D4ED8]"></i> Admit to Ward / ICU</span>
-                        <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-[#5C6470]"></i>
+                    <a href="beds.php?patient_id=<?= urlencode($patient_id) ?>" class="text-xs font-extrabold text-[#A8432A] hover:underline">
+                        Admit Bed →
                     </a>
                     <?php endif; ?>
-
-                    <button type="button" onclick="openSection('section-upload-files')" class="cp-btn cp-btn-secondary w-full justify-between !min-h-[42px] !text-xs">
-                        <span class="flex items-center gap-2"><i class="fa-solid fa-camera text-[#0F6B58]"></i> Snap / Upload Scan</span>
-                        <i class="fa-solid fa-chevron-right text-[10px] text-[#5C6470]"></i>
-                    </button>
-
-                    <?php if ($canViewFiles): ?>
-                    <button type="button" onclick="openPdfDownloadModal()" class="cp-btn cp-btn-secondary w-full justify-between !min-h-[42px] !text-xs">
-                        <span class="flex items-center gap-2"><i class="fa-solid fa-file-pdf text-[#A8432A]"></i> Export Dossier PDF</span>
-                        <i class="fa-solid fa-download text-[10px] text-[#5C6470]"></i>
-                    </button>
-                    <?php endif; ?>
-
-                    <button type="button" onclick="openInvoiceDrawer({ patient_id: currentPatientId, patient_name: <?php echo htmlspecialchars(json_encode($fullName), ENT_QUOTES, 'UTF-8'); ?> })" class="cp-btn cp-btn-secondary w-full justify-between !min-h-[42px] !text-xs">
-                        <span class="flex items-center gap-2"><i class="fa-solid fa-file-invoice-dollar text-[#0F6B58]"></i> Billing &amp; Invoices</span>
-                        <i class="fa-solid fa-chevron-right text-[10px] text-[#5C6470]"></i>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Card 2: Active Clinical & Rx Snapshot -->
-            <div id="right-rail-clinical-snapshot" class="cp-card p-4 space-y-3" data-cp-enter>
-                <div class="flex items-center justify-between pb-2 border-b border-[#E2D9CC]">
-                    <span class="text-xs font-extrabold uppercase tracking-wider text-[#5C6470]">Clinical Snapshot</span>
-                    <span class="cp-pill text-[10px] bg-[#FAF7F2] border border-[#E2D9CC] text-[#4B5563]">Live Chart</span>
                 </div>
 
-                <div class="grid grid-cols-3 gap-2 text-center cp-num">
-                    <div class="p-2 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC]">
-                        <span id="rail-stat-visits" class="text-base font-extrabold text-[#182026] block">--</span>
-                        <span class="text-[10px] font-bold text-[#5C6470]">Visits</span>
+                <!-- 3-Column Horizontal Stats Strip -->
+                <div class="grid grid-cols-3 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC] overflow-hidden text-center cp-num">
+                    <div class="py-2.5 px-2 border-r border-[#E2D9CC]">
+                        <span id="rail-stat-visits" class="text-lg font-extrabold text-[#182026] block leading-tight">0</span>
+                        <span class="text-[11px] font-bold text-[#5C6470]">Visits</span>
                     </div>
-                    <div class="p-2 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC]">
-                        <span id="rail-stat-files" class="text-base font-extrabold text-[#0F6B58] block">--</span>
-                        <span class="text-[10px] font-bold text-[#5C6470]">Scans</span>
+                    <div class="py-2.5 px-2 border-r border-[#E2D9CC]">
+                        <span id="rail-stat-files" class="text-lg font-extrabold text-[#0F6B58] block leading-tight">0</span>
+                        <span class="text-[11px] font-bold text-[#5C6470]">Scans</span>
                     </div>
-                    <div class="p-2 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC]">
-                        <span id="rail-stat-rounds" class="text-base font-extrabold text-[#1D4ED8] block">--</span>
-                        <span class="text-[10px] font-bold text-[#5C6470]">Rounds</span>
+                    <div class="py-2.5 px-2">
+                        <span id="rail-stat-rounds" class="text-lg font-extrabold text-[#1D4ED8] block leading-tight">0</span>
+                        <span class="text-[11px] font-bold text-[#5C6470]">Rounds</span>
                     </div>
                 </div>
 
-                <div id="right-rail-rx-list" class="space-y-2 text-xs">
-                    <div class="cp-skel h-3.5 w-3/4"></div>
-                    <div class="cp-skel h-3 w-1/2"></div>
-                </div>
-            </div>
-
-            <!-- Card 3: Clinical AI Copilot & QR Pass Rail -->
-            <div id="right-rail-ai-card" class="cp-card p-4 space-y-3" data-cp-enter>
-                <div class="flex items-center justify-between pb-2 border-b border-[#E2D9CC]">
-                    <div class="flex items-center gap-2">
-                        <span class="w-7 h-7 rounded-lg bg-[#182026] text-white flex items-center justify-center text-xs">
-                            <i class="fa-solid <?= !empty($isAiEnabled) ? 'fa-robot text-[#F2C9BE]' : 'fa-qrcode text-[#A7DFD2]' ?>"></i>
-                        </span>
-                        <span class="text-xs font-extrabold text-[#182026] tracking-tight">
-                            <?= !empty($isAiEnabled) ? 'BHOOMA AI Copilot' : 'Digital QR Health Pass' ?>
-                        </span>
+                <!-- Compact Active Rx & Last Visit Rows -->
+                <div class="divide-y divide-[#F2ECE1] text-xs">
+                    <div id="right-rail-rx-list" class="py-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[#5C6470] font-semibold">Active Rx</span>
+                            <span class="font-bold text-[#5C6470]">None recorded</span>
+                        </div>
                     </div>
-                    <?php if (!empty($isAiEnabled)): ?>
-                    <span class="cp-pill text-[9px] bg-[#FCEEE9] text-[#A8432A] border border-[#F2C9BE]">AI Ready</span>
-                    <?php endif; ?>
-                </div>
-
-                <div id="rail-ai-summary" class="text-xs text-[#4B5563] leading-relaxed bg-[#FAF7F2] p-3 rounded-xl border border-[#E2D9CC]">
-                    Syncing clinical records to prepare chart brief...
+                    <div id="rail-ai-summary" class="py-2 flex items-center justify-between gap-2">
+                        <span class="text-[#5C6470] font-semibold shrink-0">Last Visit</span>
+                        <span class="font-bold text-[#5C6470] text-right truncate">Syncing...</span>
+                    </div>
                 </div>
 
                 <?php if (!empty($isAiEnabled)): ?>
-                <div class="space-y-1.5">
-                    <button type="button" onclick="askPatientAICopilot('Summarize full clinical history, active diagnoses, and prescribed medicines for patient ' + currentPatientId)" class="cp-btn cp-btn-secondary w-full justify-start !min-h-[38px] !text-xs !px-3">
-                        <i class="fa-solid fa-notes-medical text-[#A8432A]"></i>
-                        <span>Summarize History &amp; Rx</span>
-                    </button>
-                    <button type="button" onclick="askPatientAICopilot('Review latest recorded vitals and bed observation trends for patient ' + currentPatientId)" class="cp-btn cp-btn-secondary w-full justify-start !min-h-[38px] !text-xs !px-3">
-                        <i class="fa-solid fa-heart-pulse text-[#0F6B58]"></i>
-                        <span>Analyze Vitals &amp; Rounds</span>
-                    </button>
-                </div>
+                <button type="button" onclick="askPatientAICopilot('Summarize full clinical history, active diagnoses, vitals, and prescribed medicines for patient ' + currentPatientId)" class="cp-btn cp-btn-secondary !bg-[#FCEEE9]/60 !border-[#F2C9BE] w-full justify-between !min-h-[38px] !text-xs !px-3">
+                    <span class="flex items-center gap-2 font-extrabold text-[#A8432A]">
+                        <i class="fa-solid fa-robot"></i>
+                        <span>BHOOMA AI Chart Brief</span>
+                    </span>
+                    <i class="fa-solid fa-arrow-right text-[10px] text-[#A8432A]"></i>
+                </button>
                 <?php endif; ?>
 
-                <!-- Compact Patient QR Pass Snippet -->
-                <div class="pt-2 border-t border-[#E2D9CC] flex items-center gap-3">
-                    <div class="p-1.5 bg-white rounded-xl border border-[#E2D9CC] shrink-0">
-                        <img src="<?= htmlspecialchars($localQrImageUrl) ?>" onerror="if(!this.dataset.remoteTried){this.dataset.remoteTried='1';this.src='<?= htmlspecialchars($qrImageUrl, ENT_QUOTES) ?>';}else{this.onerror=null;this.src='<?= htmlspecialchars($offlineQrFallbackSvg, ENT_QUOTES) ?>';}" alt="Patient QR" class="w-14 h-14 object-contain rounded">
+                <!-- Compact Health QR Pass Row -->
+                <div class="p-2.5 rounded-xl bg-[#FAF7F2] border border-[#E2D9CC] flex items-center justify-between gap-2.5">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="p-1 bg-white rounded-lg border border-[#E2D9CC] shrink-0">
+                            <img src="<?= htmlspecialchars($localQrImageUrl) ?>" onerror="if(!this.dataset.remoteTried){this.dataset.remoteTried='1';this.src='<?= htmlspecialchars($qrImageUrl, ENT_QUOTES) ?>';}else{this.onerror=null;this.src='<?= htmlspecialchars($offlineQrFallbackSvg, ENT_QUOTES) ?>';}" alt="Patient QR" class="w-9 h-9 object-contain rounded">
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-extrabold text-[#182026] leading-tight">Health QR Pass</div>
+                            <div class="cp-mono cp-num text-[10.5px] font-semibold text-[#5C6470] truncate"><?= htmlspecialchars(strtoupper(substr($token, 0, 9))) ?></div>
+                        </div>
                     </div>
-                    <div class="min-w-0 flex-1 space-y-1.5">
-                        <div class="cp-mono cp-num text-[10px] font-bold text-[#5C6470] truncate">
-                            Pass: <?= htmlspecialchars(strtoupper(substr($token, 0, 10))) ?>
-                        </div>
-                        <div class="flex items-center gap-1.5">
-                            <button type="button" onclick="shareStaffQRToDoctor()" class="cp-btn cp-btn-secondary !min-h-[32px] !py-1 !px-2.5 !text-[11px] flex-1">
-                                <i class="fa-solid fa-share-nodes text-[#A8432A]"></i>
-                                <span>Share</span>
-                            </button>
-                            <a href="<?= htmlspecialchars($localQrImageUrl) ?>" download="Patient_QR_<?= htmlspecialchars($patient_id) ?>.png" class="cp-btn cp-btn-secondary !min-h-[32px] !py-1 !px-2.5 !text-[11px]" title="Download QR">
-                                <i class="fa-solid fa-download text-[#0F6B58]"></i>
-                            </a>
-                        </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="shareStaffQRToDoctor()" class="cp-btn cp-btn-secondary !min-h-[32px] !py-1 !px-2.5 !text-[11px]">
+                            Share
+                        </button>
+                        <a href="<?= htmlspecialchars($localQrImageUrl) ?>" download="Patient_QR_<?= htmlspecialchars($patient_id) ?>.png" class="cp-btn cp-btn-secondary !min-h-[32px] !w-8 !py-1 !px-0 !text-[11px]" title="Download QR">
+                            <i class="fa-solid fa-arrow-down text-[#182026]"></i>
+                        </a>
                     </div>
                 </div>
             </div>
@@ -2292,18 +1927,18 @@ function updateLiveRoundClock() {
 }
 
 // ========================================================
-// 1. NAVIGATION & PROGRESSIVE DISCLOSURE (3-PANE + MOBILE TABS)
+// 1. NAVIGATION & PROGRESSIVE DISCLOSURE (UNIFIED TABS)
 // ========================================================
 function setActiveNavPill(pillId) {
     document.querySelectorAll('#section-subnav-bar button[id^="nav-pill-"]').forEach(btn => {
-        btn.classList.remove('bg-[#182026]', 'text-white', 'font-extrabold');
-        btn.classList.add('text-[#4B5563]', 'hover:text-[#182026]', 'hover:bg-[#FAF7F2]');
+        btn.classList.remove('is-active', 'text-[#182026]', 'font-extrabold');
+        btn.classList.add('text-[#5C6470]');
         btn.setAttribute('aria-selected', 'false');
     });
     const activeBtn = document.getElementById(pillId);
     if (activeBtn) {
-        activeBtn.classList.remove('text-[#4B5563]', 'hover:text-[#182026]', 'hover:bg-[#FAF7F2]');
-        activeBtn.classList.add('bg-[#182026]', 'text-white', 'font-extrabold');
+        activeBtn.classList.remove('text-[#5C6470]');
+        activeBtn.classList.add('is-active');
         activeBtn.setAttribute('aria-selected', 'true');
     }
 }
@@ -2346,16 +1981,38 @@ function openSection(sectionId) {
     const subnav = document.getElementById('section-subnav-bar');
     if (subnav) subnav.classList.remove('hidden');
 
-    const activePillId = sectionId.replace('section-', 'nav-pill-');
+    let activePillId = sectionId.replace('section-', 'nav-pill-');
+    if (sectionId === 'section-upload-files' && !document.getElementById('nav-pill-upload-files')) {
+        activePillId = 'nav-pill-medical-file';
+    }
     setActiveNavPill(activePillId);
 
     window.scrollTo({ top: 96, behavior: 'smooth' });
+}
+
+function updateDossierSyncIndicator(state, labelText) {
+    const label = document.getElementById('dossier-sync-label');
+    const dot = document.getElementById('dossier-sync-dot');
+    const btn = document.getElementById('dossier-sync-btn');
+    if (label && labelText) label.textContent = labelText;
+    if (!dot || !btn) return;
+    if (state === 'error') {
+        dot.className = 'w-2 h-2 rounded-full bg-[#C81E1E]';
+        btn.className = 'hidden sm:inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#C81E1E] pb-1.5 shrink-0 cursor-pointer';
+    } else if (state === 'loading') {
+        dot.className = 'w-2 h-2 rounded-full bg-[#A8432A] animate-pulse';
+        btn.className = 'hidden sm:inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#A8432A] pb-1.5 shrink-0 cursor-pointer';
+    } else {
+        dot.className = 'w-2 h-2 rounded-full bg-[#0F6B58]';
+        btn.className = 'hidden sm:inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#0F6B58] hover:text-[#0B5647] pb-1.5 shrink-0 cursor-pointer';
+    }
 }
 
 // ========================================================
 // 2. MASTER DATA LOADER (INLINE SKELETON + SETSUCCESS / SHOWERROR)
 // ========================================================
 async function loadPatientMasterData(isInitial = false) {
+    updateDossierSyncIndicator('loading', 'Syncing...');
     if (isInitial && window.HospitalPreloader) {
         if (typeof HospitalPreloader.renderSkeleton === 'function') {
             HospitalPreloader.renderSkeleton('center-timeline-list', 'queue', 4);
@@ -2413,6 +2070,9 @@ async function loadPatientMasterData(isInitial = false) {
                 try { renderTodayVisitPanel(bookingJson); } catch(e) { console.error("renderTodayVisitPanel error:", e); }
             }
 
+            const nowSyncTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            updateDossierSyncIndicator('ready', `Synced ${nowSyncTime}`);
+
             if (window.HospitalPreloader) {
                 if (typeof HospitalPreloader.clearSkeleton === 'function') {
                     ['center-timeline-list', 'today-visit-container', 'hourly-observations-timeline', 'medical-book-sheets-list', 'patient-files-grid'].forEach(id => {
@@ -2426,6 +2086,7 @@ async function loadPatientMasterData(isInitial = false) {
                 }
             }
         } else {
+            updateDossierSyncIndicator('error', 'Sync unavailable');
             // Clear leftover skeletons cleanly when dossier object is missing or invalid
             const tlList = document.getElementById('center-timeline-list');
             if (tlList) {
@@ -2433,11 +2094,11 @@ async function loadPatientMasterData(isInitial = false) {
             }
             const rxBox = document.getElementById('right-rail-rx-list');
             if (rxBox) {
-                rxBox.innerHTML = '<div class="text-xs text-[#5C6470] font-medium py-1">No active diagnoses or prescriptions available.</div>';
+                rxBox.innerHTML = '<div class="flex items-center justify-between gap-2"><span class="text-[#5C6470] font-semibold">Active Rx</span><span class="font-bold text-[#5C6470]">None recorded</span></div>';
             }
             const aiSummaryEl = document.getElementById('rail-ai-summary');
             if (aiSummaryEl) {
-                aiSummaryEl.textContent = 'Patient clinical record summary unavailable.';
+                aiSummaryEl.innerHTML = '<span class="text-[#5C6470] font-semibold shrink-0">Last Visit</span><span class="font-bold text-[#5C6470] text-right truncate">Unavailable</span>';
             }
             ['hourly-observations-timeline', 'medical-book-sheets-list', 'patient-files-grid'].forEach(id => {
                 const container = document.getElementById(id);
@@ -2464,6 +2125,7 @@ async function loadPatientMasterData(isInitial = false) {
             }
         }
     } catch(err) {
+        updateDossierSyncIndicator('error', 'Sync failed');
         console.error("Error loading patient master data:", err);
         const tlList = document.getElementById('center-timeline-list');
         if (isInitial && tlList) {
@@ -2502,11 +2164,11 @@ function filterChronologicalTimeline(mode) {
     timelineFilterMode = mode;
     timelineVisibleLimit = 10;
     document.querySelectorAll('.tl-filter-btn').forEach(btn => {
-        btn.className = 'tl-filter-btn cp-btn !min-h-[40px] md:!min-h-[34px] !py-1 !px-3 !text-xs bg-[#FAF7F2] text-[#4B5563] border border-[#E2D9CC] hover:text-[#182026] shrink-0';
+        btn.className = 'tl-filter-btn cp-btn !rounded-full !min-h-[34px] !py-1 !px-3.5 !text-xs bg-[#FAF7F2] text-[#4B5563] border border-[#E2D9CC] hover:text-[#182026] shrink-0';
     });
     const active = document.getElementById('tl-filter-' + mode);
     if (active) {
-        active.className = 'tl-filter-btn cp-btn !min-h-[40px] md:!min-h-[34px] !py-1 !px-3 !text-xs bg-[#182026] text-white shrink-0';
+        active.className = 'tl-filter-btn cp-btn !rounded-full !min-h-[34px] !py-1 !px-3.5 !text-xs bg-[#182026] text-white shrink-0';
     }
     if (patientDossierData) {
         renderChronologicalTimeline(patientDossierData);
@@ -2583,13 +2245,38 @@ function renderChronologicalTimeline(dossier) {
     }
 
     if (filtered.length === 0) {
+        const isFiltered = timelineFilterMode !== 'all';
         listEl.innerHTML = `
-            <div class="py-10 px-4 text-center rounded-2xl bg-[#FAF7F2] border border-[#E2D9CC] space-y-2">
-                <div class="w-11 h-11 rounded-xl bg-white border border-[#E2D9CC] text-[#A8432A] flex items-center justify-center text-lg mx-auto">
-                    <i class="fa-solid fa-timeline"></i>
+            <div class="py-12 px-5 text-center rounded-2xl bg-[#FAF7F2] border border-dashed border-[#D5CBB9] space-y-3">
+                <div class="w-12 h-12 rounded-2xl bg-white border border-[#E2D9CC] text-[#A8432A] flex items-center justify-center text-lg mx-auto shadow-xs">
+                    <i class="fa-solid ${isFiltered ? 'fa-filter' : 'fa-plus'}"></i>
                 </div>
-                <div class="text-sm font-extrabold text-[#182026]">No Chronological Events Recorded</div>
-                <p class="text-xs text-[#5C6470] max-w-sm mx-auto">Consultations, vital sign rounds, and diagnostic files will appear here in chronological order.</p>
+                <div class="text-sm font-extrabold text-[#182026]">
+                    ${isFiltered ? 'No Matching Events Found' : 'No Clinical Events Recorded Yet'}
+                </div>
+                <p class="text-xs text-[#5C6470] max-w-md mx-auto leading-relaxed">
+                    ${isFiltered
+                        ? 'Try switching back to "All" to view consultations, vitals rounds, or uploaded files.'
+                        : 'This patient has no consultations, vitals, or uploaded reports yet. Start a walk-in visit or upload an existing scan to begin their medical record.'}
+                </p>
+                ${isFiltered ? `
+                <div class="pt-1">
+                    <button type="button" onclick="filterChronologicalTimeline('all')" class="cp-btn cp-btn-secondary !min-h-[38px] !px-4 !text-xs">
+                        Show All Activity
+                    </button>
+                </div>
+                ` : `
+                <div class="pt-1 flex flex-wrap items-center justify-center gap-2.5">
+                    <button type="button" onclick="openSection('section-today-visit'); focusTokenInput();" class="cp-btn cp-btn-primary !min-h-[40px] !px-4 !text-xs">
+                        <i class="fa-solid fa-plus text-[11px]"></i>
+                        <span>Assign OPD Token</span>
+                    </button>
+                    <button type="button" onclick="openSection('section-upload-files')" class="cp-btn cp-btn-secondary !min-h-[40px] !px-4 !text-xs">
+                        <i class="fa-solid fa-arrow-up-from-bracket text-[#0F6B58]"></i>
+                        <span>Upload First Scan</span>
+                    </button>
+                </div>
+                `}
             </div>
         `;
         if (loadMoreEl) loadMoreEl.classList.add('hidden');
@@ -2723,7 +2410,7 @@ function renderChronologicalTimeline(dossier) {
                 <article class="p-3.5 rounded-2xl bg-white border border-[#E2D9CC] flex items-center justify-between gap-3">
                     <div class="flex items-center gap-3 min-w-0">
                         <div class="w-11 h-11 rounded-xl bg-[#E7F5F1] border border-[#A7DFD2] text-[#0F6B58] flex items-center justify-center text-base shrink-0 overflow-hidden">
-                            ${isPdf ? `<i class="fa-solid fa-file-pdf text-[#C81E1E]"></i>` : `<img src="${f.thumb_url || f.url}" alt="" class="w-full h-full object-cover">`}
+                            ${isPdf ? `<i class="fa-solid fa-file-pdf text-[#C81E1E]"></i>` : `<img src="${f.thumb_url || f.url}" alt="" class="w-full h-full object-cover" onerror="this.outerHTML='<i class=&quot;fa-solid fa-file-image text-[#0F6B58]&quot;></i>'">`}
                         </div>
                         <div class="min-w-0">
                             <div class="flex items-center gap-1.5 flex-wrap">
@@ -2760,8 +2447,12 @@ function renderChronologicalTimeline(dossier) {
 
 function updateClinicalCockpitRails(dossier) {
     if (!dossier) return;
-    const appointments = Array.isArray(dossier.appointments) ? dossier.appointments : [];
-    const observations = Array.isArray(dossier.bed_observations) ? dossier.bed_observations : [];
+    const appointments = (Array.isArray(dossier.appointments) ? [...dossier.appointments] : []).sort((a, b) =>
+        (parseSortableTimestamp(b.date, (b.id || 0) * 1000) - parseSortableTimestamp(a.date, (a.id || 0) * 1000)) || (Number(b.id || 0) - Number(a.id || 0))
+    );
+    const observations = (Array.isArray(dossier.bed_observations) ? [...dossier.bed_observations] : []).sort((a, b) =>
+        (parseSortableTimestamp(b.observed_timestamp || b.observed_at || b.observed_date, (b.id || 0) * 1000) - parseSortableTimestamp(a.observed_timestamp || a.observed_at || a.observed_date, (a.id || 0) * 1000)) || (Number(b.id || 0) - Number(a.id || 0))
+    );
     const normalFiles = (Array.isArray(dossier.files) ? dossier.files : []).filter(f => {
         const cat = (f.category || '').toLowerCase();
         return cat !== 'admission monitor' && cat !== 'hourly bed monitor' && cat !== 'bed observation';
@@ -2775,7 +2466,7 @@ function updateClinicalCockpitRails(dossier) {
     if (filesEl) filesEl.textContent = normalFiles.length;
     if (roundsEl) roundsEl.textContent = observations.length;
 
-    // Update Left Sticky Allergy Box if appointment records have allergies
+    // Update Header Allergy Pill if appointment records have allergies
     const recordedAllergies = [];
     appointments.forEach(a => {
         const al = String(a.allergies || '').trim();
@@ -2783,15 +2474,14 @@ function updateClinicalCockpitRails(dossier) {
             recordedAllergies.push(al);
         }
     });
-    const allergyBox = document.getElementById('left-pane-allergy-box');
-    const allergyText = document.getElementById('left-pane-allergy-text');
-    if (allergyBox && allergyText && recordedAllergies.length > 0) {
-        allergyBox.className = 'p-3 rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[#C81E1E]';
-        allergyText.className = 'text-xs font-extrabold mt-1 leading-snug text-[#7F1D1D]';
-        allergyText.textContent = recordedAllergies.join(', ');
+    const allergyPill = document.getElementById('header-allergy-pill');
+    const allergyText = document.getElementById('header-allergy-text');
+    if (allergyPill && allergyText && recordedAllergies.length > 0) {
+        allergyPill.className = 'cp-pill text-[11px] bg-[#FEE2E2] text-[#C81E1E] border border-[#FCA5A5]';
+        allergyText.textContent = 'Allergy: ' + recordedAllergies.join(', ');
     }
 
-    // Update Left Sticky Vitals Summary from latest observation
+    // Update Latest Vitals Summary from latest observation
     if (observations.length > 0) {
         const lv = observations[0];
         const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
@@ -2800,10 +2490,10 @@ function updateClinicalCockpitRails(dossier) {
         setEl('lv-spo2', lv.vital_spo2 && lv.vital_spo2 !== '-' ? lv.vital_spo2 : '--');
         setEl('lv-temp', lv.vital_temp && lv.vital_temp !== '-' ? lv.vital_temp : '--');
         setEl('lv-resp', lv.vital_resp && lv.vital_resp !== '-' ? lv.vital_resp : '');
-        setEl('left-pane-vitals-time', `${lv.observed_date || ''} ${lv.observed_time_12h || ''}`.trim() || 'Recorded');
+        setEl('left-pane-vitals-time', `Recorded ${lv.observed_date || ''} ${lv.observed_time_12h || ''}`.trim());
     }
 
-    // Update Right Rail Active Clinical Snapshot (Latest Diagnosis & Rx)
+    // Update Chart Summary Active Rx & Diagnosis Row
     const rxBox = document.getElementById('right-rail-rx-list');
     if (rxBox) {
         const latestApptWithRx = appointments.find(a => (a.medicines && a.medicines.length) || (a.diagnoses && a.diagnoses.length));
@@ -2812,17 +2502,20 @@ function updateClinicalCockpitRails(dossier) {
             const meds = latestApptWithRx.medicines || [];
             rxBox.innerHTML = `
                 ${diags.length ? `
-                    <div>
-                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#5C6470] block mb-1">Latest Diagnosis</span>
-                        <div class="flex flex-wrap gap-1">
+                    <div class="flex items-start justify-between gap-2 pb-1.5">
+                        <span class="text-[#5C6470] font-semibold shrink-0">Diagnosis</span>
+                        <div class="flex flex-wrap justify-end gap-1">
                             ${diags.map(d => `<span class="px-2 py-0.5 rounded-md bg-[#FCEEE9] border border-[#F2C9BE] text-[#A8432A] font-bold text-[11px]">${escapeHtml(d)}</span>`).join('')}
                         </div>
                     </div>
                 ` : ''}
                 ${meds.length ? `
-                    <div>
-                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#5C6470] block mb-1">Recent Rx (${meds.length})</span>
-                        <div class="space-y-1">
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[#5C6470] font-semibold">Active Rx</span>
+                            <span class="cp-num text-[11px] font-bold text-[#182026]">${meds.length} medicine${meds.length === 1 ? '' : 's'}</span>
+                        </div>
+                        <div class="space-y-1 pt-0.5">
                             ${meds.slice(0, 3).map(m => `
                                 <div class="px-2.5 py-1.5 rounded-lg bg-[#FAF7F2] border border-[#E2D9CC] flex items-center justify-between gap-2">
                                     <span class="font-bold text-[#182026] truncate">${escapeHtml(m.name)}</span>
@@ -2834,25 +2527,32 @@ function updateClinicalCockpitRails(dossier) {
                 ` : ''}
             `;
         } else {
-            rxBox.innerHTML = `<div class="text-xs text-[#5C6470] font-medium py-1">No active diagnoses or prescriptions recorded yet.</div>`;
+            rxBox.innerHTML = `
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[#5C6470] font-semibold">Active Rx</span>
+                    <span class="font-bold text-[#5C6470]">None recorded</span>
+                </div>
+            `;
         }
     }
 
-    // Update Right Rail Chart Brief / AI Summary
+    // Update Chart Summary Last Visit Row
     const aiSummaryEl = document.getElementById('rail-ai-summary');
     if (aiSummaryEl) {
         const lastVisit = appointments[0];
-        const summaryParts = [];
         if (lastVisit) {
-            summaryParts.push(`Last consultation on <strong>${formatFullDate(lastVisit.date)}</strong> with <strong>${escapeHtml(formatDoctorName(lastVisit.doctor_name))}</strong> (${escapeHtml(lastVisit.status || 'Active')}).`);
+            aiSummaryEl.innerHTML = `
+                <span class="text-[#5C6470] font-semibold shrink-0">Last Visit</span>
+                <span class="font-bold text-[#182026] text-right truncate cp-num" title="${escapeHtml(formatDoctorName(lastVisit.doctor_name))}">
+                    ${formatFullDate(lastVisit.date)} &bull; ${escapeHtml(formatDoctorName(lastVisit.doctor_name))}
+                </span>
+            `;
         } else {
-            summaryParts.push('No prior OPD consultations logged yet.');
+            aiSummaryEl.innerHTML = `
+                <span class="text-[#5C6470] font-semibold shrink-0">Last Visit</span>
+                <span class="font-bold text-[#5C6470] text-right">First-time patient</span>
+            `;
         }
-        if (observations.length > 0) {
-            const lv = observations[0];
-            summaryParts.push(`Latest bed vital: SpO2 <strong>${escapeHtml(lv.vital_spo2 || '--')}</strong>, BP <strong>${escapeHtml(lv.vital_bp || '--')}</strong>.`);
-        }
-        aiSummaryEl.innerHTML = summaryParts.join(' ');
     }
 }
 
@@ -2890,44 +2590,11 @@ async function askPatientAICopilot(promptText) {
 }
 
 // ========================================================
-// 3. TOP BANNER COLLAPSIBLE CONTROLLER (UP/DOWN ARROW)
+// 3. TOP BANNER STATE (UNIFIED HEADER - NO COLLAPSE NEEDED)
 // ========================================================
-function initTopBannerState() {
-    // DEFAULT TO SMALL (COLLAPSED) VIEW
-    const saved = localStorage.getItem('hms_profile_top_collapsed');
-    // If not set, default to true (small view). Only expand if explicitly set to '0'
-    const isCollapsed = (saved === null) ? true : (saved === '1');
-    setTopBannerCollapsed(isCollapsed);
-}
-
-function toggleTopBannerCollapse() {
-    const collapsedView = document.getElementById('top-banner-collapsed-view');
-    const isCurrentlyCollapsed = collapsedView && !collapsedView.classList.contains('hidden');
-    const newState = !isCurrentlyCollapsed; // true = collapse, false = expand
-    setTopBannerCollapsed(newState);
-    localStorage.setItem('hms_profile_top_collapsed', newState ? '1' : '0');
-}
-
-function setTopBannerCollapsed(collapsed) {
-    const collapsedView = document.getElementById('top-banner-collapsed-view');
-    const expandedView = document.getElementById('top-banner-expanded-view');
-    const arrow = document.getElementById('top-banner-arrow');
-    const banner = document.getElementById('top-identity-banner');
-
-    if (!collapsedView || !expandedView) return;
-
-    if (collapsed) {
-        collapsedView.classList.remove('hidden');
-        expandedView.classList.add('hidden');
-        if (arrow) arrow.className = 'fa-solid fa-chevron-down text-xs';
-        if (banner) banner.classList.add('shadow-2xs');
-    } else {
-        collapsedView.classList.add('hidden');
-        expandedView.classList.remove('hidden');
-        if (arrow) arrow.className = 'fa-solid fa-chevron-up text-xs';
-        if (banner) banner.classList.remove('shadow-2xs');
-    }
-}
+function initTopBannerState() {}
+function toggleTopBannerCollapse() {}
+function setTopBannerCollapsed() {}
 
 // Temperature Synchronizer (Supports both °F and °C simultaneously)
 function syncHourlyTemp(source) {
@@ -3244,160 +2911,56 @@ function playCheckinBeep() {
 }
 
 function updateTopTokenElements(hasToken, tokenVal, isDiagnosedToday = false) {
-    const topBadgePill = document.getElementById('top-token-badge-pill');
-    const topBadgeText = document.getElementById('top-token-badge-text');
-    const collapsedBadge = document.getElementById('top-collapsed-token-badge');
-    const topBtnWrapper = document.getElementById('top-token-button-wrapper');
-    const hubTileDesc = document.getElementById('hub-tile-token-desc');
-    const hubTileAction = document.getElementById('hub-tile-token-action');
-    const leftPaneTokenBadge = document.getElementById('left-pane-token-badge');
-    const leftPaneTokenText = document.getElementById('left-pane-token-text');
-    const rightRailTokenWrapper = document.getElementById('right-rail-token-wrapper');
-
-    const collapsedActionWrapper = document.getElementById('top-collapsed-action-buttons');
-    const isAdmittedFlag = <?= $isAdmitted ? 'true' : 'false' ?>;
+    const headerTokenPill = document.getElementById('header-token-pill');
+    const headerTokenText = document.getElementById('header-token-text');
+    const headerCtaWrapper = document.getElementById('header-token-cta-wrapper');
 
     // Case A: Patient went through diagnosis today -> Token is deactivated for today
     if (isDiagnosedToday) {
-        if (topBadgePill) {
-            topBadgePill.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-[#FCEEE9] text-[#A8432A] border border-[#F2C9BE]';
+        if (headerTokenPill) {
+            headerTokenPill.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#FCEEE9] text-[#A8432A] border border-[#F2C9BE] cp-num';
         }
-        if (topBadgeText) topBadgeText.textContent = "Diagnosis Done Today";
-        if (leftPaneTokenBadge) {
-            leftPaneTokenBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-[#A8432A] text-white cp-num';
-        }
-        if (leftPaneTokenText) leftPaneTokenText.textContent = "Diagnosed Today";
-        if (collapsedBadge) {
-            collapsedBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-[#FCEEE9] text-[#A8432A] border border-[#F2C9BE]';
-            collapsedBadge.textContent = "Diagnosis Done";
-        }
-        if (topBtnWrapper) {
-            topBtnWrapper.innerHTML = `
-                <button type="button" onclick="openSection('section-medical-file')" class="cp-btn cp-btn-primary w-full !min-h-[44px] !text-xs">
+        if (headerTokenText) headerTokenText.textContent = 'Diagnosed Today';
+        if (headerCtaWrapper) {
+            headerCtaWrapper.innerHTML = `
+                <button type="button" onclick="openSection('section-medical-file')" class="cp-btn cp-btn-primary !min-h-[40px] !px-4 !text-xs">
                     <i class="fa-solid fa-clipboard-check"></i>
-                    <span>Diagnosis Done</span>
+                    <span>View Case Sheet</span>
                 </button>
             `;
         }
-        if (rightRailTokenWrapper) {
-            rightRailTokenWrapper.innerHTML = `
-                <button type="button" onclick="openSection('section-medical-file')" class="cp-btn cp-btn-primary w-full justify-between !min-h-[44px] !text-xs">
-                    <span class="flex items-center gap-2"><i class="fa-solid fa-clipboard-check"></i> View Case Sheet</span>
-                    <i class="fa-solid fa-chevron-right text-[10px]"></i>
-                </button>
-            `;
-        }
-        if (collapsedActionWrapper) {
-            collapsedActionWrapper.innerHTML = `
-                <button type="button" onclick="openSection('section-medical-file')" class="cp-btn cp-btn-primary !min-h-[44px] sm:!min-h-[36px] !px-3 !text-xs">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
-                    <span>Diagnosed</span>
-                </button>
-                ${isAdmittedFlag ? `
-                <button type="button" onclick="openSection('section-bed-rounds')" class="cp-btn cp-btn-ink !min-h-[44px] sm:!min-h-[36px] !px-3 !text-xs">
-                    <i class="fa-solid fa-clock-rotate-left text-xs"></i>
-                    <span>Round</span>
-                </button>
-                ` : ''}
-            `;
-        }
-        if (hubTileDesc) hubTileDesc.textContent = "Today's consultation & diagnosis completed. Token closed.";
-        if (hubTileAction) hubTileAction.textContent = "View Case Sheet";
         return;
     }
 
     // Case B: Active Queue Token for today
     if (hasToken && tokenVal > 0) {
-        if (topBadgePill) {
-            topBadgePill.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-[#E7F5F1] text-[#0F6B58] border border-[#A7DFD2] cp-num';
+        if (headerTokenPill) {
+            headerTokenPill.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#FEF3C7] text-[#78350F] border border-[#FCD34D] cp-num';
         }
-        if (topBadgeText) topBadgeText.textContent = `Today's Token #${tokenVal}`;
-        if (leftPaneTokenBadge) {
-            leftPaneTokenBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-[#0F6B58] text-white cp-num';
-        }
-        if (leftPaneTokenText) leftPaneTokenText.textContent = `Token #${tokenVal}`;
-        if (collapsedBadge) {
-            collapsedBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-[#E7F5F1] text-[#0F6B58] border border-[#A7DFD2] cp-num';
-            collapsedBadge.textContent = `Token #${tokenVal}`;
-        }
-        if (topBtnWrapper) {
-            topBtnWrapper.innerHTML = `
-                <button type="button" onclick="openSection('section-today-visit')" class="cp-btn cp-btn-pine w-full !min-h-[44px] !text-xs cp-num">
+        if (headerTokenText) headerTokenText.textContent = `Token #${tokenVal}`;
+        if (headerCtaWrapper) {
+            headerCtaWrapper.innerHTML = `
+                <button type="button" onclick="openSection('section-today-visit')" class="cp-btn cp-btn-pine !min-h-[40px] !px-4 !text-xs cp-num">
                     <i class="fa-solid fa-ticket"></i>
                     <span>Token #${tokenVal} Active</span>
                 </button>
             `;
         }
-        if (rightRailTokenWrapper) {
-            rightRailTokenWrapper.innerHTML = `
-                <button type="button" onclick="openSection('section-today-visit')" class="cp-btn cp-btn-pine w-full justify-between !min-h-[44px] !text-xs cp-num">
-                    <span class="flex items-center gap-2"><i class="fa-solid fa-ticket"></i> Manage Token #${tokenVal}</span>
-                    <i class="fa-solid fa-chevron-right text-[10px]"></i>
-                </button>
-            `;
-        }
-        if (collapsedActionWrapper) {
-            collapsedActionWrapper.innerHTML = `
-                <button type="button" onclick="openSection('section-today-visit')" class="cp-btn cp-btn-pine !min-h-[44px] sm:!min-h-[36px] !px-3 !text-xs cp-num">
-                    <i class="fa-solid fa-ticket text-xs"></i>
-                    <span>Token #${tokenVal}</span>
-                </button>
-                ${isAdmittedFlag ? `
-                <button type="button" onclick="openSection('section-bed-rounds')" class="cp-btn cp-btn-primary !min-h-[44px] sm:!min-h-[36px] !px-3 !text-xs">
-                    <i class="fa-solid fa-clock-rotate-left text-xs"></i>
-                    <span>Round</span>
-                </button>
-                ` : ''}
-            `;
-        }
-        if (hubTileDesc) hubTileDesc.textContent = `Active Token #${tokenVal} in Live Queue`;
-        if (hubTileAction) hubTileAction.textContent = 'View Queue';
-    } 
+        return;
+    }
+
     // Case C: No token / Outpatient
-    else {
-        if (topBadgePill) {
-            topBadgePill.classList.add('hidden');
-            topBadgePill.classList.remove('inline-flex');
-        }
-        if (leftPaneTokenBadge) {
-            leftPaneTokenBadge.classList.add('hidden');
-            leftPaneTokenBadge.classList.remove('inline-flex');
-        }
-        if (collapsedBadge) {
-            collapsedBadge.classList.add('hidden');
-        }
-        if (topBtnWrapper) {
-            topBtnWrapper.innerHTML = `
-                <button type="button" onclick="openSection('section-today-visit'); focusTokenInput();" class="cp-btn cp-btn-ink w-full !min-h-[44px] !text-xs">
-                    <i class="fa-solid fa-ticket text-[#FCD34D]"></i>
-                    <span>+ Assign Token</span>
-                </button>
-            `;
-        }
-        if (rightRailTokenWrapper) {
-            rightRailTokenWrapper.innerHTML = `
-                <button type="button" onclick="openSection('section-today-visit'); focusTokenInput();" class="cp-btn cp-btn-primary w-full justify-between !min-h-[44px] !text-xs">
-                    <span class="flex items-center gap-2"><i class="fa-solid fa-ticket"></i> + Assign OPD Token</span>
-                    <i class="fa-solid fa-chevron-right text-[10px]"></i>
-                </button>
-            `;
-        }
-        if (collapsedActionWrapper) {
-            collapsedActionWrapper.innerHTML = `
-                <button type="button" onclick="openSection('section-today-visit'); focusTokenInput();" class="cp-btn cp-btn-ink !min-h-[44px] sm:!min-h-[36px] !px-3 !text-xs">
-                    <i class="fa-solid fa-ticket text-[#FCD34D] text-xs"></i>
-                    <span>+ Token</span>
-                </button>
-                ${isAdmittedFlag ? `
-                <button type="button" onclick="openSection('section-bed-rounds')" class="cp-btn cp-btn-primary !min-h-[44px] sm:!min-h-[36px] !px-3 !text-xs">
-                    <i class="fa-solid fa-clock-rotate-left text-xs"></i>
-                    <span>Round</span>
-                </button>
-                ` : ''}
-            `;
-        }
-        if (hubTileDesc) hubTileDesc.textContent = 'Assign walk-in token or book consultation slot';
-        if (hubTileAction) hubTileAction.textContent = 'Assign Token';
+    if (headerTokenPill) {
+        headerTokenPill.classList.add('hidden');
+        headerTokenPill.classList.remove('inline-flex');
+    }
+    if (headerCtaWrapper) {
+        headerCtaWrapper.innerHTML = `
+            <button type="button" onclick="openSection('section-today-visit'); focusTokenInput();" class="cp-btn cp-btn-primary !min-h-[40px] !px-4 !text-xs">
+                <i class="fa-solid fa-plus text-[11px]"></i>
+                <span>Assign OPD Token</span>
+            </button>
+        `;
     }
 }
 
